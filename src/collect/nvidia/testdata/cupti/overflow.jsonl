@@ -1,0 +1,14 @@
+{"call":"header","rc":0,"chip":"GB205","metrics":["sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed","sm__pipe_fma_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed","sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed","sm__inst_executed_pipe_lsu.avg.pct_of_peak_sustained_elapsed","lts__t_sectors.avg.pct_of_peak_sustained_elapsed","dram__throughput.avg.pct_of_peak_sustained_elapsed","sm__cycles_active.avg.pct_of_peak_sustained_elapsed","sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed"],"interval_ns":10000000,"limits":{"max_samples":4096,"hw_buffer_bytes":1048576}}
+{"call":"enable","rc":0}
+{"call":"set_config","rc":0}
+{"call":"counter_data_size","rc":0,"size":112306460}
+{"call":"init_counter_data","rc":0}
+{"call":"decode","rc":0,"overflow":0,"stop_reason":2}
+{"call":"completed","rc":0,"completed":0}
+{"call":"init_counter_data","rc":0}
+{"call":"start","rc":0}
+{"call":"decode","rc":8}
+{"call":"init_counter_data","rc":0}
+{"call":"stop","rc":0}
+{"call":"disable","rc":0}
+{"call":"host_deinit","rc":0}

@@ -1,0 +1,195 @@
+//! What happens once the command has ended: the checks, the summary, the report.
+
+use super::live::{remove_created_dir, Ended, Live};
+use super::*;
+use crate::collect::UtilSource;
+use crate::metrics::{self, Summary, UtilWindow};
+use std::ops::ControlFlow;
+
+/// What the run measured, with the notes that go with it.
+struct Measure {
+    summary: Option<Summary>,
+    gpu_util: UtilWindow,
+    util_note: Option<String>,
+    notes: Vec<String>,
+    sampler_cpu_s: Option<f64>,
+}
+
+impl Live<'_> {
+    /// Everything after the command ends: the checks that can still fail the run, the
+    /// summary on stderr, and the report folder. Returns diescope's exit code.
+    pub(super) fn conclude(mut self, status: Ended, t_end: u64) -> Result<ExitCode> {
+        let (sig, count) = signals::received();
+        // Diescope's own exit code when a signal stopped the run: 128 plus that signal.
+        let signalled = (count > 0).then_some((128 + sig).clamp(0, 255) as u8);
+        let Some(status) = status else {
+            return Ok(self.abandoned(count, signalled));
+        };
+        let exit = exit_of(status);
+        let died = match self.check_chip(exit, t_end) {
+            ControlFlow::Break(code) => return Ok(code),
+            ControlFlow::Continue(died) => died,
+        };
+        let m = self.measure(t_end, died);
+        let (name, chip) = (
+            self.device.identity().name.clone(),
+            self.counters.chip().to_owned(),
+        );
+        let measured = render::Measured {
+            command: &self.opts.command,
+            gpu: &name,
+            chip: &chip,
+            layout: self.counters.layout(),
+            elapsed_ns: span_ns(self.t_start, t_end),
+            gpu_util: m.gpu_util,
+            util_note: m.util_note.clone(),
+            summary: m.summary.as_ref(),
+            notes: &m.notes,
+            sampler_cpu_s: m.sampler_cpu_s,
+        };
+        eprint!("{}", render::report(&measured));
+        if let Some(dir) = &self.opts.report {
+            let input = report::Input {
+                measured: &measured,
+                exit,
+                stopped: (count > 0).then_some(sig),
+                identity: self.device.identity(),
+                chip_source: self.counters.label(),
+                interval_ms: self.opts.interval_ms,
+                interval_ms_measured: self
+                    .counters
+                    .interval_varies()
+                    .then(|| metrics::median_sample_ms(self.counters.layout(), &self.samples))
+                    .flatten(),
+                gpu_util_source: self.device.util_label(self.device.util_source()),
+                t_start: self.t_start,
+                t_end,
+                samples: &self.samples,
+                util: &self.util,
+                util_label: &|s| self.device.util_label(s),
+            };
+            if let Err(e) = report::write(dir, &input) {
+                return Ok(self.failed(exit, format!("{e:#}")));
+            }
+            eprintln!("  Report: {}", dir.display());
+            eprintln!(
+                "  View: diescope view {}",
+                shell_word(&dir.to_string_lossy())
+            );
+        }
+        if count > 0 {
+            eprintln!(
+                "diescope: stopped by signal {sig}; the command {}",
+                exit.describe()
+            );
+        }
+        Ok(ExitCode::from(signalled.unwrap_or(exit.code())))
+    }
+
+    /// The run's exit when the command's end couldn't be observed.
+    fn abandoned(&mut self, count: u32, signalled: Option<u8>) -> ExitCode {
+        self.counters.abort();
+        remove_created_dir(self.opts, self.created_dir);
+        if count >= 2 {
+            eprintln!(
+                "diescope: stopped waiting for the command after a second signal; it may still be running"
+            );
+            return ExitCode::from(signalled.unwrap_or(MEASUREMENT_FAILED));
+        }
+        eprintln!("diescope: could not wait for the command, so its exit status is unknown");
+        ExitCode::from(MEASUREMENT_FAILED)
+    }
+
+    /// Anything that fails after the command ran still reports how the command ended.
+    fn failed(&self, exit: Exit, why: String) -> ExitCode {
+        eprintln!("diescope: {why}");
+        eprintln!("diescope: the command {}", exit.describe());
+        remove_created_dir(self.opts, self.created_dir);
+        ExitCode::from(MEASUREMENT_FAILED)
+    }
+
+    /// Fails the run when the counters stopped for any reason but the sampler dying.
+    /// Otherwise carries on with the note a dead sampler leaves.
+    fn check_chip(&mut self, exit: Exit, t_end: u64) -> ControlFlow<ExitCode, Option<String>> {
+        // A sampler that died leaves the samples it sent: the report covers them, says why
+        // they stop, and gates DIE-Util on coverage as usual.
+        match self.chip_stop.take() {
+            None => ControlFlow::Continue(None),
+            Some(ChipStop::Died(note)) => {
+                eprintln!("diescope: {note}");
+                ControlFlow::Continue(Some(note))
+            }
+            Some(ChipStop::Failed(e)) => {
+                // GPU-Util for the run still stands on its own; DIE-Util doesn't.
+                let gpu_util = metrics::gpu_util_over_window(&self.util, self.t_start, t_end)
+                    .mean
+                    .map_or("n/a: no GPU-Util readings".into(), |v| {
+                        format!("{}%", render::display(v))
+                    });
+                eprintln!();
+                eprintln!(
+                    "diescope: '{}' ran {:.1} s on {}",
+                    self.opts.command.join(" "),
+                    span_ns(self.t_start, t_end) as f64 / 1e9,
+                    self.device.identity().name
+                );
+                eprintln!();
+                eprintln!("  {} over the run: {gpu_util}", render::GPU_UTIL);
+                eprintln!();
+                ControlFlow::Break(self.failed(
+                    exit,
+                    format!(
+                        "chip counters stopped during the run, so DIE-Util can't be measured and no report was written: {e}"
+                    ),
+                ))
+            }
+        }
+    }
+
+    /// The run's numbers, with the notes that go with them.
+    fn measure(&mut self, t_end: u64, died: Option<String>) -> Measure {
+        let t_start = self.t_start;
+        let layout = self.counters.layout();
+        let summary = metrics::summarize(layout, &self.samples, t_start, t_end);
+        let gpu_util =
+            metrics::gpu_util_over_samples(layout, &self.util, &self.samples, t_start, t_end);
+        let mut notes = self.counters.take_notes();
+        notes.extend(died);
+        notes.extend(self.others.note());
+        let util_note = render::util_note(
+            self.device.util_fallback(),
+            &self.util,
+            t_start,
+            t_end,
+            self.device.util_label(UtilSource::Samples),
+            gpu_util.coverage,
+        );
+        // The counters' process ends here, so its CPU time is known.
+        let sampler_cpu_s = self.counters.finish().map(|d| d.as_secs_f64());
+        Measure {
+            summary,
+            gpu_util,
+            util_note,
+            notes,
+            sampler_cpu_s,
+        }
+    }
+}
+
+/// `s` as one shell word: as written when the shell would take it so, else in single
+/// quotes, so a printed command pastes back as it was meant.
+fn shell_word(s: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "-_./=:,+@%".contains(c);
+    // A leading `-` reads as an option, so the word starts with `./`; zsh expands a
+    // leading `=`.
+    let s = if s.starts_with('-') {
+        format!("./{s}")
+    } else {
+        s.to_string()
+    };
+    if !s.is_empty() && !s.starts_with('=') && s.chars().all(plain) {
+        s
+    } else {
+        format!("'{}'", s.replace('\'', r"'\''"))
+    }
+}

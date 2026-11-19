@@ -1,0 +1,35 @@
+name: Chip support
+description: Support for an NVIDIA chip Diescope doesn't measure yet.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Diescope measures the chips listed in the README. On any other chip, `diescope run` stops and names the ones it supports. Other vendors go to Discussions.
+  - type: input
+    id: chip
+    attributes:
+      label: GPU and chip
+      description: As `diescope run` or `nvidia-smi` names them.
+      placeholder: NVIDIA Tesla V100 (GV100)
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Driver
+      description: If you know it.
+  - type: dropdown
+    id: access
+    attributes:
+      label: Can you run on it?
+      options:
+        - Yes, I can run the hardware tests on it
+        - No, I'm asking for it
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: What you'd measure with it, and any limits on access.

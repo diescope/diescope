@@ -1,0 +1,37 @@
+name: Hardware run
+description: The hardware tests' results on a GPU the README doesn't list as tested.
+labels: ["hardware-run"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The README lists the GPUs the hardware tests have passed on. Run them as CONTRIBUTING.md's "On a GPU" section says, and paste what they print.
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      description: Model and chip, as `diescope run` prints them.
+      placeholder: NVIDIA GeForce RTX 4090 (AD102)
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Driver and CUPTI
+      placeholder: 580.95.05, CUPTI 13.3
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The commit the tests ran from (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Test output
+      render: shell
+    validations:
+      required: true

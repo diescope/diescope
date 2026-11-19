@@ -1,0 +1,63 @@
+name: Bug
+description: Diescope did something wrong, or reported a number that can't be right.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One bug per issue. Questions and ideas go to Discussions, linked from the new issue page.
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      description: Model and chip, as `diescope run` prints them.
+      placeholder: NVIDIA RTX A5500 (GA102)
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Driver
+      placeholder: "580.95.05"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: Ubuntu 24.04, kernel 6.8
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: diescope --version
+      placeholder: diescope 0.4.4
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: diescope setup
+      description: What it prints. It names folders on your machine; edit them out if you like.
+      render: shell
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The command you ran, with its arguments.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What's wrong
+      description: What happened, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report folder
+      description: If `--report` wrote one, attach the folder as a zip, or say why you can't.

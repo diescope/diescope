@@ -1,0 +1,39 @@
+[package]
+name = "diescope"
+version = "0.4.4"
+edition = "2021"
+# The oldest stable that builds and passes cargo test, checked on 1.88. libloading needs
+# 1.88, and the tests need 1.87, for `std::io::pipe`.
+rust-version = "1.88"
+description = "Shows what an NVIDIA GPU's chip does while a program runs: utilization from its hardware counters, next to nvidia-smi's GPU-Util."
+license = "Apache-2.0"
+authors = ["Diescope <hi@diescope.com>"]
+homepage = "https://diescope.com"
+repository = "https://github.com/diescope/diescope"
+readme = "README.md"
+keywords = ["gpu", "nvidia", "cupti", "utilization", "profiling"]
+categories = ["command-line-utilities", "development-tools::profiling", "hardware-support"]
+# The test fixtures under src/ are read by `#[cfg(test)]` code alone, so the package builds
+# without them.
+include = ["/src/**/*.rs", "/LICENSE", "/CHANGELOG.md"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.6.7", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
+libc = "0.2"
+libloading = "0.9"
+nvml-wrapper = "0.13"
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+# A few pedantic lints that flag real noise; the rest of pedantic stays off.
+redundant_closure_for_method_calls = "warn"
+format_push_string = "warn"
+borrow_as_ptr = "warn"
+ref_as_ptr = "warn"
+uninlined_format_args = "warn"

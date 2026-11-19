@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diescope navigation</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.14"></script>
+<style type="text/tailwindcss">
+  /* Placeholders until the palette exercise; only these colors exist. die, active and
+     idle are a run's three states: chip busy, GPU busy but chip not, GPU idle. */
+  @theme {
+    --color-*: initial;
+    --color-page: oklch(99% 0 0);
+    --color-wash: oklch(96.5% 0 0);
+    --color-line: oklch(89% 0 0);
+    --color-muted: oklch(50% 0 0);
+    --color-ink: oklch(20% 0 0);
+    --color-die: oklch(58% 0.13 162);
+    --color-active: oklch(72% 0.01 260);
+    --color-idle: oklch(92% 0 0);
+    --font-sans: ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-page: oklch(17% 0 0);
+      --color-wash: oklch(22% 0 0);
+      --color-line: oklch(32% 0 0);
+      --color-muted: oklch(68% 0 0);
+      --color-ink: oklch(94% 0 0);
+      --color-die: oklch(70% 0.14 162);
+      --color-active: oklch(52% 0.01 260);
+      --color-idle: oklch(28% 0 0);
+    }
+  }
+</style>
+</head>
+<body class="bg-page text-ink font-sans text-sm antialiased">
+  <header class="border-b border-line">
+    <div class="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      <a href="#/" class="text-base font-semibold tracking-tight">Diescope</a>
+      <nav class="flex gap-4">
+        <a href="#/runs" class="hover:underline">Runs</a>
+        <a href="#/workloads" class="hover:underline">Workloads</a>
+      </nav>
+      <form id="search" class="order-last w-full sm:order-none sm:w-auto sm:flex-1" role="search">
+        <input name="q" type="search" placeholder="Search runs" aria-label="Search runs"
+          class="w-full rounded border border-line bg-page px-2 py-1">
+      </form>
+      <label class="flex items-center gap-2 rounded border border-dashed border-line px-2 py-1 text-muted">
+        Prototype data
+        <select id="set" class="bg-page text-ink"></select>
+      </label>
+    </div>
+  </header>
+  <main id="page" class="mx-auto max-w-screen-2xl px-4 py-6"></main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

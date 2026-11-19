@@ -1,0 +1,13 @@
+target/
+.env
+
+# Agent team: lane worktrees and saved reviews
+.claude/worktrees/
+.reviews/
+
+# Internal notes never belong in the repo.
+INTERNAL-not-for-repo.md
+*INTERNAL-not-for-repo*
+
+# Site test data, built by scripts/site-fixtures.py.
+/fixtures/
