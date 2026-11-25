@@ -1,14 +1,16 @@
-//! `diescope run --report DIR`: the run as three files, for people and scripts.
+//! `diescope run --report DIR`: the run as four files, for people and scripts.
 //!
 //! - `report.json`: what ran, on what, and the run's results, at full precision.
 //! - `samples.csv`: each chip sample's values, with times in seconds from the run's start.
 //! - `gpu_util.csv`: each usable GPU-Util span, cut to the run and timed the same way.
+//! - `chart.csv`: the bins `diescope view` draws from the two CSVs, one row per bin.
 
 use super::render::Measured;
 use super::Exit;
 use crate::collect::{self, Identity, Layout, Recipe, Sample, UtilSource, UtilSpan};
 use crate::fsutil::write_atomic;
 use crate::metrics;
+use crate::view::chart_csv;
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};
 use std::fmt::Write as _;
@@ -60,18 +62,23 @@ pub(super) fn prepare_dir(dir: &Path) -> Result<bool> {
     }
 }
 
-/// Writes the report's files into `dir`, which `prepare_dir` made ready. `report.json` goes
-/// last, so a folder that holds it holds the rest.
+/// Writes the report's files into `dir`, which `prepare_dir` made ready. `chart.csv` is cut
+/// from the two CSVs already on disk, and `report.json` goes last, so a folder that holds it
+/// holds the rest.
 pub(super) fn write(dir: &Path, r: &Input) -> Result<()> {
-    for (name, text) in [
-        ("samples.csv", samples_csv(r)),
-        ("gpu_util.csv", gpu_util_csv(r)),
-        ("report.json", report_json(r)?),
-    ] {
+    let put = |name: &str, text: String| {
         let path = dir.join(name);
-        write_atomic(&path, text).with_context(|| format!("could not write {}", path.display()))?;
-    }
-    Ok(())
+        write_atomic(&path, text).with_context(|| format!("could not write {}", path.display()))
+    };
+
+    put("samples.csv", samples_csv(r))?;
+    put("gpu_util.csv", gpu_util_csv(r))?;
+
+    let chart = chart_csv(dir, r.measured.elapsed_ns)
+        .with_context(|| format!("could not write {}", dir.join("chart.csv").display()))?;
+    put("chart.csv", chart)?;
+
+    put("report.json", report_json(r)?)
 }
 
 fn secs(r: &Input, t_ns: u64) -> f64 {

@@ -264,6 +264,14 @@ fn each_bin_is_drawn_flat_across_its_width() {
 fn a_hole_in_the_samples_breaks_both_lines() {
     let root = scratch("hole");
     let dir = llama(&root, "llama");
+    drop_samples_from_3_to_5_s(&dir);
+    let page = view(&root, &[&dir]).unwrap();
+    assert_eq!(drawn(&page, DIE_UTIL_COLOR).len(), 2, "{page}");
+    assert_eq!(drawn(&page, GPU_UTIL_COLOR).len(), 2, "{page}");
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+fn drop_samples_from_3_to_5_s(dir: &Path) {
     let text = std::fs::read_to_string(dir.join("samples.csv")).unwrap();
     let kept: Vec<&str> = (text.lines().enumerate())
         .filter(|(i, line)| {
@@ -273,10 +281,6 @@ fn a_hole_in_the_samples_breaks_both_lines() {
         .map(|(_, line)| line)
         .collect();
     std::fs::write(dir.join("samples.csv"), kept.join("\n")).unwrap();
-    let page = view(&root, &[&dir]).unwrap();
-    assert_eq!(drawn(&page, DIE_UTIL_COLOR).len(), 2, "{page}");
-    assert_eq!(drawn(&page, GPU_UTIL_COLOR).len(), 2, "{page}");
-    std::fs::remove_dir_all(&root).unwrap();
 }
 
 #[test]
@@ -562,5 +566,44 @@ fn an_unreadable_folder_is_skipped_while_walking() {
         assert_eq!(labels(&page), ["fleet/node1/run"]);
     }
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// chart.csv is the chart's own bins, so whatever draws from it draws what view draws.
+#[test]
+fn chart_csv_holds_the_bins_view_draws() {
+    let root = scratch("chart-csv");
+    let dir = llama(&root, "llama");
+    let (_, elapsed_ns) = record(&dir).unwrap();
+    let (want, _) = folder_bins(&dir, elapsed_ns).unwrap();
+    let text = std::fs::read_to_string(dir.join("chart.csv")).unwrap();
+    let mut lines = text.lines();
+    assert_eq!(
+        lines.next(),
+        Some("t_start_s,t_end_s,gpu_util_pct,die_util_pct")
+    );
+    let got: Vec<Vec<&str>> = lines.map(|l| l.split(',').collect()).collect();
+    assert_eq!(got.len(), want.len());
+    let cell = |v: Option<f64>| v.map_or(String::new(), |v| v.to_string());
+    for (row, bin) in got.iter().zip(&want) {
+        assert_eq!(row[0].parse::<f64>().unwrap(), bin.start_ns as f64 / 1e9);
+        assert_eq!(row[1].parse::<f64>().unwrap(), bin.end_ns as f64 / 1e9);
+        assert_eq!(
+            (row[2].to_string(), row[3].to_string()),
+            (cell(bin.gpu), cell(bin.die))
+        );
+    }
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// A bin no sample reached has no value, written as an empty cell.
+#[test]
+fn a_bin_with_no_value_is_an_empty_cell() {
+    let root = scratch("chart-csv-hole");
+    let dir = llama(&root, "llama");
+    drop_samples_from_3_to_5_s(&dir);
+    let (_, elapsed_ns) = record(&dir).unwrap();
+    let text = chart_csv(&dir, elapsed_ns).unwrap();
+    assert!(text.lines().skip(1).any(|l| l.ends_with(",,")), "{text}");
     std::fs::remove_dir_all(&root).unwrap();
 }

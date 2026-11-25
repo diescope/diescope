@@ -156,11 +156,12 @@ diescope run [--device N] [--interval-ms N] [--report DIR] -- <command> [args...
 - `--interval-ms N` samples every N ms, from 1 to 10. The default is 10. The counters are
   drained once a second and each drain drops its first sample, so longer samples would
   leave more of the run unmeasured.
-- `--report DIR` writes three files to DIR, which must be new or empty. `report.json` has
+- `--report DIR` writes four files to DIR, which must be new or empty. `report.json` has
   every number at full precision and the counter behind each unit. In its command, an
   argument with a `/` keeps only what follows the last one, marked `…/`. `samples.csv`
-  has one row per sample, and `gpu_util.csv` the GPU-Util readings over the run. The run
-  ends by printing the `diescope view` command for DIR.
+  has one row per sample, and `gpu_util.csv` the GPU-Util readings over the run.
+  `chart.csv` holds the GPU-Util and DIE-Util charts `diescope view` draws, one row per
+  bin. The run ends by printing the `diescope view` command for DIR.
 
 `diescope run` exits with your command's exit code, or 128 plus the signal that killed it.
 It exits 2 when it can't start measuring, and 3 when the measurement or the report failed

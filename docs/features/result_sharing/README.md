@@ -10,7 +10,7 @@ keeps only the last part.
 ## User stories
 
 - *"Here's the run that's slow."* `diescope run --report out -- <command>`,
-  then attach the three files in `out` to the issue.
+  then attach the four files in `out` to the issue.
 - *"Does this name me?"* Not through folders: each argument with a path in it
   keeps only the path's last part. A path that ends at your home folder ends at your
   user name, and arguments without a `/` are written as typed.
@@ -25,7 +25,7 @@ keeps only the last part.
 
 ## Design
 
-- **The report folder.** `run --report DIR` writes three files into DIR and
+- **The report folder.** `run --report DIR` writes four files into DIR and
   nothing else:
   - `report.json`, schema 1: what ran, on what, and the run's results at full
     precision. [report.rs](../../../src/run/report.rs) is its reference. It
@@ -35,10 +35,13 @@ keeps only the last part.
     columns `t_start_s`, `t_end_s`, `gpu_util_pct` and `source`. `source` is
     the span's origin as `report.json`'s `measurement.gpu_util_source` names
     it: `nvml-samples` or `nvml-polls` on a GPU.
-  - Times in both CSVs are seconds from the run's start. Every other value is
+  - `chart.csv`: the bins `diescope view` draws, one row per bin, with the
+    columns `t_start_s`, `t_end_s`, `gpu_util_pct` and `die_util_pct`. A value
+    is empty when its bin has none.
+  - Times in every CSV are seconds from the run's start. Every other value is
     a finite number or empty.
   - `report.json` is written last, so a folder that holds it holds the other
-    two.
+    three.
 - **No folders.** In `report.json`'s `command`, an argument with a `/` in it
   keeps only what follows its last `/`, marked `…/`: `/home/ana/models/q.gguf`
   and `--model=/home/ana/q.gguf` are both written `…/q.gguf`, `/data/runs/out/`

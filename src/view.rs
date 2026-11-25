@@ -268,16 +268,22 @@ fn label(dir: &Path) -> String {
 /// and its chart.
 fn section(dir: &Path, label: &Path) -> Result<String> {
     let (record, elapsed_ns) = record(dir)?;
-    let samples = rows(&dir.join("samples.csv"), "die_util_pct", elapsed_ns)?;
-    let util = rows(&dir.join("gpu_util.csv"), "gpu_util_pct", elapsed_ns)?;
-    let width = bin_ns(elapsed_ns);
+    let (bins, width) = folder_bins(dir, elapsed_ns)?;
     Ok(format!(
         "<section>\n{}{}{}{}</section>\n",
         heading(label, &record, elapsed_ns),
         headline(&record),
         notes(&record),
-        chart(&bins(&samples, &util, elapsed_ns, width), elapsed_ns, width)
+        chart(&bins, elapsed_ns, width)
     ))
+}
+
+/// The bins of the report folder `dir`'s run of `elapsed_ns`, and their width in ns.
+fn folder_bins(dir: &Path, elapsed_ns: u64) -> Result<(Vec<Bin>, u64)> {
+    let samples = rows(&dir.join("samples.csv"), "die_util_pct", elapsed_ns)?;
+    let util = rows(&dir.join("gpu_util.csv"), "gpu_util_pct", elapsed_ns)?;
+    let width = bin_ns(elapsed_ns);
+    Ok((bins(&samples, &util, elapsed_ns, width), width))
 }
 
 /// `dir`'s report.json, of the schema this reads, and the run's length in ns.
@@ -507,6 +513,24 @@ fn bins(samples: &[Timed], util: &[Timed], elapsed_ns: u64, width: u64) -> Vec<B
             }
         })
         .collect()
+}
+
+/// The bins `view` draws for the report folder `dir`, as CSV: seconds from the run's start,
+/// and a value empty where its bin has none.
+pub(crate) fn chart_csv(dir: &Path, elapsed_ns: u64) -> Result<String> {
+    let cell = |v: Option<f64>| v.map_or(String::new(), |v| v.to_string());
+    let (bins, _) = folder_bins(dir, elapsed_ns)?;
+    let rows: String = bins
+        .iter()
+        .map(|b| {
+            let (start, end) = (b.start_ns as f64 / 1e9, b.end_ns as f64 / 1e9);
+            format!("{start},{end},{},{}\n", cell(b.gpu), cell(b.die))
+        })
+        .collect();
+
+    Ok(format!(
+        "t_start_s,t_end_s,gpu_util_pct,die_util_pct\n{rows}"
+    ))
 }
 
 const GPU_UTIL_COLOR: &str = "#8a8a8a";
