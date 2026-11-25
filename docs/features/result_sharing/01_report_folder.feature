@@ -8,9 +8,9 @@ Feature: Report Folder
   # ============================================================================
 
   @core @recorded @validation
-  Scenario: A report folder holds the record, the samples and the GPU-Util spans
+  Scenario: A report folder holds the record, the samples, the GPU-Util spans and the chart
     When I run "diescope run --report out -- sleep 2"
-    Then "out" holds exactly "report.json", "samples.csv" and "gpu_util.csv"
+    Then "out" holds exactly "report.json", "samples.csv", "gpu_util.csv" and "chart.csv"
     And "report.json" has "schema" equal to 1
 
   # view's chart reads the spans, and its line has to land on the headline.
@@ -31,6 +31,13 @@ Feature: Report Folder
     And rows in a row read over 90% for at least 2 s
     And GPU-Util from "gpu_util.csv", over the times "samples.csv" covers, equals
       "results.gpu_util_pct" in "report.json" within 1e-6 percentage points
+
+  # Whatever draws a run from chart.csv draws what view draws, binning nothing itself.
+  @core @recorded @validation
+  Scenario: chart.csv holds the bins view draws
+    When the llama recording is written as a report folder
+    Then the header of "chart.csv" is "t_start_s,t_end_s,gpu_util_pct,die_util_pct"
+    And its rows are the bins "diescope view" draws for the folder, in order
 
   # ============================================================================
   # PRIVACY

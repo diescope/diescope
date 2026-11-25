@@ -90,10 +90,10 @@ fn a_command_that_cannot_start_is_an_error_before_any_measurement() {
     assert!(!err.contains("GPU-Util"), "{err}");
 }
 
-/// `--report DIR` writes exactly `report.json`, `samples.csv` and `gpu_util.csv`, then says
-/// where.
+/// `--report DIR` writes exactly `report.json`, `samples.csv`, `gpu_util.csv` and `chart.csv`,
+/// then says where.
 #[test]
-fn a_report_folder_holds_the_record_the_samples_and_the_gpu_util_spans() {
+fn a_report_folder_holds_the_record_the_samples_the_gpu_util_spans_and_the_chart() {
     let dir = scratch("report");
     let o = run(
         40.0,
@@ -107,7 +107,10 @@ fn a_report_folder_holds_the_record_the_samples_and_the_gpu_util_spans() {
         .map(|e| e.unwrap().file_name().into_string().unwrap())
         .collect();
     files.sort();
-    assert_eq!(files, ["gpu_util.csv", "report.json", "samples.csv"]);
+    assert_eq!(
+        files,
+        ["chart.csv", "gpu_util.csv", "report.json", "samples.csv"]
+    );
     let j = report(&dir);
     assert_eq!(j["schema"], 1);
     assert_eq!(j["command"], serde_json::json!(["sleep", "2.2"]));
@@ -127,6 +130,21 @@ fn a_report_folder_holds_the_record_the_samples_and_the_gpu_util_spans() {
     // Every sample read the same.
     let row: Vec<&str> = csv.lines().nth(5).unwrap().split(',').collect();
     assert_eq!(row[2], "40");
+    let chart = std::fs::read_to_string(dir.join("chart.csv")).unwrap();
+    assert_eq!(
+        chart.lines().next(),
+        Some("t_start_s,t_end_s,gpu_util_pct,die_util_pct")
+    );
+    let last_end: f64 = chart
+        .lines()
+        .last()
+        .unwrap()
+        .split(',')
+        .nth(1)
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert_eq!(last_end, j["elapsed_s"].as_f64().unwrap());
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
