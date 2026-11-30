@@ -2,7 +2,7 @@
 
 Release numbers move at milestones. `diescope --version` prints the release number. Before 1.0, the middle number moves when results could change or reports gain fields (method version, report schema, unit tables, a new vendor or run mode). The last number moves for fixes that change neither.
 
-## Unreleased
+## 0.5.0 (2026-11-30)
 
 Diescope is now for NVIDIA GPUs on Linux only, with three commands: `run`, `view` and `setup`.
 
