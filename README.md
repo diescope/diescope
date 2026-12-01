@@ -23,38 +23,39 @@ Its own output is left out.
 ```
 $ diescope run -- ./gemm fp32 8 0
 
-diescope: './gemm fp32 8 0' ran 8.5 s on NVIDIA RTX A5500 (GA102)
+diescope: './gemm fp32 8 0' ran 9.0 s on NVIDIA RTX A5500 (GA102)
 
-  GPU-Util (nvidia-smi)        95.2%
-  DIE-Util (diescope)          72.6%    limiting unit: FP32 (compute-limited)
-    Compute                    72.6%
-    Memory                     28.1%
+  GPU-Util (nvidia-smi)        90.0%
+  DIE-Util (diescope)          68.6%    limiting unit: FP32 (compute-limited)
+    Compute                    68.6%
+    Memory                     40.3%
   Engines                       0.0%    Video encode
-  Utilization gap              22.6 percentage points
+  Utilization gap              21.4 percentage points
 
   Unit throughput, % of peak (time-weighted)
     Tensor            0.0%
-    FP32             72.6%
-    Int/logic         6.0%
-    Load/store       35.0%
-    L2               24.4%
-    DRAM             24.1%
+    FP32             68.6%
+    Int/logic         5.7%
+    Load/store       33.1%
+    L1               40.2%
+    L2               23.0%
+    DRAM             22.9%
     Video encode      0.0%
     Video decode      0.0%
   Diagnostics
-    SM active        93.3%
-    Occupancy        15.4%
-    FMA heavy        69.6%
-    FMA lite         75.5%
-    DRAM throughput  24.1%
+    SM active        88.2%
+    Occupancy        14.5%
+    FMA heavy        65.8%
+    FMA lite         71.4%
+    DRAM throughput  22.9%
 
-  Coverage: chip counters 99.0% of the run, GPU-Util 100.0% of that
-  Sampler CPU: 2.58 s
+  Coverage: chip counters 98.9% of the run, GPU-Util 100.0% of that
+  Sampler CPU: 2.68 s
 
-  Note: 7 chip samples were dropped at drain boundaries, one per drain: the first sample after a counter drain reads unreliably.
+  Note: 8 chip samples were dropped at drain boundaries, one per drain: the first sample after a counter drain reads unreliably.
 ```
 
-nvidia-smi would call this GPU 95% busy. Its FP32 pipes ran at 73% of their peak, and they
+nvidia-smi would call this GPU 90% busy. Its FP32 pipes ran at 69% of their peak, and they
 were the limit. The tensor cores sat idle, because an FP32 GEMM doesn't use them.
 
 ## What the numbers mean
@@ -75,14 +76,16 @@ were the limit. The tensor cores sat idle, because an FP32 GEMM doesn't use them
 | FP32 | compute | The FP32 pipes. |
 | Int/logic | compute | The pipe that runs most integer and logic instructions. |
 | Load/store | compute | The pipe that issues loads and stores to global, local and shared memory. |
+| L1 | memory | The SM's L1 data cache and shared memory: the data path loads and stores move through. On Turing the counter is doubled, since its L1 returns half the bytes a cycle the counter's peak assumes. |
 | L2 | memory | L2 cache throughput. |
 | DRAM | memory | Device memory bandwidth. With ECC on, it includes the ECC traffic. |
 | Video encode, Video decode | engine | NVENC and NVDEC, as NVML reports them. |
 
 A unit's percent is NVIDIA's percent of peak for its counter, the figure Nsight Compute
 shows. The peak is at the clock the chip ran at, so a GPU held to a low clock can still
-read 100%. Turing's DRAM is the exception: its percent counter doesn't fit in one pass with
+read 100%. Turing's DRAM is one exception: its percent counter doesn't fit in one pass with
 the others, so Diescope divides the bytes moved by the bandwidth at the highest memory clock.
+Turing's L1 is the other: its counter tops out at 50%, so Diescope doubles it.
 
 The diagnostics, such as SM active and Occupancy, give context. They aren't part of
 DIE-Util.
