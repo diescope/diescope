@@ -35,7 +35,7 @@ pub(crate) struct Options {
         hide_default_value = true
     )]
     interval_ms: u64,
-    /// Write report.json, samples.csv and gpu_util.csv to DIR, which must be new or empty
+    /// Write report.json, samples.csv, gpu_util.csv and chart.csv to DIR, which must be new or empty
     #[arg(long, value_name = "DIR")]
     report: Option<PathBuf>,
     /// The command to measure, with its arguments
