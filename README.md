@@ -136,6 +136,20 @@ cargo install diescope
 
 The crate needs Rust 1.88 or newer. The `diescope` package on PyPI is a placeholder.
 
+### Download a release
+
+Each release on [GitHub](https://github.com/diescope/diescope/releases) has a Linux archive for
+x86_64 and one for aarch64 (for example a GB300's Grace host), built on Ubuntu 22.04, so they
+need glibc 2.35 or newer. Check the download against `SHA256SUMS`, then unpack it:
+
+```
+sha256sum -c --ignore-missing SHA256SUMS
+tar -xzf diescope-<version>-<commit>-<arch>-unknown-linux-gnu.tar.gz
+./diescope --version
+```
+
+The archive holds the `diescope` binary and the license. Put the binary on your PATH.
+
 ### Build from source
 
 ```
