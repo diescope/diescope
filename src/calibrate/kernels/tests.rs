@@ -1,0 +1,173 @@
+use super::*;
+
+#[test]
+fn the_ptx_declares_the_entry_and_one_fma_per_chain_per_unrolled_step() {
+    let ptx = fp32_ptx();
+    assert!(ptx.contains(&format!(".visible .entry {ENTRY}(")));
+    let loop_fmas = ptx.matches("fma.rn.f32 %f1, %f1,").count();
+    assert_eq!(loop_fmas, UNROLL as usize);
+    assert_eq!(FLOPS_PER_PASS, u64::from(CHAINS * UNROLL * 2));
+}
+
+#[test]
+fn a_zeroed_stamp_has_no_span_and_a_written_one_decodes() {
+    let s = stamps(&[10, 20, 3, 0, 0, 10, 20, 4, !50, 90]);
+    assert_eq!((s[0].first_start_ns, s[0].last_end_ns), (None, None));
+    assert_eq!(
+        (s[1].first_start_ns, s[1].last_end_ns),
+        (Some(50), Some(90))
+    );
+    assert_eq!(s[1].smid, 4);
+}
+
+#[test]
+fn the_new_units_are_measured_on_gb205_ga10x_ga100_gh100_ada() {
+    for unit in ["Int/logic", "Load/store", "Tensor", "L2"] {
+        let on: Vec<_> = (MEASURED.iter())
+            .filter(|m| m.unit == unit)
+            .map(|m| match m.on {
+                On::Cc(major, minor) => (major, minor),
+                On::EveryFp32Cc => panic!("{unit} is measured everywhere"),
+            })
+            .collect();
+        assert_eq!(on, [(12, 0), (8, 6), (8, 0), (9, 0), (8, 9)], "{unit}");
+    }
+}
+
+#[test]
+fn fp32_and_dram_are_measured_on_every_compute_capability_with_a_lane_count() {
+    for unit in ["FP32", "DRAM"] {
+        let rows: Vec<_> = MEASURED.iter().filter(|m| m.unit == unit).collect();
+        assert!(matches!(
+            rows[..],
+            [Measured {
+                on: On::EveryFp32Cc,
+                ..
+            }]
+        ));
+    }
+}
+
+#[test]
+fn every_workload_has_a_row_and_no_row_names_another_unit() {
+    for w in &WORKLOADS {
+        assert!(MEASURED.iter().any(|m| m.unit == w.unit), "{}", w.unit);
+    }
+    for m in &MEASURED {
+        assert!(WORKLOADS.iter().any(|w| w.unit == m.unit), "{}", m.unit);
+    }
+}
+
+#[test]
+fn the_rows_carry_the_ceilings_the_judges_held() {
+    let ceiling = |unit| {
+        MEASURED
+            .iter()
+            .find(|m| m.unit == unit)
+            .unwrap()
+            .ceiling_pct
+    };
+    for (unit, pct) in [
+        ("FP32", 90.0),
+        ("DRAM", 80.0),
+        ("Int/logic", 90.0),
+        ("Load/store", 90.0),
+        ("Tensor", 90.0),
+        ("L2", 75.0),
+    ] {
+        assert_eq!(ceiling(unit), pct, "{unit}");
+    }
+}
+
+#[test]
+fn gb205s_rows_count_what_the_kernels_counted_before_rows_carried_it() {
+    let per = |unit| MEASURED.iter().find(|m| m.unit == unit).unwrap().per_step;
+    assert_eq!(per("Int/logic"), Some(256.0));
+    assert_eq!(per("Tensor"), Some(16.0));
+    for unit in ["FP32", "DRAM", "Load/store", "L2"] {
+        assert_eq!(per(unit), None, "{unit}");
+    }
+}
+
+#[test]
+fn every_row_cites_where_its_numbers_came_from() {
+    for m in &MEASURED {
+        let cited = m.set_by.contains("2026-") && !m.set_by.contains("~/");
+        assert!(cited, "{}: {}", m.unit, m.set_by);
+    }
+}
+
+#[test]
+fn ga10x_starts_from_gb205s_ceilings_and_counts_the_sm_86_loop() {
+    let row = |unit| {
+        MEASURED
+            .iter()
+            .find(|m| m.unit == unit && matches!(m.on, On::Cc(8, 6)))
+    };
+    for (unit, pct, per) in [
+        ("Int/logic", 90.0, Some(258.0)),
+        ("Load/store", 90.0, None),
+        ("Tensor", 90.0, Some(16.0)),
+        ("L2", 55.0, None),
+    ] {
+        let m = row(unit).unwrap();
+        assert_eq!((m.ceiling_pct, m.per_step), (pct, per), "{unit}");
+    }
+}
+
+#[test]
+fn ga100s_rows_hold_their_ceilings_and_count_its_ptxas_mix() {
+    let row = |unit| {
+        (MEASURED.iter())
+            .find(|m| m.unit == unit && matches!(m.on, On::Cc(8, 0)))
+            .unwrap()
+    };
+    for (unit, pct) in [("Int/logic", 90.0), ("Load/store", 90.0), ("Tensor", 90.0)] {
+        assert_eq!(row(unit).ceiling_pct, pct, "{unit}");
+    }
+    assert_eq!(row("L2").ceiling_pct, 40.0);
+    assert_eq!(row("Int/logic").per_step, Some(258.0));
+    assert_eq!(row("Tensor").per_step, Some(8.0));
+}
+
+#[test]
+fn only_the_l2_rows_are_marked_peak_unconfirmed() {
+    for m in MEASURED {
+        assert_eq!(
+            m.peak_unconfirmed,
+            m.unit == "L2",
+            "{} {:?}",
+            m.unit,
+            m.set_by
+        );
+    }
+}
+
+#[test]
+fn hoppers_rows_hold_the_first_runs_values() {
+    let row = |unit| {
+        (MEASURED.iter())
+            .find(|m| m.unit == unit && matches!(m.on, On::Cc(9, 0)))
+            .unwrap()
+    };
+    for (unit, pct) in [
+        ("Int/logic", 90.0),
+        ("Load/store", 90.0),
+        ("Tensor", 90.0),
+        ("L2", 60.0),
+    ] {
+        assert_eq!(row(unit).ceiling_pct, pct, "{unit}");
+    }
+    assert_eq!(row("Int/logic").per_step, Some(257.0));
+    assert_eq!(row("Int/logic").alu_peak, Some(64));
+    assert_eq!(row("Tensor").per_step, Some(6.0));
+    assert_eq!(row("Load/store").per_step, None);
+    assert_eq!(row("L2").per_step, None);
+}
+
+#[test]
+fn ada_counts_the_loops_counter_and_compare_among_int_logics_instructions() {
+    let row = |unit, cc| judge::measured(unit, cc).unwrap().per_step;
+    assert_eq!(row("Int/logic", (8, 9)), Some(258.0));
+    assert_eq!(row("Tensor", (8, 9)), Some(16.0));
+}

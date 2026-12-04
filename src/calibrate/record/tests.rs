@@ -1,0 +1,84 @@
+use super::*;
+use std::ffi::OsString;
+
+fn gpu(driver: Option<&str>) -> GpuInfo {
+    GpuInfo {
+        name: "NVIDIA GeForce RTX 5070 Ti Laptop GPU".into(),
+        driver: driver.map(String::from),
+        chip: "GB205".into(),
+        unit_table: "Blackwell".into(),
+    }
+}
+
+#[test]
+fn utc_writes_a_known_epoch_value_in_the_old_records_form() {
+    assert_eq!(utc(0), "1970-01-01T00:00:00Z");
+    assert_eq!(utc(1_760_205_065), "2025-10-11T17:51:05Z");
+    assert_eq!(utc(1_709_208_000), "2024-02-29T12:00:00Z");
+}
+
+#[test]
+fn the_data_folder_is_xdg_data_home_else_under_home() {
+    let os = |s: &str| Some(OsString::from(s));
+    assert_eq!(
+        data_dir(os("/x"), os("/h")).unwrap(),
+        Path::new("/x/diescope/calibrations")
+    );
+    assert_eq!(
+        data_dir(os(""), os("/h")).unwrap(),
+        Path::new("/h/.local/share/diescope/calibrations")
+    );
+    let e = data_dir(None, os("")).unwrap_err().to_string();
+    assert_eq!(
+        e,
+        "no folder for the record: HOME and XDG_DATA_HOME are unset, and --out isn't given"
+    );
+}
+
+#[test]
+fn a_record_file_is_named_for_the_gpu_driver_and_table() {
+    let out = path(Some(Path::new("c.json")), &gpu(None)).unwrap();
+    assert_eq!(out, Path::new("c.json"));
+    assert_eq!(
+        words("NVIDIA GeForce RTX 5070 Ti Laptop GPU"),
+        "nvidia-geforce-rtx-5070-ti-laptop-gpu"
+    );
+    assert_eq!(words("610.57.04"), "610.57.04");
+}
+
+#[test]
+fn the_record_keeps_the_alu_peak_and_its_implied_readings_follow_from_it() {
+    use crate::calibrate::recording;
+    use crate::collect::nvidia::units::TABLES;
+    let r = recording::parse(include_str!("../testdata/gb205_full.json")).unwrap();
+    let layout = TABLES
+        .iter()
+        .find(|t| t.key == "Blackwell")
+        .unwrap()
+        .layout();
+    let input = Input {
+        gpu: gpu(None),
+        layout: &layout,
+        quick: false,
+        steps: crate::calibrate::rig::FULL,
+        geometry: r.geometry(crate::calibrate::judge::FIRST_VERSION),
+        runs: r
+            .runs("Ampere", crate::calibrate::judge::FIRST_VERSION)
+            .unwrap(),
+    };
+    let text = serde_json::to_string(&build(input, 0)).unwrap();
+    let v: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(v["commit"], crate::COMMIT);
+    let units = v["units"].as_array().unwrap();
+    let unit = |n: &str| units.iter().find(|u| u["name"] == n).unwrap();
+    let int = unit("Int/logic");
+    let peak = int["alu_peak_per_sm"].as_f64().unwrap();
+    assert_eq!(peak, 128.0);
+    assert!(unit("FP32").get("alu_peak_per_sm").is_none());
+    for l in int["loads"].as_array().unwrap() {
+        let f = |k: &str| l[k].as_f64().unwrap();
+        let sms = v["sms"].as_f64().unwrap();
+        let again = 100.0 * f("work") / (peak * sms * f("clock_mhz") * 1e6 * f("window_s"));
+        assert!((again - f("implied_pct")).abs() < 1e-6, "{l}");
+    }
+}

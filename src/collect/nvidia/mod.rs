@@ -102,8 +102,13 @@ pub(crate) fn open_sampler(
     cadence: Cadence,
     values: usize,
     memory_peak: Option<f64>,
+    calibrate: bool,
 ) -> Result<Box<dyn crate::collect::sampler::Served>> {
-    let expected = chip_values(&units::layout_for(arch));
+    let extra = match (calibrate, units::table_by_key(arch)) {
+        (true, Some(t)) => t.calibrate_counts().len(),
+        _ => 0,
+    };
+    let expected = chip_values(&units::layout_for(arch)) + extra;
     if values != expected {
         anyhow::bail!(
             "the parent expects {values} values a sample, and this layout has {expected}"
@@ -115,5 +120,6 @@ pub(crate) fn open_sampler(
         cadence,
         arch,
         memory_peak,
+        calibrate,
     )?))
 }
