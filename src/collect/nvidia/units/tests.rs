@@ -272,3 +272,71 @@ fn chips_without_a_table_are_refused_plainly() {
     let e = table_for("GV100").unwrap_err().to_string();
     assert!(e.contains("Turing (TU102, TU104, TU106)"), "{e}");
 }
+
+#[test]
+fn calibrate_counts_follow_the_tables_own() {
+    for t in TABLES {
+        let extra = t.calibrate_counts();
+        let n = if matches!(t.key, "Ampere GA100" | "Hopper" | "Blackwell GB100") {
+            9
+        } else {
+            8
+        };
+        assert_eq!(extra.len(), n, "{}", t.key);
+        let plain = t.plan(Some(1e12)).unwrap();
+        let with = t.plan_with(Some(1e12), extra).unwrap();
+        assert_eq!(with.metrics().len(), plain.metrics().len() + n, "{}", t.key);
+        let raw: Vec<f64> = (0..with.metrics().len()).map(|i| i as f64).collect();
+        assert_eq!(with.values(&raw).len(), plain.values(&raw).len() + n);
+        let metrics: Vec<&str> = extra
+            .iter()
+            .filter_map(|c| match c.recipe {
+                Recipe::Count { metric, .. } => Some(metric),
+                _ => None,
+            })
+            .collect();
+        let (sectors, peak) = if matches!(t.key, "Ampere GA100" | "Hopper" | "Blackwell GB100") {
+            (
+                "lts__t_sectors_srcunit_tex.sum",
+                "lts__t_sectors_srcunit_tex.sum.peak_sustained_elapsed",
+            )
+        } else {
+            (
+                "lts__t_sectors.sum",
+                "lts__t_sectors.sum.peak_sustained_elapsed",
+            )
+        };
+        for m in [
+            "sm__inst_executed_pipe_lsu.sum",
+            "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
+            sectors,
+            peak,
+            "lts__t_sectors.sum",
+            "sm__cycles_elapsed.sum",
+            "lts__cycles_elapsed.sum",
+        ] {
+            assert!(metrics.contains(&m), "{}: {m}", t.key);
+        }
+        assert!(!metrics.contains(&"lts__t_sectors_srcunit_ltcfabric.sum"));
+        let v2 = metrics.iter().filter(|m| m.contains("_v2")).count();
+        assert_eq!(v2, if t.key == "Ada" { 2 } else { 0 }, "{}", t.key);
+    }
+}
+
+/// A metric's base name: the rollups CUPTI takes on it (`.sum`, `.avg`, `.peak_...`) off.
+fn base_name(metric: &str) -> &str {
+    metric.split('.').next().unwrap()
+}
+
+#[test]
+fn hoppers_counters_are_all_in_gh100s_pm_sampling_list() {
+    let allowed: Vec<&str> =
+        include_str!("../../../calibrate/testdata/gh100_pm_sampling_metrics.txt")
+            .lines()
+            .collect();
+    let t = TABLES.iter().find(|t| t.key == "Hopper").unwrap();
+    let plan = t.plan_with(Some(1e12), t.calibrate_counts()).unwrap();
+    for m in plan.metrics() {
+        assert!(allowed.contains(&base_name(m)), "{m}");
+    }
+}

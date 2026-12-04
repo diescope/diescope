@@ -35,6 +35,7 @@ impl CuptiChip {
     /// table is refused, with the reason. So is one whose table doesn't fit the layout's
     /// unit names, which came from `arch`, the table key NVML's architecture and compute
     /// capability gave (`units::key_for`), or NVML's architecture where there's no table.
+    /// `calibrate` adds the table's calibrate counts after its own.
     /// `memory_peak` is the GPU's peak memory bandwidth in bytes per second, which a table
     /// that reads DRAM as traffic needs. Diagnostics the device can't count are blank, with
     /// a note; a unit it can't count fails the open.
@@ -43,11 +44,17 @@ impl CuptiChip {
         cadence: Cadence,
         arch: Option<&str>,
         memory_peak: Option<f64>,
+        calibrate: bool,
     ) -> Result<Self> {
         let chip = chip_name(device)?;
         let table = table_for(&chip)?;
         check_arch(table, &chip, arch)?;
-        let plan = table.plan(memory_peak).map_err(anyhow::Error::msg)?;
+        let extra = if calibrate {
+            table.calibrate_counts()
+        } else {
+            &[]
+        };
+        let plan = (table.plan_with(memory_peak, extra)).map_err(anyhow::Error::msg)?;
         let optional = table.optional_diagnostics();
         let optional_metrics: Vec<&str> = optional.iter().map(|d| d.1).collect();
         let sampler = PmSampler::new(
