@@ -2,6 +2,10 @@
 
 Release numbers move at milestones. `diescope --version` prints the release number. Before 1.0, the middle number moves when results could change or reports gain fields (method version, report schema, unit tables, a new vendor or run mode). The last number moves for fixes that change neither.
 
+## Unreleased
+
+- The Blackwell data-center chips GB100, GB102, GB110 and GB112 have a unit table, `Blackwell GB100`, for compute capability 10.0 and 10.3. It measures each unit and diagnostic as Hopper's table does, except L2, which counts the sectors the SMs sent. `run` stopped on these chips before.
+
 ## 0.5.0 (2026-11-30)
 
 Diescope is now for NVIDIA GPUs on Linux only, with three commands: `run`, `view` and `setup`.
