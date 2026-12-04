@@ -42,6 +42,7 @@ fn emit(out: &mut dyn std::io::Write, stream: &str, args: std::fmt::Arguments, n
     }
 }
 
+mod calibrate;
 mod collect;
 mod dieutil;
 mod env;
@@ -60,11 +61,15 @@ use std::process::ExitCode;
 /// The version this binary reports.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The commit this binary was built from: 40 hex, `<40 hex>-dirty` or `unknown`.
+const COMMIT: &str = env!("DIESCOPE_COMMIT");
+
 const USAGE: &str = "\
 Usage: diescope <command>
 
 Commands:
   run        Measure one command: GPU-Util next to DIE-Util
+  calibrate  Check the chip counters against work Diescope counts itself
   view       Write one HTML page of report folders, with each run's numbers and chart
   setup      Check what this machine's GPUs need for Diescope to read their counters
 
@@ -91,6 +96,8 @@ enum Cmd {
         override_usage = "diescope run [options] -- <command> [args...]"
     )]
     Run(Box<run::Options>),
+    #[command(override_help = calibrate::USAGE)]
+    Calibrate(calibrate::Options),
     #[command(override_help = view::USAGE)]
     View(view::Options),
     #[command(override_help = setup::USAGE)]
@@ -144,6 +151,7 @@ fn dispatch(args: Vec<String>) -> Result<ExitCode> {
     };
     match cli.command {
         Some(Cmd::Run(o)) => run::run(*o),
+        Some(Cmd::Calibrate(o)) => calibrate::run(o),
         Some(Cmd::View(o)) => view::command(&o),
         Some(Cmd::Setup) => setup::command(),
         // Like a mistyped command: usage on stderr, exit 2.

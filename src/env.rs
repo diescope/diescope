@@ -16,3 +16,6 @@ pub(crate) const TEST: &str = "DIESCOPE_TEST";
 /// Extra arguments for the sampler child, which is how tests put the fake source's
 /// options behind `run`.
 pub(crate) const SAMPLER_ARGS: &str = "DIESCOPE_SAMPLER_ARGS";
+/// The recording `calibrate` judges on the fake device, by name: a file in
+/// `src/calibrate/testdata/`. `full_pass` when unset.
+pub(crate) const CALIBRATE_RECORDING: &str = "DIESCOPE_CALIBRATE_RECORDING";
