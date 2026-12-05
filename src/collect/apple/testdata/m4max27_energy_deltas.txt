@@ -1,0 +1,45 @@
+1		GPU	format=1	unit=mJ	delta=0
+1		GPU SRAM	format=1	unit=mJ	delta=0
+1		GPU Energy	format=1	unit=nJ	delta=41433202272
+2		GPU	format=1	unit=mJ	delta=0
+2		GPU SRAM	format=1	unit=mJ	delta=0
+2		GPU Energy	format=1	unit=nJ	delta=41221032992
+3		GPU	format=1	unit=mJ	delta=0
+3		GPU SRAM	format=1	unit=mJ	delta=0
+3		GPU Energy	format=1	unit=nJ	delta=41679523744
+4		GPU	format=1	unit=mJ	delta=0
+4		GPU SRAM	format=1	unit=mJ	delta=0
+4		GPU Energy	format=1	unit=nJ	delta=41779773472
+5		GPU	format=1	unit=mJ	delta=0
+5		GPU SRAM	format=1	unit=mJ	delta=0
+5		GPU Energy	format=1	unit=nJ	delta=41581963904
+6		GPU	format=1	unit=mJ	delta=0
+6		GPU SRAM	format=1	unit=mJ	delta=0
+6		GPU Energy	format=1	unit=nJ	delta=41995469216
+7		GPU	format=1	unit=mJ	delta=0
+7		GPU SRAM	format=1	unit=mJ	delta=0
+7		GPU Energy	format=1	unit=nJ	delta=42124180032
+8		GPU	format=1	unit=mJ	delta=0
+8		GPU SRAM	format=1	unit=mJ	delta=0
+8		GPU Energy	format=1	unit=nJ	delta=41847661408
+9		GPU	format=1	unit=mJ	delta=0
+9		GPU SRAM	format=1	unit=mJ	delta=0
+9		GPU Energy	format=1	unit=nJ	delta=42300517248
+10		GPU	format=1	unit=mJ	delta=0
+10		GPU SRAM	format=1	unit=mJ	delta=0
+10		GPU Energy	format=1	unit=nJ	delta=42370026752
+11		GPU	format=1	unit=mJ	delta=0
+11		GPU SRAM	format=1	unit=mJ	delta=0
+11		GPU Energy	format=1	unit=nJ	delta=42132531584
+12		GPU	format=1	unit=mJ	delta=0
+12		GPU SRAM	format=1	unit=mJ	delta=0
+12		GPU Energy	format=1	unit=nJ	delta=42596733344
+13		GPU	format=1	unit=mJ	delta=0
+13		GPU SRAM	format=1	unit=mJ	delta=0
+13		GPU Energy	format=1	unit=nJ	delta=42695104288
+14		GPU	format=1	unit=mJ	delta=0
+14		GPU SRAM	format=1	unit=mJ	delta=0
+14		GPU Energy	format=1	unit=nJ	delta=42520441184
+15		GPU	format=1	unit=mJ	delta=0
+15		GPU SRAM	format=1	unit=mJ	delta=0
+15		GPU Energy	format=1	unit=nJ	delta=42988375136
