@@ -118,7 +118,7 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
             let recipe = layout
                 .unit_info
                 .get(i)
-                .map(|u| crate::run::recipe_json(&u.recipe));
+                .and_then(|u| u.recipe.as_ref().map(crate::run::recipe_json));
             let mut entry = UnitEntry {
                 name: (*name).to_string(),
                 key: layout.key(name),

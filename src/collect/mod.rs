@@ -96,7 +96,8 @@ pub(crate) enum Recipe {
 /// How one unit is measured.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct UnitInfo {
-    pub(crate) recipe: Recipe,
+    /// `None` where the source doesn't read the unit yet.
+    pub(crate) recipe: Option<Recipe>,
     /// A sentence or two for every report, starting with the unit's name.
     pub(crate) note: Option<&'static str>,
 }
@@ -135,7 +136,7 @@ pub(crate) struct Layout {
 
 impl Layout {
     /// No units, diagnostics, or counts.
-    #[cfg(test)]
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn empty() -> Layout {
         Layout {
             chip_units: Vec::new(),
@@ -316,6 +317,12 @@ pub(crate) trait ChipSource {
         Vec::new()
     }
 
+    /// Whether this source ever yields samples. False for a GPU whose counters aren't
+    /// read yet: its run has GPU-Util over the whole run and no DIE-Util.
+    fn reads_counters(&self) -> bool {
+        true
+    }
+
     /// Whether the time between samples can differ from the interval asked for, so a
     /// reader needs it measured from the samples' own spans: the sys clock trigger on
     /// Turing and GA100, whose interval is a count of clocks.
@@ -369,6 +376,136 @@ pub(crate) trait DeviceSource {
     /// The processes holding the GPU, compute and graphics, by pid. `None` when the list
     /// couldn't be read, which differs from an empty list: nobody holds it.
     fn compute_holders(&self) -> Option<Vec<u32>>;
+
+    /// The libraries this source read the GPU through and their versions, for the
+    /// report, for example ("amd_smi", "26.2.2"). Empty when it has none to name.
+    fn libraries(&self) -> Vec<(&'static str, String)> {
+        Vec::new()
+    }
+
+    /// Why GPU-Util couldn't be read for the run, when the device never read it; the run
+    /// then fails with this instead of reporting nothing.
+    fn util_error(&self) -> Option<String> {
+        None
+    }
+
+    /// The GPU clock and power averaged over the window from `start_ns` to `end_ns`, on the
+    /// clock of `UtilSpan`. `None` when this source reads neither.
+    fn clock_power_over(&self, _start_ns: u64, _end_ns: u64) -> Option<ClockPower> {
+        None
+    }
+
+    /// The memory traffic over the window from `start_ns` to `end_ns`: `None` when this
+    /// source doesn't try to read it, `Err` with the reason when it tried and can't.
+    fn memory_traffic_over(
+        &self,
+        _start_ns: u64,
+        _end_ns: u64,
+    ) -> Option<Result<MemoryTraffic, String>> {
+        None
+    }
+
+    /// The DCS histogram of each interval the source read, empty bins for one that had
+    /// none; empty when the source has no such channel.
+    fn traffic_rows(&self) -> &[TrafficRow] {
+        &[]
+    }
+
+    /// The intervals `clock_power_over` averages, each on the clock of `UtilSpan`; empty
+    /// when this source reads neither. They need not align with the `UtilSpan`s.
+    fn spans(&self) -> &[Span] {
+        &[]
+    }
+}
+
+/// One interval of a source's clock and power readings placed in time, for the means over
+/// a window of a run. `start_ns` and `end_ns` are on the caller's clock, whatever it is,
+/// as long as a window uses the same.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Span {
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    /// MHz times ticks, summed over the powered states the frequency table covers.
+    pub(crate) mhz_ticks: f64,
+    /// Those ticks.
+    pub(crate) covered: u64,
+    /// Ticks in every powered state, whether or not the frequency table covers it.
+    pub(crate) powered: u64,
+    /// Energy over the interval on the `GPU` channel, mJ; `None` when it was not read.
+    pub(crate) gpu_mj: Option<f64>,
+    /// The same on the `GPU Energy` channel, mJ.
+    pub(crate) energy_mj: Option<f64>,
+}
+
+impl Span {
+    /// The share of the span inside `start_ns` to `end_ns`, 0 to 1.
+    pub(crate) fn share(&self, start_ns: u64, end_ns: u64) -> f64 {
+        let inside = self
+            .end_ns
+            .min(end_ns)
+            .saturating_sub(self.start_ns.max(start_ns));
+        match self.end_ns.checked_sub(self.start_ns) {
+            Some(len) if len > 0 => inside as f64 / len as f64,
+            _ => 0.0,
+        }
+    }
+}
+
+/// The energy channel one window reads, the same for all its spans so that a counter
+/// that advances in delayed steps is never counted on both: `GPU` when it reads above 0
+/// in at least half the window's powered spans, else `GPU Energy` where any span in the
+/// window read it, else `GPU`. A window with no powered span skips the first test.
+pub(crate) fn window_channel(
+    spans: &[Span],
+    start_ns: u64,
+    end_ns: u64,
+) -> fn(&Span) -> Option<f64> {
+    let inside = || spans.iter().filter(|s| s.share(start_ns, end_ns) > 0.0);
+    let moving = |s: &&Span| s.gpu_mj.is_some_and(|mj| mj > 0.0);
+    let powered = inside().filter(|s| s.powered > 0).count();
+    let live = inside().filter(|s| s.powered > 0).filter(moving).count();
+    let gpu = powered > 0 && 2 * live >= powered;
+    if gpu || inside().all(|s| s.energy_mj.is_none()) {
+        |s| s.gpu_mj
+    } else {
+        |s| s.energy_mj
+    }
+}
+
+/// What a source read of the GPU's clock and power over a window.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ClockPower {
+    /// Mean clock over the time the GPU was powered, MHz; `None` when it never was.
+    pub(crate) clock_mhz: Option<f64>,
+    /// Mean power over the window, W; `None` when the machine gives no GPU energy.
+    pub(crate) power_w: Option<f64>,
+}
+
+/// Whole-run memory traffic as a source reads it: a diagnostic, never a unit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MemoryTraffic {
+    /// Mean rate over the window, GB/s.
+    pub(crate) gbs: f64,
+    /// Half the width of the source's bins, GB/s.
+    pub(crate) resolution_gbs: f64,
+    /// The chip's published peak, GB/s, where it is known.
+    pub(crate) peak_gbs: Option<f64>,
+}
+
+impl MemoryTraffic {
+    /// `gbs` as a percent of the published peak.
+    pub(crate) fn share_of(&self, gbs: f64) -> Option<f64> {
+        self.peak_gbs.map(|p| 100.0 * gbs / p)
+    }
+}
+
+/// One interval's DCS histogram placed in time, on the clock of `Span`: the samples
+/// counted in each bin, lowest first; no bins when the interval had no channel.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TrafficRow {
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    pub(crate) bins: Vec<u64>,
 }
 
 /// How a caller reads chip counters, so sources can size their buffers to it.

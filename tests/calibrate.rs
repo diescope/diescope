@@ -3,6 +3,8 @@
 //! anywhere, without a GPU. Each test is named for the scenario in
 //! `docs/features/calibration/` it covers.
 
+mod common;
+
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -1150,4 +1152,30 @@ fn a_gb100_replay_says_its_starting_rows_are_copied_not_measured() {
             .any(|l| l.starts_with("Load/store: pass (a starting value copied from Hopper")),
         "{out}"
     );
+}
+
+/// Each recording's whole calibration record, digested after the three fields that differ
+/// from run to run (`date`, `diescope` and `commit`) are set to fixed values, as they were
+/// before the Mac and AMD hooks existed.
+#[test]
+fn a_recorded_calibration_is_byte_identical_to_before_the_hooks() {
+    let mut got = Vec::new();
+    for recording in ["full_pass", "ga100_full_l1", "ga10x_a10_full_l1"] {
+        let record = scratch("unchanged").join("cal.json");
+        calibrate(recording, &["--out", record.to_str().unwrap()])
+            .output()
+            .unwrap();
+        let mut r = json(&record);
+        for field in ["date", "diescope", "commit"] {
+            r[field] = "fixed".into();
+        }
+        let text = serde_json::to_string(&r).unwrap();
+        got.push((recording, common::fnv(text.as_bytes())));
+    }
+    let want = vec![
+        ("full_pass", 17763108641978806591),
+        ("ga100_full_l1", 7443211426052254851),
+        ("ga10x_a10_full_l1", 791090548771360831),
+    ];
+    assert_eq!(got, want);
 }

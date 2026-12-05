@@ -18,6 +18,9 @@ fn printed(samples_csv: &str, util_csv: &str, notes: &[String]) -> String {
         layout: &layout,
         elapsed_ns: end - start,
         gpu_util,
+        gpu_util_label: GPU_UTIL,
+        chip_reads: true,
+        libraries: &[],
         util_note: None,
         summary: summary.as_ref(),
         notes,
@@ -91,6 +94,9 @@ fn no_samples_is_na_with_a_reason() {
             mean: Some(10.0),
             coverage: 1.0,
         },
+        gpu_util_label: GPU_UTIL,
+        chip_reads: true,
+        libraries: &[],
         util_note: None,
         summary: None,
         notes: &["chip counters stopped: the sampler was killed by signal 8 (SIGFPE)".into()],
@@ -127,6 +133,9 @@ fn a_partial_run_says_partial_first() {
         layout: &layout,
         elapsed_ns: elapsed,
         gpu_util,
+        gpu_util_label: GPU_UTIL,
+        chip_reads: true,
+        libraries: &[],
         util_note: None,
         summary: summary.as_ref(),
         notes: &[],
@@ -158,6 +167,9 @@ fn low_gpu_util_coverage_gives_na_gap_with_reason() {
             mean: Some(80.0),
             coverage: 0.5,
         },
+        gpu_util_label: GPU_UTIL,
+        chip_reads: true,
+        libraries: &[],
         util_note: None,
         summary: summary.as_ref(),
         notes: &[],
@@ -196,6 +208,9 @@ fn a_partly_available_unit_says_so() {
             mean: Some(80.0),
             coverage: 1.0,
         },
+        gpu_util_label: GPU_UTIL,
+        chip_reads: true,
+        libraries: &[],
         util_note: None,
         summary: summary.as_ref(),
         notes: &[],
@@ -255,4 +270,64 @@ fn polled_gpu_util_says_so() {
         Some(format!("samples stalled before the end: {reason}").as_str())
     );
     assert_eq!(note(Some(reason), &stalled, 0.95), None);
+}
+
+/// GPU-Util is named for the tool whose number it is; any other source keeps nvidia-smi's.
+#[test]
+fn gpu_util_is_named_for_its_source() {
+    assert_eq!(gpu_util_label("amdsmi-polls"), GPU_UTIL_AMD);
+    assert_eq!(gpu_util_label("ioreport-gpuph"), GPU_UTIL_IOREPORT);
+    assert_eq!(gpu_util_label("nvml-samples"), GPU_UTIL);
+    assert_eq!(gpu_util_label(""), GPU_UTIL);
+}
+
+/// Traffic reads as a figure with its resolution and share, as "under" below its
+/// resolution, or as the reason there is none.
+#[test]
+fn memory_traffic_reads_as_a_figure_a_bound_or_a_reason() {
+    let t = |gbs| {
+        traffic_note(&Ok(MemoryTraffic {
+            gbs,
+            resolution_gbs: 16.0,
+            peak_gbs: Some(400.0),
+        }))
+    };
+    assert_eq!(
+        t(100.0),
+        "memory traffic, whole run (IOReport DCS): 100 GB/s (±16 GB/s), 25% of the published \
+         400 GB/s; a diagnostic, not part of DIE-Util"
+    );
+    assert!(t(10.0).contains("under 32 GB/s, under 8% of the published 400 GB/s"));
+    assert_eq!(traffic_note(&Err("no traffic".into())), "no traffic");
+}
+
+/// A source that names its libraries has them on a line before the numbers; one that
+/// names none prints what it did before.
+#[test]
+fn libraries_head_the_summary_only_when_named() {
+    let layout = Layout::empty();
+    let measured = |libraries| Measured {
+        command: &[],
+        gpu: "g",
+        chip: "c",
+        layout: &layout,
+        elapsed_ns: 1_000_000_000,
+        gpu_util: UtilWindow {
+            mean: Some(1.0),
+            coverage: 1.0,
+        },
+        gpu_util_label: GPU_UTIL,
+        chip_reads: true,
+        util_note: None,
+        summary: None,
+        notes: &[],
+        sampler_cpu_s: None,
+        libraries,
+    };
+    let libs = [
+        ("amd_smi", "26.2.2".to_string()),
+        ("hsa", "1.0".to_string()),
+    ];
+    assert!(report(&measured(&libs)).contains("\n  Read through: amd_smi 26.2.2, hsa 1.0\n\n"));
+    assert!(!report(&measured(&[])).contains("Read through"));
 }

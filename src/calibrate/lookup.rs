@@ -90,7 +90,8 @@ pub(crate) fn found(id: &Identity, layout: &Layout) -> Found {
         return Found::none();
     };
     let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
-        let recipe = (layout.unit_info.get(i)).map(|u| crate::run::recipe_json(&u.recipe));
+        let recipe =
+            (layout.unit_info.get(i)).and_then(|u| u.recipe.as_ref().map(crate::run::recipe_json));
         (*name, layout.key(name), recipe)
     });
     let want = Want {
