@@ -55,54 +55,6 @@ fn a_load_stops_within_5_degrees_of_the_limit() {
 }
 
 #[test]
-fn a_load_starts_10_degrees_under_the_limit() {
-    assert!(cool_enough(95, 105));
-    assert!(!cool_enough(96, 105));
-}
-
-#[test]
-fn a_gpu_that_cools_during_the_wait_may_start() {
-    let temps = RefCell::new(vec![99, 97, 95].into_iter());
-    let pauses = Cell::new(0);
-    let why = cool_down(
-        || Ok(temps.borrow_mut().next().unwrap()),
-        105,
-        || pauses.set(pauses.get() + 1),
-    );
-    assert_eq!(why.unwrap(), None);
-    assert_eq!(pauses.get(), 2);
-}
-
-#[test]
-fn a_gpu_still_hot_after_the_wait_does_not_start() {
-    let pauses = Cell::new(0);
-    let why = cool_down(|| Ok(99), 105, || pauses.set(pauses.get() + 1)).unwrap();
-    assert_eq!(pauses.get(), 60);
-    assert_eq!(
-        why.as_deref(),
-        Some("GPU at 99 °C after 60 s; needed 95 °C or less")
-    );
-}
-
-#[test]
-fn a_temperature_that_cannot_be_read_during_the_wait_is_an_error() {
-    let n = Cell::new(0);
-    let why = cool_down(
-        || {
-            n.set(n.get() + 1);
-            if n.get() < 3 {
-                Ok(99)
-            } else {
-                Err(anyhow!("amd-smi lost the sensor"))
-            }
-        },
-        105,
-        || {},
-    );
-    assert_eq!(why.unwrap_err().to_string(), "amd-smi lost the sensor");
-}
-
-#[test]
 fn a_failed_limit_read_refuses_the_load_naming_the_input_and_amd_smis_text() {
     let raw = Replay {
         limit: Err("amdsmi_get_temp_metric: not supported (amd-smi status 2)"),

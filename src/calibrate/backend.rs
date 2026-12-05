@@ -2,6 +2,7 @@
 //! type, and the heat. A backend names these; the rig measures through them and knows
 //! no driver.
 
+use super::rig::finish::StampClock;
 use anyhow::Result;
 
 /// Device memory the rig zeroes and reads back.
@@ -34,7 +35,11 @@ pub(super) trait Backend {
     where
         Self: 'b;
     /// A kernel of a loaded module.
-    type Function<'f>;
+    type Function<'f>
+    where
+        Self: 'f;
+    /// The clock the kernels' stamps count in.
+    const STAMPS: StampClock;
     fn alloc(&self, bytes: usize) -> Result<Self::Buffer<'_>>;
     fn timer(&self) -> Result<Self::Timer<'_>>;
 }

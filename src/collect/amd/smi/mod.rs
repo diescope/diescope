@@ -8,8 +8,6 @@
 mod convert;
 mod device;
 mod hbm;
-// The calibrate rig reads the heat; nothing calls it yet.
-#[allow(dead_code)]
 pub(crate) mod heat;
 
 use super::sym;

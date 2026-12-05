@@ -1,4 +1,5 @@
 use super::*;
+use crate::calibrate::rig::finish::StampClock;
 
 pub(super) fn blocks_span(smid: u64, from: u64, to: u64, ns: u64) -> Stamp {
     Stamp {
@@ -65,6 +66,7 @@ impl Backend for Fake {
     type Buffer<'b> = FakeBuffer;
     type Timer<'b> = FakeTimer;
     type Function<'f> = ();
+    const STAMPS: StampClock = StampClock::GlobalTimer;
 
     fn alloc(&self, _: usize) -> Result<FakeBuffer> {
         Ok(FakeBuffer)
@@ -163,6 +165,7 @@ fn a_heat_reading_that_fails_before_a_load_stops_the_measurement_with_its_text()
         steps: QUICK,
         settle_stamps: &buffer,
         steady_stamps: &buffer,
+        on_reap: None,
     };
     let measured = rig.measure(&(), &Count);
     assert!(measured.points.is_empty());

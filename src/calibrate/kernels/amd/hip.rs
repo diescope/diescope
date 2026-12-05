@@ -4,8 +4,9 @@
 //! libamdhip64 and a test's fake is another.
 
 use super::loader::{self, Handle, Hip, HipResult, Runtime};
-use super::{AmdWorkload, Args, L2_BLOCK_BYTES, OBJECT, THREADS};
-use crate::calibrate::kernels::{Stamp, STAMP_BYTES, STAMP_WORDS};
+use super::{AmdWorkload, Args, OBJECT, THREADS};
+use crate::calibrate::backend::{Backend, DeviceBuffer, DeviceTimer};
+use crate::calibrate::kernels::STAMP_BYTES;
 use crate::calibrate::rig::finish::StampClock;
 use anyhow::{bail, Context as _, Result};
 use std::ffi::{c_char, c_int, c_void, CString};
@@ -25,6 +26,8 @@ pub(in crate::calibrate) trait Gpu {
     /// Which device this is, for comparing the owners of two handles.
     fn device(&self) -> i32;
     fn select(&self) -> Result<()>;
+    /// The device's compute units, from the runtime's own properties.
+    fn compute_units(&self) -> Result<u32>;
     fn alloc(&self, bytes: usize) -> Result<u64>;
     fn free(&self, ptr: u64) -> Result<()>;
     fn zero(&self, ptr: u64, bytes: usize) -> Result<()>;
@@ -65,10 +68,10 @@ impl<'g, G: Gpu> Context<'g, G> {
         Context { gpu }
     }
 
-    /// Waits for all work on the device to finish.
-    pub(in crate::calibrate) fn synchronize(&self) -> Result<()> {
+    /// The device's compute units.
+    pub(in crate::calibrate) fn compute_units(&self) -> Result<u32> {
         self.gpu.select()?;
-        self.gpu.sync()
+        self.gpu.compute_units()
     }
 
     /// `bytes` of device memory, zeroed.
@@ -133,19 +136,6 @@ impl<G: Gpu> Buffer<'_, G> {
         }
         self.gpu.select()?;
         self.gpu.read(self.ptr, out)
-    }
-
-    /// The stamps of the first `blocks` workgroups, with their times in nanoseconds:
-    /// the kernels stamp ticks of the 100 MHz clock, converted here and nowhere else.
-    pub(in crate::calibrate) fn read_stamps(&self, blocks: u32) -> Result<Vec<Stamp>> {
-        let words = blocks as usize * STAMP_WORDS;
-        let bytes = words.saturating_mul(std::mem::size_of::<u64>());
-        if bytes > self.bytes {
-            bail!("reading {bytes} bytes from a {}-byte buffer", self.bytes);
-        }
-        let mut words = vec![0u64; words];
-        self.read_u64s(&mut words)?;
-        Ok(StampClock::Realtime.decode(&words))
     }
 
     /// Waits for the work using the buffer and frees it.
@@ -259,8 +249,8 @@ impl<G: Gpu> Function<'_, '_, G> {
         let need = [
             (b.stamps.bytes, blocks as usize * STAMP_BYTES, "stamps"),
             (b.out.bytes, THREADS as usize * 4, "out"),
-            (b.src.bytes, self.src_bytes(blocks, stream), "src"),
-            (b.dst.bytes, self.dst_bytes(stream), "dst"),
+            (b.src.bytes, w.src_bytes(blocks, stream), "src"),
+            (b.dst.bytes, w.dst_bytes(stream), "dst"),
         ];
         for (have, want, name) in need {
             if have < want {
@@ -278,22 +268,6 @@ impl<G: Gpu> Function<'_, '_, G> {
         let gpu = self.module.gpu;
         gpu.select()?;
         gpu.launch(self.func, shape, &args)
-    }
-
-    fn src_bytes(&self, blocks: u32, stream: u64) -> usize {
-        match self.w.unit {
-            "L2" => blocks as usize * L2_BLOCK_BYTES as usize,
-            "HBM" => stream as usize,
-            _ => 0,
-        }
-    }
-
-    fn dst_bytes(&self, stream: u64) -> usize {
-        if self.w.unit == "HBM" {
-            stream as usize
-        } else {
-            0
-        }
     }
 }
 
@@ -335,13 +309,6 @@ impl<G: Gpu> Timer<'_, G> {
         self.gpu.wait(self.end)?;
         self.gpu.elapsed_ms(self.start, self.end)
     }
-
-    pub(in crate::calibrate) fn close(mut self) -> Result<()> {
-        self.gpu.select()?;
-        let (start, end) = (self.start, self.end);
-        (self.start, self.end) = (0, 0);
-        first(self.gpu.drop_event(start), self.gpu.drop_event(end))
-    }
 }
 
 impl<G: Gpu> Drop for Timer<'_, G> {
@@ -375,6 +342,62 @@ type LaunchFn = unsafe extern "C" fn(
     *mut *mut c_void,
     *mut *mut c_void,
 ) -> Status;
+
+impl<'g, G: Gpu + 'g> Backend for Context<'g, G> {
+    type Buffer<'b>
+        = Buffer<'g, G>
+    where
+        Self: 'b;
+    type Timer<'b>
+        = Timer<'g, G>
+    where
+        Self: 'b;
+    type Function<'f>
+        = Function<'f, 'g, G>
+    where
+        Self: 'f;
+    const STAMPS: StampClock = StampClock::Realtime;
+
+    fn alloc(&self, bytes: usize) -> Result<Buffer<'g, G>> {
+        Context::alloc(self, bytes)
+    }
+
+    fn timer(&self) -> Result<Timer<'g, G>> {
+        Context::timer(self)
+    }
+}
+
+impl<G: Gpu> DeviceBuffer for Buffer<'_, G> {
+    fn zero(&self) -> Result<()> {
+        Buffer::zero(self)
+    }
+
+    fn read_u64s(&self, out: &mut [u64]) -> Result<()> {
+        Buffer::read_u64s(self, out)
+    }
+}
+
+impl<G: Gpu> DeviceTimer for Timer<'_, G> {
+    fn start(&self) -> Result<()> {
+        Timer::start(self)
+    }
+
+    fn end(&self) -> Result<()> {
+        Timer::end(self)
+    }
+
+    fn done(&self) -> Result<bool> {
+        Timer::done(self)
+    }
+
+    fn stop(&self) -> Result<f32> {
+        Timer::stop(self)
+    }
+
+    fn wait(&self) -> Result<f32> {
+        Timer::wait(self)
+    }
+}
 
 /// libamdhip64's functions used here, with their hip_runtime_api.h signatures.
 pub(in crate::calibrate) struct HipGpu {
@@ -440,6 +463,10 @@ impl Gpu for HipGpu {
 
     fn select(&self) -> Result<()> {
         (&&self.hip).select()
+    }
+
+    fn compute_units(&self) -> Result<u32> {
+        self.hip.compute_units()
     }
 
     fn alloc(&self, bytes: usize) -> Result<u64> {
@@ -561,4 +588,4 @@ impl Gpu for HipGpu {
 }
 
 #[cfg(test)]
-mod tests;
+pub(in crate::calibrate) mod tests;

@@ -42,10 +42,13 @@ pub(super) trait Stage {
     /// Reads the heat and memory clock into `p` after a measured batch.
     fn watch(&mut self, p: &mut Point);
     fn stop_reason(&self) -> Option<String>;
+    /// A batch was reaped, measured or not, with whether more are still queued behind it;
+    /// the window's bounds are two of these.
+    fn reaped(&mut self, _steady: bool, _queued: bool) {}
 }
 
 /// The real GPU and counters behind a `Stage`.
-pub(super) struct Live<'r, 'a, 'w, 'f, B: Backend> {
+pub(super) struct Live<'r, 'a, 'w, 'f, B: Backend + 'f> {
     pub(super) rig: &'r mut Rig<'a, B>,
     pub(super) work: &'r mut Loop<'w, 'f, B>,
     pub(super) blocks: u32,
@@ -54,7 +57,7 @@ pub(super) struct Live<'r, 'a, 'w, 'f, B: Backend> {
     pub(super) timers: VecDeque<B::Timer<'a>>,
 }
 
-impl<B: Backend> Stage for Live<'_, '_, '_, '_, B> {
+impl<'f, B: Backend + 'f> Stage for Live<'_, '_, '_, 'f, B> {
     fn now_ns(&self) -> u64 {
         now_ns()
     }
@@ -105,6 +108,12 @@ impl<B: Backend> Stage for Live<'_, '_, '_, '_, B> {
 
     fn stop_reason(&self) -> Option<String> {
         self.rig.heat.stop_reason()
+    }
+
+    fn reaped(&mut self, steady: bool, queued: bool) {
+        if let Some(on_reap) = self.rig.on_reap.as_mut() {
+            on_reap(steady, queued);
+        }
     }
 }
 
@@ -158,6 +167,7 @@ impl<S: Stage> Run<'_, S> {
             }
         }
         let done = self.stage.now_ns();
+        self.stage.reaped(q.steady, !self.queued.is_empty());
         let t0 = self.out.timing.host_origin_ns;
         self.out.timing.batches.push(BatchLog {
             steady: q.steady,

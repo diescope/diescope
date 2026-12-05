@@ -14,8 +14,6 @@ use super::launch::{Buffer, Context, Function};
 use anyhow::Result;
 use std::fmt::Write as _;
 
-// Nothing calls the gfx942 workloads until the AMD calibrate path is wired.
-#[allow(dead_code)]
 pub(super) mod amd;
 pub(super) mod dram;
 pub(super) mod int;

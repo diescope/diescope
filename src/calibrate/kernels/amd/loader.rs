@@ -56,6 +56,17 @@ pub(in crate::calibrate) fn device_target(props: &[u8]) -> Option<String> {
     })
 }
 
+/// `multiProcessorCount` of `hipDeviceProp_tR0600`, the device's CUs, from the struct's
+/// bytes: offset 388, as the 10.2 header lays it out.
+pub(in crate::calibrate) fn device_cus(props: &[u8]) -> Option<u32> {
+    let word = props.get(388..392)?;
+    let count = i32::from_le_bytes(word.try_into().ok()?);
+    (1..=MAX_CUS).contains(&count).then_some(count as u32)
+}
+
+/// More CUs than any AMD GPU has, so a larger count is a misread.
+const MAX_CUS: i32 = 1024;
+
 /// The refusal, or `Ok` when the runtime and the device take the object.
 pub(in crate::calibrate) fn check(runtime: i32, device: &str, image: &[u8]) -> Result<()> {
     let built = object_target(image)?;
@@ -171,6 +182,19 @@ impl Hip {
         Ok(hip)
     }
 
+    fn properties(&self) -> Result<Props> {
+        let mut props = Props([0; 4096]);
+        let rc = unsafe { (self.properties)((&raw mut props).cast(), self.device) };
+        self.check(rc, "hipGetDeviceProperties")?;
+        Ok(props)
+    }
+
+    /// The device's CU count, from its properties.
+    pub(super) fn compute_units(&self) -> Result<u32> {
+        let props = self.properties()?;
+        device_cus(&props.0).ok_or_else(|| anyhow!("the device properties give no CU count"))
+    }
+
     pub(super) fn check(&self, rc: HipResult, what: &str) -> Result<()> {
         if rc == 0 {
             return Ok(());
@@ -214,9 +238,7 @@ impl<'h> Runtime for &'h Hip {
     }
 
     fn target(&self) -> Result<String> {
-        let mut props = Props([0; 4096]);
-        let rc = unsafe { (self.properties)((&raw mut props).cast(), self.device) };
-        self.check(rc, "hipGetDeviceProperties")?;
+        let props = self.properties()?;
         device_target(&props.0).ok_or_else(|| anyhow!("the device properties name no gfx target"))
     }
 

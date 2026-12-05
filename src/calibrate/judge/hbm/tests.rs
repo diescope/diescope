@@ -129,6 +129,39 @@ fn endpoints_with_the_same_ticks_are_inconclusive_naming_it() {
 }
 
 #[test]
+fn endpoints_spanning_past_the_window_are_inconclusive_naming_the_excess() {
+    let mut points = loads(&[71.2, 35.6, 17.8, 1.0]);
+    points[0].mem_acc_after = Some((72200, 6030));
+    let j = judge(&points, G);
+    assert_eq!(j.verdict, Verdict::Inconclusive);
+    assert_eq!(
+        j.reasons,
+        ["HBM at 304 CUs: endpoints span 1030 ms, the window 1000 ms (29 ms over): the final read came after the load"]
+    );
+}
+
+#[test]
+fn a_fractional_window_is_not_rounded_up_to_make_room() {
+    let mut points = loads(&[71.2, 35.6, 17.8, 1.0]);
+    points[0].counter_window_s = Some(1.0001);
+    points[0].mem_acc_after = Some((72207, 6002));
+    let j = judge(&points, G);
+    assert_eq!(j.verdict, Verdict::Inconclusive, "{:?}", j.reasons);
+    assert_eq!(
+        j.reasons,
+        ["HBM at 304 CUs: endpoints span 1002 ms, the window 1000 ms (1 ms over): the final read came after the load"]
+    );
+}
+
+#[test]
+fn endpoints_one_tick_past_the_window_still_pass() {
+    let mut points = loads(&[71.2, 35.6, 17.8, 1.0]);
+    points[0].mem_acc_after = Some((72271, 6001));
+    let j = judge(&points, G);
+    assert_eq!(j.verdict, Verdict::Pass, "{:?}", j.reasons);
+}
+
+#[test]
 fn the_accumulator_is_the_reading_and_a_recorded_figure_off_it_fails() {
     let mut points = loads(&[71.2, 35.6, 17.8, 1.0]);
     points[1].counter_pct = Some(36.0);

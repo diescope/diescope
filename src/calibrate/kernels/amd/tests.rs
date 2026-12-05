@@ -285,3 +285,18 @@ fn amd_wrong_target_is_refused_on_a_real_runtime() {
         "{why}"
     );
 }
+
+#[test]
+fn the_cu_count_is_read_from_the_properties_struct_and_refused_when_not_plausible() {
+    use super::loader::device_cus;
+    let with = |n: i32| {
+        let mut props = vec![0u8; 1472];
+        props[388..392].copy_from_slice(&n.to_le_bytes());
+        props
+    };
+    assert_eq!(device_cus(&with(304)), Some(304));
+    assert_eq!(device_cus(&with(0)), None);
+    assert_eq!(device_cus(&with(-1)), None);
+    assert_eq!(device_cus(&with(1025)), None);
+    assert_eq!(device_cus(&[0u8; 100]), None);
+}

@@ -155,6 +155,22 @@ fn calibrate_refuses_a_turing_gpu() {
 }
 
 #[test]
+fn calibrate_refuses_an_amd_gpu_that_is_not_a_gfx942_naming_it() {
+    let e = unit_table(&identity(Some("gfx90c"), None)).unwrap_err();
+    assert_eq!(
+        e.to_string(),
+        "calibrate has no workloads for gfx90c; on AMD it runs on gfx942"
+    );
+}
+
+#[test]
+fn an_mi300x_gets_the_gfx942_table() {
+    let mut id = identity(Some("gfx942"), None);
+    id.name = "AMD Instinct MI300X".into();
+    assert_eq!(unit_table(&id).unwrap(), "gfx942");
+}
+
+#[test]
 fn every_supported_architecture_gets_its_table() {
     assert!(unit_table(&identity(Some("Ampere"), Some((8, 6)))).is_ok());
     assert!(unit_table(&identity(Some("Blackwell"), Some((12, 0)))).is_ok());

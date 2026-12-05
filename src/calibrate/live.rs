@@ -83,6 +83,7 @@ pub(super) fn run(gpu: &Gpu, steps: Steps, quick: bool) -> Result<Live> {
             steps,
             settle_stamps: &settle,
             steady_stamps: &steady,
+            on_reap: None,
         };
         let measured = rig.measure(&f, &*pass);
         let mut points = measured.points;

@@ -160,6 +160,21 @@ impl Timing {
         ((from, to), anchor(first), anchor(last))
     }
 
+    /// The counter window the load was judged over, on the host's clock: from the end of
+    /// the batch before the first measured one to the end of the last, with each bound on
+    /// the GPU's time where it has a span (`anchored`). `None` with no measured batch.
+    #[cfg(test)]
+    pub(in crate::calibrate) fn counter_window_ns(&self) -> Option<(u64, u64)> {
+        let first = self.batches.iter().position(|b| b.steady)?;
+        let last = self.batches.iter().rposition(|b| b.steady)?;
+        let at = |us: u64| self.host_origin_ns + us * 1000;
+        let from = match first.checked_sub(1) {
+            Some(before) => at(self.batches[before].done_us),
+            None => self.host_origin_ns,
+        };
+        Some(self.anchored((from, at(self.batches[last].done_us))).0)
+    }
+
     /// Gives the first `owned` measured batches, in order, the span of their own blocks,
     /// from the earliest start among them; a batch past them shares a buffer and has none.
     pub(super) fn add_gpu(&mut self, per_batch: &[Vec<Stamp>], owned: usize) {

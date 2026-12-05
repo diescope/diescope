@@ -9,6 +9,7 @@
 
 use super::backend::{Backend, DeviceBuffer, DeviceTimer};
 use super::kernels;
+use super::rig::finish::StampClock;
 use crate::collect::load_error_text;
 use anyhow::{anyhow, bail, Context as _, Result};
 use std::ffi::{c_char, c_int, c_uint, c_void, CStr, CString};
@@ -477,9 +478,19 @@ impl Drop for Timer<'_> {
 }
 
 impl Backend for Context {
-    type Buffer<'b> = Buffer<'b>;
-    type Timer<'b> = Timer<'b>;
-    type Function<'f> = Function<'f>;
+    type Buffer<'b>
+        = Buffer<'b>
+    where
+        Self: 'b;
+    type Timer<'b>
+        = Timer<'b>
+    where
+        Self: 'b;
+    type Function<'f>
+        = Function<'f>
+    where
+        Self: 'f;
+    const STAMPS: StampClock = StampClock::GlobalTimer;
 
     fn alloc(&self, bytes: usize) -> Result<Buffer<'_>> {
         Context::alloc(self, bytes)
