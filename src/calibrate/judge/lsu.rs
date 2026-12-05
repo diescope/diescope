@@ -13,9 +13,11 @@ pub(in crate::calibrate) const IMPLIED: &str = "implied_peak_per_sm_cycle";
 
 const COUNTED: Counted = Counted {
     unit: UNIT,
-    count: "sm__inst_executed_pipe_lsu.sum",
-    peak: "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
-    cycles: "sm__cycles_elapsed.sum",
+    counts: &["sm__inst_executed_pipe_lsu.sum"],
+    peak: Some([
+        "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
+        "sm__cycles_elapsed.sum",
+    ]),
     per: "warp instructions",
 };
 

@@ -133,22 +133,22 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
                 loads: Vec::new(),
             };
             let run = runs.iter().find(|r| r.unit == *name);
-            let work = WORKLOADS.iter().find(|w| w.unit == *name);
-            if let (Some(run), Some(w)) = (run, work) {
+            let work = implied_of(name, geometry);
+            if let (Some(run), Some(implied)) = (run, work) {
                 entry.verdict = run.judged.verdict;
                 entry.ceiling_pct = run.judged.ceiling_pct;
                 entry.peak_unconfirmed = run.judged.peak_unconfirmed;
-                if w.unit == judge::int::UNIT {
+                if geometry.table.is_none() && *name == judge::int::UNIT {
                     entry.alu_peak_per_sm = geometry.alu_peak;
                 }
-                if w.unit == judge::l2::UNIT {
+                if geometry.table.is_none() && *name == judge::l2::UNIT {
                     entry.calibrated_recipe = Some(judge::l2::calibrated_recipe(geometry.cc));
                 }
                 entry.reasons = run.judged.reasons.clone();
                 entry.checks = run.judged.checks.clone();
                 entry.loads = (run.points.iter())
                     .map(|p| Load {
-                        implied: (w.implied)(p, geometry).map(|(k, v)| BTreeMap::from([(k, v)])),
+                        implied: implied(p, geometry).map(|(k, v)| BTreeMap::from([(k, v)])),
                         point: p.clone(),
                     })
                     .filter_map(|l| serde_json::to_value(l).ok())
@@ -166,12 +166,25 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
         diescope: crate::VERSION,
         commit: crate::COMMIT,
         gpu,
-        compute_capability: Some(geometry.cc),
+        compute_capability: geometry.table.is_none().then_some(geometry.cc),
         sms: Some(geometry.sms),
-        fp32_lanes_per_sm: Some(geometry.lanes),
+        fp32_lanes_per_sm: geometry.table.is_none().then_some(geometry.lanes),
         sampling: Some(steps),
         units,
     }
+}
+
+type Implied = fn(&Point, Geometry) -> Option<(&'static str, f64)>;
+
+/// What a load of `unit` implies, under the record's name for it: by the table's judges for
+/// a GPU keyed by one, else by the unit's workload.
+fn implied_of(unit: &str, geometry: Geometry) -> Option<Implied> {
+    if geometry.table.is_some() {
+        return (judge::amd::JUDGES.iter())
+            .find(|j| j.unit == unit)
+            .map(|j| j.implied);
+    }
+    WORKLOADS.iter().find(|w| w.unit == unit).map(|w| w.implied)
 }
 
 /// "L2 peak unconfirmed": the units named, or `None` when no name is given.
@@ -183,6 +196,14 @@ impl Record {
     /// The GPU's compute capability.
     pub(super) fn cc(&self) -> (i32, i32) {
         self.compute_capability.unwrap_or_default()
+    }
+
+    /// The unit table the units were judged by, for a GPU with no compute capability.
+    pub(super) fn table(&self) -> Option<&'static str> {
+        match self.compute_capability {
+            None => super::kernels::table_name(&self.gpu.unit_table),
+            Some(_) => None,
+        }
     }
 
     /// The units that passed on a ceiling set from the run.

@@ -1,0 +1,33 @@
+# rocprofiler-sdk 1.1.0 on an MI300X (gfx942), as a probe program printed it, except `location_id`: 108 was
+# the constant the code used; the 1.4.1 headers print the same offset (rocprof-abi-1.4.1.txt).
+version 1.1.0
+size rocprofiler_agent_v0_t 312
+offset rocprofiler_agent_v0_t.size 0
+offset rocprofiler_agent_v0_t.id 8
+offset rocprofiler_agent_v0_t.type 16
+offset rocprofiler_agent_v0_t.num_xcc 68
+offset rocprofiler_agent_v0_t.cu_count 72
+offset rocprofiler_agent_v0_t.location_id 108
+offset rocprofiler_agent_v0_t.domain 112
+offset rocprofiler_agent_v0_t.name 248
+size rocprofiler_counter_info_v1_t 88
+offset rocprofiler_counter_info_v1_t.size 0
+offset rocprofiler_counter_info_v1_t.name 16
+offset rocprofiler_counter_info_v1_t.dimensions_instances_count 72
+size rocprofiler_counter_record_t 40
+offset rocprofiler_counter_record_t.id 0
+offset rocprofiler_counter_record_t.counter_value 8
+size rocprofiler_tool_configure_result_t 32
+size rocprofiler_client_id_t 24
+offset rocprofiler_client_id_t.name 8
+size rocprofiler_user_data_t 8
+size rocprofiler_callback_thread_t 8
+value ROCPROFILER_STATUS_SUCCESS 0
+value ROCPROFILER_STATUS_ERROR_HSA_NOT_LOADED 22
+value ROCPROFILER_AGENT_INFO_VERSION_0 1
+value ROCPROFILER_AGENT_TYPE_GPU 2
+value ROCPROFILER_COUNTER_INFO_VERSION_1 2
+value ROCPROFILER_COUNTER_FLAG_NONE 0
+value ROCPROFILER_BUFFER_POLICY_LOSSLESS 2
+size rocprofiler_agent_type_t 4
+size rocprofiler_status_t 4

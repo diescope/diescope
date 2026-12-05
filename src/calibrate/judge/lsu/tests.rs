@@ -2,12 +2,19 @@ use super::*;
 use crate::calibrate::judge::Verdict;
 use std::collections::BTreeMap;
 
-const COUNT: &str = COUNTED.count;
-const PEAK: &str = COUNTED.peak;
-const SM_CYCLES: &str = COUNTED.cycles;
+const COUNT: &str = COUNTED.counts[0];
+const PEAK: &str = match COUNTED.peak {
+    Some([peak, _]) => peak,
+    None => "",
+};
+const SM_CYCLES: &str = match COUNTED.peak {
+    Some([_, cycles]) => cycles,
+    None => "",
+};
 
 const G: Geometry = Geometry {
     cc: (12, 0),
+    table: None,
     sms: 46,
     lanes: 128,
     alu_peak: None,
@@ -198,6 +205,7 @@ fn the_recorded_gb205_loads_pass_with_the_peak_the_run_measured() {
         &gb205(),
         Geometry {
             cc: (12, 0),
+            table: None,
             sms: 46,
             lanes: 128,
             alu_peak: None,
@@ -224,6 +232,7 @@ fn the_recorded_gb205_loads_with_their_counts_doubled_fail() {
         &points,
         Geometry {
             cc: (12, 0),
+            table: None,
             sms: 46,
             lanes: 128,
             alu_peak: None,

@@ -213,3 +213,26 @@ fn the_one_sm_tensor_load_fails_the_spread_where_a_row_leaves_none_out() {
     assert_eq!(tensor.verdict, Verdict::Fail, "{:?}", tensor.checks);
     assert!(tensor.reasons.iter().any(|r| r.contains("spread")));
 }
+
+#[test]
+fn a_table_the_rows_do_not_name_is_refused_naming_it() {
+    let mut v: serde_json::Value =
+        serde_json::from_str(include_str!("../testdata/mi300x_full.json")).unwrap();
+    v["table"] = serde_json::json!("gfx90a");
+    let e = parse(&v.to_string()).err().unwrap().to_string();
+    assert_eq!(e, "the recording's table \"gfx90a\" has no rows");
+}
+
+#[test]
+fn a_table_recording_without_a_unit_key_names_the_key() {
+    let mut v: serde_json::Value =
+        serde_json::from_str(include_str!("../testdata/mi300x_full.json")).unwrap();
+    v.as_object_mut().unwrap().remove("hbm_loads");
+    let r = parse(&v.to_string()).unwrap();
+    let e = r
+        .runs("gfx942", Default::default())
+        .err()
+        .unwrap()
+        .to_string();
+    assert_eq!(e, "the recording has no \"hbm_loads\"");
+}

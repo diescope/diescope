@@ -2,7 +2,9 @@
 //! unit are here, FP32's too; each other unit's verdict is in `judge/<unit>.rs`.
 //!
 
+pub(super) mod amd;
 pub(super) mod dram;
+pub(super) mod hbm;
 pub(super) mod int;
 pub(super) mod l1;
 pub(super) mod l2;
@@ -51,9 +53,20 @@ pub(super) const COUNT_TOLERANCE: f64 = 0.01;
 /// A check for each load that sampled `count`: the count over the work launched in the work
 /// window, within `COUNT_TOLERANCE` of 1.
 pub(super) fn count_checks(points: &[Point], unit: &str, count: &str) -> Vec<(bool, String)> {
+    summed_checks(points, unit, &[count])
+}
+
+/// `count_checks` for a unit whose count is the sum of several counters.
+pub(super) fn summed_checks(points: &[Point], unit: &str, counts: &[&str]) -> Vec<(bool, String)> {
+    let total = |p: &Point| -> Option<f64> {
+        counts
+            .iter()
+            .map(|c| p.count_rates.get(*c))
+            .sum::<Option<f64>>()
+    };
     (points.iter())
         .filter(|p| p.work > 0.0)
-        .filter_map(|p| Some((p, p.count_rates.get(count)? * p.window_s / p.work)))
+        .filter_map(|p| Some((p, total(p)? * p.window_s / p.work)))
         .map(|(p, ratio)| {
             let line = format!(
                 "{unit} counted over launched at {} SMs: {ratio:.2}; tolerance: {:.0}%",
@@ -76,14 +89,25 @@ pub(super) fn counted_peak(p: &Point, peak: &str, cycles: &str) -> Option<f64> {
 /// counter's count, its peak and the elapsed cycles) must have been read over the whole
 /// counter window, and the peak and the cycles must be finite and above zero.
 pub(super) fn count_problems(p: &Point, unit: &str, counts: [&str; 3]) -> Vec<String> {
+    read_problems(p, unit, &counts, 1)
+}
+
+/// Problems with each of `counts`: it must be read over the whole counter window and
+/// finite, and above zero from the `positive_from`th on.
+pub(super) fn read_problems(
+    p: &Point,
+    unit: &str,
+    counts: &[&str],
+    positive_from: usize,
+) -> Vec<String> {
     let at = p.blocks;
     let mut lines = Vec::new();
-    for (i, m) in counts.into_iter().enumerate() {
+    for (i, &m) in counts.iter().enumerate() {
         match (p.count_rates.get(m), p.count_shortfalls.get(m)) {
             (_, Some(why)) => lines.push(format!("{unit} at {at} SMs: the count {m}: {why}")),
             (None, None) => lines.push(format!("{unit} at {at} SMs: the count {m} is missing")),
             (Some(v), None) => {
-                let must_be_positive = i != 0;
+                let must_be_positive = i >= positive_from;
                 if !v.is_finite() || (must_be_positive && *v <= 0.0) {
                     let need = if must_be_positive {
                         "finite and above 0"
@@ -100,14 +124,14 @@ pub(super) fn count_problems(p: &Point, unit: &str, counts: [&str; 3]) -> Vec<St
     lines
 }
 
-/// What the judge of a unit that counts its own work needs from the unit: its counter's
-/// count, that count's peak and the SM cycles, as the calibrate pass samples them, and
-/// what its peak counts per SM per cycle.
+/// What the judge of a unit that counts its own work needs from the unit: its counters'
+/// counts (summed), and where the unit has a peak twin, that count's peak and the SM
+/// cycles, as the calibrate pass samples them, and what its peak counts per SM per cycle.
 pub(super) struct Counted<'a> {
     pub(super) unit: &'static str,
-    pub(super) count: &'a str,
-    pub(super) peak: &'a str,
-    pub(super) cycles: &'a str,
+    pub(super) counts: &'a [&'a str],
+    /// The peak twin and the elapsed cycles; `None` where the unit has no such counter.
+    pub(super) peak: Option<[&'a str; 2]>,
     pub(super) per: &'static str,
 }
 
@@ -123,7 +147,7 @@ pub(super) fn implied_peak(p: &Point, g: Geometry) -> Option<f64> {
 /// per cycle at its own SM clock, which boost varies, so the line gives the clocks' range
 /// and says so, or the one clock when they agree.
 fn spread_line(unit: &str, points: &[Point], g: Geometry) -> Option<(bool, String)> {
-    let min_sms = measured(unit, g.cc).map_or(1, |m| m.spread_min_sms);
+    let min_sms = measured_on(unit, g.cc, g.table).map_or(1, |m| m.spread_min_sms);
     let at: Vec<(f64, f64)> = (points.iter())
         .filter(|p| p.blocks >= min_sms)
         .filter_map(|p| Some((implied_peak(p, g)?, p.clock_mhz?)))
@@ -168,7 +192,9 @@ pub(super) fn judge_counted(c: &Counted<'_>, points: &[Point], g: Geometry) -> J
     let full = points.first().and_then(|p| p.counter_pct);
     let blocked: Vec<String> = (points.iter())
         .flat_map(|p| {
-            let counts = count_problems(p, unit, [c.count, c.peak, c.cycles]);
+            let mut keys = c.counts.to_vec();
+            keys.extend(c.peak.into_iter().flatten());
+            let counts = read_problems(p, unit, &keys, c.counts.len());
             unusable(p, unit, None).into_iter().chain(counts)
         })
         .collect();
@@ -186,11 +212,14 @@ pub(super) fn judge_counted(c: &Counted<'_>, points: &[Point], g: Geometry) -> J
     });
     let mut all: Vec<(bool, String)> = silent_reads(points, unit);
     all.extend(ceiling);
-    if let Some(peak) = (points.first()).and_then(|p| counted_peak(p, c.peak, c.cycles)) {
+    let peak = c
+        .peak
+        .and_then(|[peak, cycles]| counted_peak(points.first()?, peak, cycles));
+    if let Some(peak) = peak {
         let line = format!("{unit} peak: {peak:.2} {} per SM per cycle", c.per);
         all.push((true, line));
     }
-    let counts = count_checks(points, unit, c.count);
+    let counts = summed_checks(points, unit, c.counts);
     match spread_line(unit, points, g) {
         Some(check) => all.push(check),
         None if all.iter().chain(&counts).all(|(ok, _)| *ok) => {
@@ -323,8 +352,10 @@ fn is_zero(n: &u32) -> bool {
 /// The GPU's facts a judgement needs.
 #[derive(Clone, Copy)]
 pub(super) struct Geometry {
-    /// The compute capability, (major, minor).
+    /// The compute capability, (major, minor); (0, 0) for a GPU keyed by `table`.
     pub(super) cc: (i32, i32),
+    /// The unit table a GPU without a compute capability is keyed by (`On::Table`).
+    pub(super) table: Option<&'static str>,
     pub(super) sms: u32,
     pub(super) lanes: u32,
     /// Thread instructions the ALU pipe retires per SM per cycle, from the compute
@@ -344,9 +375,20 @@ pub(super) const FIRST_VERSION: [&str; 2] = [
 
 /// The row of `kernels::MEASURED` that says `unit` was measured on compute capability `cc`.
 pub(super) fn measured(unit: &str, cc: (i32, i32)) -> Option<&'static Measured> {
-    let on = |m: &&Measured| match m.on {
-        On::Cc(major, minor) => (major, minor) == cc,
-        On::EveryFp32Cc => lanes_per_sm(cc.0, cc.1).is_some(),
+    measured_on(unit, cc, None)
+}
+
+/// The row that says `unit` was measured on `table`, for a GPU with one, else on `cc`.
+pub(super) fn measured_on(
+    unit: &str,
+    cc: (i32, i32),
+    table: Option<&str>,
+) -> Option<&'static Measured> {
+    let on = |m: &&Measured| match (m.on, table) {
+        (On::Table(name), Some(table)) => name == table,
+        (On::Table(_), None) | (_, Some(_)) => false,
+        (On::Cc(major, minor), None) => (major, minor) == cc,
+        (On::EveryFp32Cc, None) => lanes_per_sm(cc.0, cc.1).is_some(),
     };
     MEASURED.iter().filter(|m| m.unit == unit).find(on)
 }
@@ -354,13 +396,18 @@ pub(super) fn measured(unit: &str, cc: (i32, i32)) -> Option<&'static Measured> 
 /// The minimum `unit` must read at full load on `g`'s compute capability, or the verdict
 /// that names the missing row.
 pub(super) fn ceiling(unit: &str, g: Geometry) -> Result<f64, Judged> {
-    measured(unit, g.cc).map(|m| m.ceiling_pct).ok_or_else(|| {
-        let why = format!(
-            "{unit}: no ceiling row for compute capability {}.{}",
-            g.cc.0, g.cc.1
-        );
-        Judged::unjudged(vec![why], None)
-    })
+    measured_on(unit, g.cc, g.table)
+        .map(|m| m.ceiling_pct)
+        .ok_or_else(|| {
+            let why = match g.table {
+                Some(table) => format!("{unit}: no ceiling row for the {table} table"),
+                None => format!(
+                    "{unit}: no ceiling row for compute capability {}.{}",
+                    g.cc.0, g.cc.1
+                ),
+            };
+            Judged::unjudged(vec![why], None)
+        })
 }
 
 /// FP32 lanes per SM, by compute capability.

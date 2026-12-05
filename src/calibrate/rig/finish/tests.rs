@@ -36,6 +36,7 @@ fn stamp(smid: u64, ns: u64) -> Stamp {
 fn geometry() -> Geometry {
     Geometry {
         cc: (12, 0),
+        table: None,
         sms: 4,
         lanes: 128,
         alu_peak: None,

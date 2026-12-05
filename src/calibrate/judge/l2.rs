@@ -5,8 +5,8 @@
 //! own elapsed cycles, which the SM's stamps don't see, so the spread has no clock.
 
 use super::{
-    ceiling, count_checks, count_problems, measured, silent_reads, spread, unusable, Geometry,
-    Judged, Point, IMPLIED_PEAK_SPREAD,
+    ceiling, count_checks, count_problems, silent_reads, spread, unusable, Geometry, Judged, Point,
+    IMPLIED_PEAK_SPREAD,
 };
 
 pub(in crate::calibrate) const UNIT: &str = "L2";
@@ -125,7 +125,7 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
         Ok(min) => min,
         Err(missing) => return missing,
     };
-    let unconfirmed = measured(UNIT, g.cc).is_some_and(|m| m.peak_unconfirmed);
+    let unconfirmed = super::measured_on(UNIT, g.cc, g.table).is_some_and(|m| m.peak_unconfirmed);
     let full = points.first().and_then(|p| p.counter_pct);
     let blocked: Vec<String> = (points.iter().enumerate())
         .flat_map(|(i, p)| {
@@ -145,7 +145,7 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
     let dram = count(&points[0], DRAM_BYTES).expect("missing() checked the DRAM count");
     let mut all: Vec<(bool, String)> = silent_reads(points, UNIT);
     if let Some(c) = full {
-        let copied = measured(UNIT, g.cc).and_then(|m| m.copied_from);
+        let copied = super::measured_on(UNIT, g.cc, g.table).and_then(|m| m.copied_from);
         let note = match (unconfirmed, copied) {
             (true, Some(from)) => format!(" (a starting value copied from {from}, not yet measured on this chip; peak unconfirmed)"),
             (true, None) => " (set from the run; peak unconfirmed)".to_string(),

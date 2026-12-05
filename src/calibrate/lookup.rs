@@ -152,7 +152,8 @@ fn fits(f: &File, want: &Want) -> bool {
             .filter(|u| u.verdict != Verdict::NotCalibrated)
             .all(|u| {
                 let mine = want.units.iter().find(|(_, key, _)| *key == u.key);
-                mine.is_some_and(|(_, _, recipe)| recipe.is_some() && *recipe == u.recipe)
+                let set = |v: &Option<Value>| v.as_ref().filter(|v| !v.is_null()).cloned();
+                mine.is_some_and(|(_, _, recipe)| recipe.is_some() && set(recipe) == set(&u.recipe))
             })
 }
 

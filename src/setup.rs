@@ -1,6 +1,8 @@
 //! `diescope setup`: what this machine's GPUs need for Diescope to read their counters.
 //! Probes and formatting are separate, so tests can check the output without a GPU.
 
+mod amd;
+
 use crate::collect::nvidia::CuptiFound;
 use anyhow::Result;
 use std::fmt::Write as _;
@@ -9,9 +11,9 @@ use std::process::ExitCode;
 pub(crate) const USAGE: &str = "\
 Usage: diescope setup
 
-Finds this machine's NVIDIA GPUs and checks what Diescope needs to read their chip
-counters: the driver, CUPTI, and permission to read counters. Each missing piece prints
-the command that fixes it.
+Finds this machine's NVIDIA and AMD GPUs and checks what Diescope needs to read their
+chip counters: for NVIDIA the driver, CUPTI and permission to read counters, for AMD
+amd-smi, rocprofiler-sdk and KFD. Each missing piece prints the command that fixes it.
 
 Changes nothing and runs no sudo. Exits 0 when every check passes, 1 when a check fails
 or when no GPU is found.";
@@ -152,7 +154,11 @@ fn has_cap_sys_admin(status: &str) -> bool {
 }
 
 fn render(lines: &[Line]) -> String {
-    let mut out = String::from("NVIDIA GPU: counters through CUPTI\n");
+    section("NVIDIA GPU: counters through CUPTI", lines)
+}
+
+fn section(title: &str, lines: &[Line]) -> String {
+    let mut out = format!("{title}\n");
     for l in lines {
         let _ = writeln!(
             out,
@@ -178,9 +184,26 @@ fn exit_code(lines: &[Line]) -> ExitCode {
 }
 
 pub(crate) fn command() -> Result<ExitCode> {
-    let lines = lines(&probe());
-    print!("{}", render(&lines));
-    Ok(exit_code(&lines))
+    let facts = probe();
+    let amd = amd::lines(&amd::probe());
+    let mut out = String::new();
+    let mut failed = false;
+    // An AMD machine with no NVIDIA GPU isn't failed for lacking one.
+    if amd.is_none() || matches!(facts.gpus, Ok(n) if n > 0) {
+        let l = lines(&facts);
+        out += &render(&l);
+        failed |= exit_code(&l) == ExitCode::FAILURE;
+    }
+    if let Some(l) = &amd {
+        out += &section(amd::TITLE, l);
+        failed |= exit_code(l) == ExitCode::FAILURE;
+    }
+    print!("{out}");
+    Ok(if failed {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
 }
 
 #[cfg(test)]

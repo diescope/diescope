@@ -16,9 +16,8 @@ pub(in crate::calibrate) const IMPLIED: &str = "implied_peak_cycles_per_sm_cycle
 pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
     let counted = Counted {
         unit: UNIT,
-        count: g.tensor[0],
-        peak: g.tensor[1],
-        cycles: "sm__cycles_elapsed.sum",
+        counts: &[g.tensor[0]],
+        peak: Some([g.tensor[1], "sm__cycles_elapsed.sum"]),
         per: "active cycles",
     };
     judge_counted(&counted, points, g)

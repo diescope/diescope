@@ -1179,3 +1179,63 @@ fn a_recorded_calibration_is_byte_identical_to_before_the_hooks() {
     ];
     assert_eq!(got, want);
 }
+
+#[test]
+fn the_mi300x_recording_replays_five_units_by_the_gfx942_table() {
+    let out = scratch("mi300x").join("m.json");
+    let o = calibrate("mi300x_full", &["--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let text = stdout(&o);
+    let first = text.lines().next().unwrap();
+    assert_eq!(
+        first,
+        "Calibration mode: full; eligible for validation: true; Vector (FP32, int), L2, HBM peak unconfirmed"
+    );
+    let record = json(&out);
+    assert_eq!(record["gpu"]["unit_table"], "gfx942");
+    assert!(record.get("compute_capability").is_none());
+    assert!(record.get("fp32_lanes_per_sm").is_none());
+    assert_eq!(record["sms"], 304);
+    let names: Vec<&str> = record["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|u| u["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Matrix", "Vector (FP32, int)", "L2", "LDS", "HBM"]);
+    for (name, unconfirmed) in [
+        ("Matrix", false),
+        ("Vector (FP32, int)", true),
+        ("L2", true),
+        ("LDS", false),
+        ("HBM", true),
+    ] {
+        let u = unit(&record, name);
+        assert_eq!(u["verdict"], "pass", "{name}");
+        assert_eq!(
+            u["peak_unconfirmed"].as_bool().unwrap_or(false),
+            unconfirmed,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_recording_with_neither_a_compute_capability_nor_a_table_is_refused() {
+    let dir = scratch("neither");
+    let path = dir.join("r.json");
+    let mut v = json(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src/calibrate/testdata/mi300x_full.json"),
+    );
+    v.as_object_mut().unwrap().remove("table");
+    std::fs::write(&path, v.to_string()).unwrap();
+    let o = calibrate(path.to_str().unwrap(), &[]).output().unwrap();
+    assert_eq!(o.status.code(), Some(2), "{}", stdout(&o));
+    assert!(
+        stderr(&o).contains("the recording has no compute_capability"),
+        "{}",
+        stderr(&o)
+    );
+}

@@ -69,8 +69,11 @@ pub(super) struct Workload {
 }
 
 /// The compute capabilities a row applies to.
+#[derive(Clone, Copy)]
 pub(super) enum On {
     Cc(i32, i32),
+    /// A GPU with no compute capability, by its unit table's key (AMD's gfx target).
+    Table(&'static str),
     /// Every one `judge::lanes_per_sm` knows.
     EveryFp32Cc,
 }
@@ -107,7 +110,7 @@ pub(super) struct Measured {
 /// Where each workload was measured and its minimum ceiling there, read by every judge
 /// through `judge::ceiling`. A device with no row for a unit reads as not calibrated:
 /// no verdict is better than a wrong one. To add an architecture, add its rows here.
-pub(super) const MEASURED: [Measured; 37] = [
+pub(super) const MEASURED: [Measured; 42] = [
     Measured {
         unit: "FP32",
         set_by: "the earlier calibrate's SM_PIPE_CEILING_PCT; GB205 read 97.6% (RTX 5070 Ti Laptop, 2026-11-07, three runs)",
@@ -515,7 +518,70 @@ pub(super) const MEASURED: [Measured; 37] = [
         copied_from: None,
         per_step: None,
     },
+    Measured {
+        unit: judge::amd::MATRIX,
+        set_by: "Starting value, not measured by calibrate: an MI300X known-work probe read 97.6% of the documented 2048 FP16 FLOPs per CU per clock (2026-10-05); the 90% ceiling is the NVIDIA pipes'",
+        on: On::Table("gfx942"),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: None,
+        per_step: None,
+    },
+    Measured {
+        unit: judge::amd::VECTOR,
+        set_by: "Starting value, not measured by calibrate: 1.63 vector instructions per CU per clock is the rate scalar FP32 FMA issued on an MI300X probe (2026-10-05), not a documented peak, so the ceiling is set from the run; 90% is the NVIDIA pipes'",
+        on: On::Table("gfx942"),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: None,
+        per_step: None,
+    },
+    Measured {
+        unit: judge::amd::L2,
+        set_by: "Starting value, not measured by calibrate: no MI300X load has read L2 yet and AMD publishes no L2 peak, so the ceiling is a placeholder the first run sets, at the H100 L2 row's 60% (2026-12-05)",
+        on: On::Table("gfx942"),
+        ceiling_pct: 60.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: None,
+        per_step: None,
+    },
+    Measured {
+        unit: judge::amd::LDS,
+        set_by: "Starting value, not measured by calibrate: an MI300X known-work probe read 97.9% of the 128 bytes per CU per clock rocprof-compute gives (2026-10-05); the 90% ceiling is the NVIDIA pipes'",
+        on: On::Table("gfx942"),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: None,
+        per_step: None,
+    },
+    Measured {
+        unit: judge::hbm::UNIT,
+        set_by: "Starting value, not measured by calibrate: a stream copy read 71.2% of amd-smi's HBM figure on an MI300X (2026-10-06), and AMD publishes no value for that figure's 100%, so the ceiling is set from the run, by the 9.0 L2 row's rule (the largest multiple of 5 at or below the reading minus 2): 65",
+        on: On::Table("gfx942"),
+        ceiling_pct: 65.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: None,
+        per_step: None,
+    },
 ];
+
+/// The static name of the unit table `name` that some row is keyed by, if one is.
+pub(super) fn table_name(name: &str) -> Option<&'static str> {
+    MEASURED.iter().find_map(|m| match m.on {
+        On::Table(t) if t == name => Some(t),
+        _ => None,
+    })
+}
 
 /// The units calibrate has workloads for, in the order it runs them.
 pub(super) const WORKLOADS: [Workload; 7] = [

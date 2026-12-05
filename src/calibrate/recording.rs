@@ -21,13 +21,19 @@ const LEGACY_UNRECORDED: [&str; 5] = [
 #[derive(Deserialize)]
 pub(super) struct Recording {
     pub(super) chip: String,
-    /// The recorded GPU's compute capability, (major, minor).
-    compute_capability: (i32, i32),
+    /// The recorded GPU's compute capability, (major, minor); absent from an AMD recording,
+    /// which has `table` instead (`parse` checks that one is there).
+    #[serde(default)]
+    compute_capability: Option<(i32, i32)>,
+    /// The unit table of a GPU with no compute capability, such as "gfx942".
+    #[serde(default)]
+    table: Option<String>,
     /// The architecture NVML named, for a recording of one calibrate has no workloads for;
     /// absent, the compute capability picks the family.
     #[serde(default)]
     pub(super) architecture: Option<String>,
     pub(super) sms: u32,
+    #[serde(default)]
     pub(super) fp32_lanes_per_sm: u32,
     #[serde(flatten)]
     loads: BTreeMap<String, Vec<Point>>,
@@ -36,16 +42,22 @@ pub(super) struct Recording {
 impl Recording {
     /// The recorded GPU's compute capability.
     pub(super) fn cc(&self) -> (i32, i32) {
-        self.compute_capability
+        self.compute_capability.unwrap_or_default()
+    }
+
+    /// The recorded GPU's unit table key, when it has no compute capability.
+    pub(super) fn table(&self) -> Option<&'static str> {
+        super::kernels::table_name(self.table.as_deref()?)
     }
 
     /// The geometry the recorded run's loads were measured on.
     pub(super) fn geometry(&self, tensor: [&'static str; 2]) -> Geometry {
         Geometry {
-            cc: self.compute_capability,
+            cc: self.cc(),
+            table: self.table(),
             sms: self.sms,
             lanes: self.fp32_lanes_per_sm,
-            alu_peak: judge::int::alu_peak(self.compute_capability),
+            alu_peak: self.compute_capability.and_then(judge::int::alu_peak),
             tensor,
         }
     }
@@ -58,6 +70,9 @@ impl Recording {
     /// naming `arch`.
     pub(super) fn runs(&self, arch: &str, tensor: [&'static str; 2]) -> Result<Vec<UnitRun>> {
         let geometry = self.geometry(tensor);
+        if geometry.table.is_some() {
+            return self.amd_runs(geometry);
+        }
         let (major, minor) = geometry.cc;
         judge::lanes_per_sm(major, minor).with_context(|| {
             format!("the recording's compute_capability {major}.{minor} has no FP32 lane count")
@@ -81,6 +96,23 @@ impl Recording {
             let judged = (w.judge)(&points, geometry);
             runs.push(UnitRun {
                 unit: w.unit,
+                points,
+                judged,
+            });
+        }
+        Ok(runs)
+    }
+
+    /// The loads of a recording with a unit table, judged by that table's units.
+    fn amd_runs(&self, geometry: Geometry) -> Result<Vec<UnitRun>> {
+        let mut runs = Vec::new();
+        for j in &judge::amd::JUDGES {
+            let points = self
+                .loads(j.recording_key)
+                .with_context(|| format!("the recording has no \"{}\"", j.recording_key))?;
+            let judged = (j.judge)(&points, geometry);
+            runs.push(UnitRun {
+                unit: j.unit,
                 points,
                 judged,
             });
@@ -117,7 +149,16 @@ pub(super) fn load(name: &str) -> Result<Recording> {
 }
 
 pub(super) fn parse(text: &str) -> Result<Recording> {
-    Ok(serde_json::from_str(text)?)
+    let r: Recording = serde_json::from_str(text)?;
+    if r.compute_capability.is_none() && r.table.is_none() {
+        bail!("the recording has no compute_capability");
+    }
+    if let Some(name) = &r.table {
+        if super::kernels::table_name(name).is_none() {
+            bail!("the recording's table \"{name}\" has no rows");
+        }
+    }
+    Ok(r)
 }
 
 #[cfg(test)]
