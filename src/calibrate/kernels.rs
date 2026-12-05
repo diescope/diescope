@@ -162,14 +162,14 @@ pub(super) const MEASURED: [Measured; 37] = [
     },
     Measured {
         unit: judge::l1::UNIT,
-        set_by: "Placeholder, copied from the (12, 0) row (RTX 5070 Ti Laptop, 2026-12-04): the first A10 run sets it; the 90% ceiling is Blackwell GB205's",
+        set_by: "A10 read 99.75 to 99.77% at 1.00 wavefronts per SM per cycle, the implied peak 0.9999 to 1.0001 across its loads (A10, driver 580.119.02, 2026-12-05, three runs); the ceiling stays the 90% the row started at",
         on: On::Cc(8, 6),
         ceiling_pct: 90.0,
         per_step: None,
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
-        copied_from: Some("Blackwell"),
+        copied_from: None,
     },
     Measured {
         unit: judge::l1::UNIT,
@@ -184,14 +184,14 @@ pub(super) const MEASURED: [Measured; 37] = [
     },
     Measured {
         unit: judge::l1::UNIT,
-        set_by: "Placeholder, copied from the (12, 0) row (RTX 5070 Ti Laptop, 2026-12-04): the first H100 PCIe run sets it; the 90% ceiling is Blackwell GB205's",
+        set_by: "H100 read 99.77 to 99.90% at 1.00 wavefronts per SM per cycle, the implied peak 0.9997 to 1.0014 across its loads (H100 PCIe, driver 580.119.02, 2026-12-05, three runs); the ceiling stays the 90% the row started at",
         on: On::Cc(9, 0),
         ceiling_pct: 90.0,
         per_step: None,
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
-        copied_from: Some("Blackwell"),
+        copied_from: None,
     },
     Measured {
         unit: judge::l1::UNIT,

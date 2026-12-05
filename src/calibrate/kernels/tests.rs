@@ -199,7 +199,7 @@ fn every_compute_capability_calibrate_accepts_has_a_row_for_every_workload() {
 }
 
 #[test]
-fn l1_rows_off_gb205_are_starting_values_copied_from_blackwell() {
+fn the_b200_l1_row_is_a_starting_value_copied_from_blackwell() {
     let l1 = |cc| {
         (MEASURED.iter())
             .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(a, b) if (a, b) == cc))
@@ -207,20 +207,17 @@ fn l1_rows_off_gb205_are_starting_values_copied_from_blackwell() {
     };
     let gb205 = l1((12, 0));
     assert_eq!(gb205.copied_from, None);
-    for cc in [(8, 6), (9, 0), (10, 0)] {
-        let m = l1(cc);
-        assert_eq!(m.copied_from, Some("Blackwell"), "{cc:?}");
-        assert_eq!(
-            (m.ceiling_pct, m.per_step, m.alu_peak, m.spread_min_sms),
-            (
-                gb205.ceiling_pct,
-                gb205.per_step,
-                gb205.alu_peak,
-                gb205.spread_min_sms
-            ),
-            "{cc:?}"
-        );
-    }
+    let m = l1((10, 0));
+    assert_eq!(m.copied_from, Some("Blackwell"));
+    assert_eq!(
+        (m.ceiling_pct, m.per_step, m.alu_peak, m.spread_min_sms),
+        (
+            gb205.ceiling_pct,
+            gb205.per_step,
+            gb205.alu_peak,
+            gb205.spread_min_sms
+        ),
+    );
 }
 
 #[test]
@@ -251,4 +248,28 @@ fn the_a100_l1_row_is_measured_and_keeps_the_starting_ceiling() {
         .unwrap();
     assert_eq!((m.copied_from, m.ceiling_pct), (None, 90.0));
     assert!(m.set_by.contains("A100"), "{}", m.set_by);
+}
+
+#[test]
+fn the_h100_and_a10_l1_rows_are_measured_and_keep_the_starting_ceiling() {
+    for (cc, chip) in [((9, 0), "H100"), ((8, 6), "A10")] {
+        let m = MEASURED
+            .iter()
+            .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(a, b) if (a, b) == cc))
+            .unwrap();
+        assert_eq!((m.copied_from, m.ceiling_pct), (None, 90.0), "{cc:?}");
+        assert!(m.set_by.contains(chip), "{}", m.set_by);
+    }
+}
+
+#[test]
+fn only_the_b200_l1_row_is_still_copied() {
+    let copied: Vec<_> = (MEASURED.iter())
+        .filter(|m| m.unit == "L1" && m.copied_from.is_some())
+        .map(|m| match m.on {
+            On::Cc(a, b) => (a, b),
+            On::EveryFp32Cc => unreachable!(),
+        })
+        .collect();
+    assert_eq!(copied, [(10, 0)]);
 }

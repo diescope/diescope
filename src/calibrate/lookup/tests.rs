@@ -350,3 +350,21 @@ fn the_record_of_the_a100_l1_run_lists_l1_among_its_passes() {
          Load/store, L1, L2, DRAM; record: a.json"
     );
 }
+
+#[test]
+fn the_record_of_the_h100_l1_run_lists_l1_among_its_passes() {
+    assert_eq!(
+        label_of_recording("gh100_full_l1", "Hopper"),
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
+
+#[test]
+fn the_record_of_the_a10_l1_run_lists_l1_among_its_passes() {
+    assert_eq!(
+        label_of_recording("ga10x_a10_full_l1", "Ampere"),
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
