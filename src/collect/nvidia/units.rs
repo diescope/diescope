@@ -33,17 +33,17 @@ fn video_names() -> Vec<&'static str> {
 /// How each video engine is read, in `VIDEO_UNITS` order: NVML's utilization fields.
 const VIDEO_INFO: &[UnitInfo] = &[
     UnitInfo {
-        recipe: Recipe::Device {
+        recipe: Some(Recipe::Device {
             tool: "nvml",
             field: "encoder_utilization",
-        },
+        }),
         note: None,
     },
     UnitInfo {
-        recipe: Recipe::Device {
+        recipe: Some(Recipe::Device {
             tool: "nvml",
             field: "decoder_utilization",
-        },
+        }),
         note: None,
     },
 ];
@@ -597,7 +597,7 @@ impl UnitTable {
                 .units
                 .iter()
                 .map(|u| UnitInfo {
-                    recipe: u.recipe,
+                    recipe: Some(u.recipe),
                     note: u.note,
                 })
                 .chain(VIDEO_INFO.iter().copied())

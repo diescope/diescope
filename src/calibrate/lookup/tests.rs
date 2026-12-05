@@ -277,7 +277,7 @@ fn label_of_recording(name: &str, key: &str) -> String {
     };
     let record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
     let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
-        let recipe = crate::run::recipe_json(&layout.unit_info[i].recipe);
+        let recipe = crate::run::recipe_json(layout.unit_info[i].recipe.as_ref().unwrap());
         (*name, layout.key(name), Some(recipe))
     });
     let w = Want {

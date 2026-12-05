@@ -175,7 +175,7 @@ fn a_bin_is_worked_out_as_the_run_is() {
     let (record, elapsed_ns) = record(&dir).unwrap();
     let samples = rows(&dir.join("samples.csv"), "die_util_pct", elapsed_ns).unwrap();
     let util = rows(&dir.join("gpu_util.csv"), "gpu_util_pct", elapsed_ns).unwrap();
-    let [bin] = &bins(&samples, &util, elapsed_ns, elapsed_ns)[..] else {
+    let [bin] = &bins(&samples, &util, elapsed_ns, elapsed_ns, false)[..] else {
         panic!("one bin");
     };
     let near = |a: f64, k: &str| (a - record["results"][k].as_f64().unwrap()).abs() < 1e-6;
@@ -191,7 +191,7 @@ fn each_bin_counts_only_its_own_time() {
     const S: u64 = 1_000_000_000;
     let samples = [(0, 3 * S / 2, 20.0), (3 * S / 2, 2 * S, 80.0)];
     let util = [(0, 6 * S / 5, 50.0)];
-    let b = bins(&samples, &util, 2 * S, S);
+    let b = bins(&samples, &util, 2 * S, S, false);
     assert_eq!(
         b.iter().map(|b| (b.die, b.gpu)).collect::<Vec<_>>(),
         [(Some(20.0), Some(50.0)), (Some(50.0), None)]
@@ -209,13 +209,13 @@ fn hostile_rows_give_no_bin_a_value_that_isnt_finite() {
         std::fs::write(&path, format!("t_start_s,t_end_s,v\n{text}")).unwrap();
         let rows = rows(&path, "v", 10 * S).unwrap();
         assert!(rows.windows(2).all(|w| w[0].1 <= w[1].0), "{rows:?}");
-        for b in bins(&rows, &rows, 10 * S, S) {
+        for b in bins(&rows, &rows, 10 * S, S, false) {
             assert!(b.die.is_none_or(f64::is_finite) && b.gpu.is_none_or(f64::is_finite));
         }
     }
     let longest = u64::MAX - 1;
     assert_eq!(
-        bins(&[], &[], longest, bin_ns(longest)).len() as u64,
+        bins(&[], &[], longest, bin_ns(longest), false).len() as u64,
         MAX_BINS
     );
     std::fs::remove_dir_all(&root).unwrap();
@@ -575,7 +575,7 @@ fn chart_csv_holds_the_bins_view_draws() {
     let root = scratch("chart-csv");
     let dir = llama(&root, "llama");
     let (_, elapsed_ns) = record(&dir).unwrap();
-    let (want, _) = folder_bins(&dir, elapsed_ns).unwrap();
+    let (want, _) = folder_bins(&dir, elapsed_ns, false).unwrap();
     let text = std::fs::read_to_string(dir.join("chart.csv")).unwrap();
     let mut lines = text.lines();
     assert_eq!(
@@ -603,7 +603,7 @@ fn a_bin_with_no_value_is_an_empty_cell() {
     let dir = llama(&root, "llama");
     drop_samples_from_3_to_5_s(&dir);
     let (_, elapsed_ns) = record(&dir).unwrap();
-    let text = chart_csv(&dir, elapsed_ns).unwrap();
+    let text = chart_csv(&dir, elapsed_ns, false).unwrap();
     assert!(text.lines().skip(1).any(|l| l.ends_with(",,")), "{text}");
     std::fs::remove_dir_all(&root).unwrap();
 }

@@ -146,3 +146,37 @@ fn a_failed_call_keeps_its_samples() {
     assert_eq!(samples.len(), 1);
     assert_eq!(samples[0].values.len(), units::layout().len());
 }
+
+/// A source with no counters yields no samples to fill, so the engine readings polled
+/// through a long run are not kept.
+#[test]
+fn a_counterless_source_keeps_no_engine_readings() {
+    struct Off;
+    impl collect::ChipSource for Off {
+        fn label(&self) -> &'static str {
+            "off"
+        }
+        fn chip(&self) -> &str {
+            "off"
+        }
+        fn set(&mut self, _on: bool, _disable: bool, _out: &mut Vec<Sample>) -> Result<()> {
+            Ok(())
+        }
+        fn drain(&mut self, _out: &mut Vec<Sample>) -> Result<()> {
+            Ok(())
+        }
+        fn reads_counters(&self) -> bool {
+            false
+        }
+    }
+    let mut counters = Counters::new(Box::new(Off), units::layout());
+    let mut samples = Vec::new();
+    for pass in 0..1000u64 {
+        counters.read_engines(pass, vec![Some(1.0)]);
+        if pass % 100 == 0 {
+            counters.drain(&mut samples).unwrap();
+        }
+    }
+    assert!(counters.engine_reads.reads.is_empty());
+    assert!(samples.is_empty());
+}
