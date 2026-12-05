@@ -61,8 +61,9 @@ use std::process::ExitCode;
 /// The version this binary reports.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The commit this binary was built from: 40 hex, `<40 hex>-dirty` or `unknown`.
-const COMMIT: &str = env!("DIESCOPE_COMMIT");
+/// The commit this binary was built from: 40 hex or `<40 hex>-dirty`; none when it was
+/// built outside git without `DIESCOPE_COMMIT`.
+const COMMIT: Option<&str> = option_env!("DIESCOPE_COMMIT");
 
 const USAGE: &str = "\
 Usage: diescope <command>
