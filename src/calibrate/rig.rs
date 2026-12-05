@@ -20,7 +20,7 @@ use crate::collect::{ChipSource, Layout, Sample};
 use crate::time::now_ns;
 use anyhow::Result;
 use batches::{Batches, Drain};
-use finish::{conclude_load, Concluded};
+use finish::{conclude_load, Concluded, StampClock};
 use stage::{run_batches, Live, Pace};
 use std::collections::VecDeque;
 pub(super) use timing::Timing;
@@ -196,7 +196,7 @@ impl<'a> Rig<'a> {
         for j in 0..used {
             let mut words = vec![0u64; blocks as usize * kernels::STAMP_WORDS];
             self.steady_buffer(&pool, j).read_u64s(&mut words)?;
-            per_batch.push(kernels::stamps(&words));
+            per_batch.push(StampClock::GlobalTimer.decode(&words));
         }
         let passes = (batches.work / work.pass.work_per_pass(blocks)).round() as u64;
         let mut p = conclude_load(Concluded {
@@ -232,7 +232,7 @@ impl<'a> Rig<'a> {
             let after = now_ns();
             let mut words = [0u64; kernels::STAMP_WORDS];
             stamps.read_u64s(&mut words)?;
-            pair_of(before, after, &kernels::stamps(&words)[0])
+            pair_of(before, after, &StampClock::GlobalTimer.decode(&words)[0])
         };
         match read() {
             Ok(pair) => pairs.push(pair),
