@@ -322,3 +322,31 @@ fn the_record_of_the_b300_run_names_its_two_failing_units() {
     );
     assert!(!note.contains("not calibrated"), "{note}");
 }
+
+#[test]
+fn the_record_of_the_b300_l1_run_lists_l1_among_its_passes() {
+    let note = label_of_recording("gb110_b300_l1", "Blackwell GB100");
+    assert_eq!(
+        note,
+        "Calibration: partial; pass: FP32, Int/logic, Load/store, L1, L2; fail: Tensor, DRAM; \
+         record: a.json"
+    );
+}
+
+#[test]
+fn the_record_of_the_l40s_l1_run_lists_l1_among_its_passes() {
+    assert_eq!(
+        label_of_recording("ad10x_full_l1", "Ada"),
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
+
+#[test]
+fn the_record_of_the_a100_l1_run_lists_l1_among_its_passes() {
+    assert_eq!(
+        label_of_recording("ga100_full_l1", "Ampere GA100"),
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
