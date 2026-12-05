@@ -741,12 +741,22 @@ fn every_full_recording_replays_validated_with_the_l2_peak_unconfirmed() {
         for unit_name in ["FP32", "DRAM", "Int/logic", "Load/store", "Tensor", "L2"] {
             assert_eq!(unit(&r, unit_name)["verdict"], "pass", "{name} {unit_name}");
         }
+        assert_eq!(unit(&r, "L1")["verdict"], "not_calibrated", "{name}");
+        assert_eq!(
+            unit(&r, "L1")["loads"].as_array().unwrap().len(),
+            0,
+            "{name}"
+        );
         assert_eq!(unit(&r, "L2")["peak_unconfirmed"], true, "{name}");
         assert!(
             unit(&r, "Tensor").get("peak_unconfirmed").is_none(),
             "{name}"
         );
         let text = stdout(&out);
+        assert!(
+            !text.contains("a starting value copied from Blackwell"),
+            "{name}"
+        );
         let head = "Calibration mode: full; eligible for validation: true; L2 peak unconfirmed\n";
         assert!(text.contains(head), "{name}\n{text}");
     }

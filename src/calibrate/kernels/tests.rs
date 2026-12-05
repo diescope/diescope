@@ -175,3 +175,50 @@ fn ada_counts_the_loops_counter_and_compare_among_int_logics_instructions() {
     assert_eq!(row("Int/logic", (8, 9)), Some(258.0));
     assert_eq!(row("Tensor", (8, 9)), Some(16.0));
 }
+
+#[test]
+fn every_compute_capability_calibrate_accepts_has_a_row_for_every_workload() {
+    let mut accepted = 0;
+    for major in 0..20 {
+        for minor in 0..10 {
+            if crate::calibrate::refuse::family((major, minor)).is_none() {
+                continue;
+            }
+            accepted += 1;
+            for w in &WORKLOADS {
+                let cc = (major, minor);
+                assert!(
+                    crate::calibrate::judge::measured(w.unit, cc).is_some(),
+                    "{} has no row on {major}.{minor}",
+                    w.unit
+                );
+            }
+        }
+    }
+    assert_eq!(accepted, 7);
+}
+
+#[test]
+fn l1_rows_off_gb205_are_starting_values_copied_from_blackwell() {
+    let l1 = |cc| {
+        (MEASURED.iter())
+            .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(a, b) if (a, b) == cc))
+            .unwrap()
+    };
+    let gb205 = l1((12, 0));
+    assert_eq!(gb205.copied_from, None);
+    for cc in [(8, 6), (8, 0), (9, 0), (8, 9), (10, 0), (10, 3)] {
+        let m = l1(cc);
+        assert_eq!(m.copied_from, Some("Blackwell"), "{cc:?}");
+        assert_eq!(
+            (m.ceiling_pct, m.per_step, m.alu_peak, m.spread_min_sms),
+            (
+                gb205.ceiling_pct,
+                gb205.per_step,
+                gb205.alu_peak,
+                gb205.spread_min_sms
+            ),
+            "{cc:?}"
+        );
+    }
+}
