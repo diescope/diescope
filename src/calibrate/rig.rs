@@ -8,7 +8,7 @@
 //! GPU end, placed on the host clock by the clock pairs.
 
 mod batches;
-mod finish;
+pub(super) mod finish;
 mod stage;
 mod timing;
 

@@ -261,6 +261,7 @@ pub(super) fn fake_smi() -> Smi {
         driver: f_driver,
         activity: f_activity,
         metrics: None,
+        temp: None,
         lib_version: (0, 0, 0),
         calls: Mutex::new(()),
         gpus: Vec::new(),
