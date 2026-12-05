@@ -27,8 +27,9 @@ keeps only the last part.
 
 - **The report folder.** `run --report DIR` writes four files into DIR and
   nothing else:
-  - `report.json`, schema 1: what ran, on what, and the run's results at full
-    precision. [report.rs](../../../src/run/report.rs) is its reference. It
+  - `report.json`, schema 2: what ran, on what, and the run's results at full
+    precision, with its method number and calibration block.
+    [report.rs](../../../src/run/report.rs) is its reference. It
     records no host name, serial number or UUID.
   - `samples.csv`: one row per usable chip sample, cut to the run.
   - `gpu_util.csv`: one row per usable GPU-Util span, cut to the run, with the

@@ -28,7 +28,8 @@ pub(super) struct Record {
     pub(super) quick: bool,
     date: String,
     diescope: &'static str,
-    commit: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    commit: Option<&'static str>,
     pub(super) gpu: GpuInfo,
     /// The GPU's compute capability, (major, minor): the row of `kernels::MEASURED` its
     /// units were judged by. NVIDIA's.

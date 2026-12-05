@@ -1,4 +1,5 @@
 use super::*;
+use crate::calibrate::lookup::Found;
 use crate::fixtures;
 use crate::metrics::{self, UtilWindow};
 
@@ -84,6 +85,13 @@ fn measured(r: &Recorded) -> Measured<'_> {
     }
 }
 
+static CALIBRATION: Found = Found {
+    note: String::new(),
+    label: String::new(),
+    record: None,
+    method: None,
+};
+
 fn input<'a>(r: &'a Recorded, measured: &'a Measured<'a>) -> Input<'a> {
     Input {
         measured,
@@ -102,6 +110,7 @@ fn input<'a>(r: &'a Recorded, measured: &'a Measured<'a>) -> Input<'a> {
             UtilSource::Samples => "nvml-samples",
             UtilSource::Polls => "nvml-polls",
         },
+        calibration: &CALIBRATION,
     }
 }
 
@@ -131,6 +140,8 @@ fn report_json_holds_the_run_and_its_numbers() {
         json!({ "version": env!("CARGO_PKG_VERSION") })
     );
     assert_eq!(j["command"], json!(["llama-bench", "-n", "128"]));
+    assert_eq!(j["schema"], 2);
+    assert_eq!(j["method"], 1);
     assert_eq!(j["exit_code"], 0);
     assert_eq!(j["killed_by_signal"], Value::Null);
     assert_eq!(j["gpu"]["name"], "NVIDIA GeForce RTX 5070 Ti Laptop GPU");
@@ -382,5 +393,26 @@ fn a_scaled_recipe_names_its_counter_and_factor() {
     assert_eq!(
         recipe_json(&r),
         json!({ "metric": "wavefronts", "times": 2.0 })
+    );
+}
+
+/// The calibration block carries the lookup's label, record and method.
+#[test]
+fn the_calibration_block_is_what_the_lookup_found() {
+    let r = recorded();
+    let found = Found {
+        note: "Calibration: partial".into(),
+        label: "partial".into(),
+        record: Some("a.json".into()),
+        method: Some(1),
+    };
+    let m = measured(&r);
+    let j = json_of(&Input {
+        calibration: &found,
+        ..input(&r, &m)
+    });
+    assert_eq!(
+        j["calibration"],
+        json!({ "label": "partial", "record": "a.json", "method": 1 })
     );
 }

@@ -1,8 +1,9 @@
-//! `diescope calibrate`: checks a GPU's FP32 and DRAM counters against work Diescope counts
-//! itself, and writes the result to a calibration record that `run` can find.
+//! `diescope calibrate`: checks a GPU's FP32, DRAM, Int/logic, Load/store, Tensor and L2
+//! counters against work Diescope counts itself, and writes the result to a calibration
+//! record that `run` can find.
 //!
 //! Each unit in `kernels::WORKLOADS` runs its workload (`kernels.rs`, launched through
-//! `launch.rs`) on all SMs and on fewer: FP32 a loop of fused multiply-adds, DRAM a copy.
+//! `launch.rs`) on all SMs and on fewer.
 //! `rig.rs` keeps work queued and takes the windows from the blocks' own timestamps,
 //! `judge.rs` compares the counter with the reading the work implies, and `record.rs` and
 //! `report.rs` write and print the verdicts. On the
@@ -14,8 +15,6 @@ pub(crate) mod judge;
 mod kernels;
 mod launch;
 mod live;
-// Read by the calibration label in run's report, which is not built yet.
-#[allow(dead_code)]
 pub(crate) mod lookup;
 mod record;
 mod recording;
@@ -33,11 +32,11 @@ pub(crate) const USAGE: &str = "\
 Usage: diescope calibrate [--device N] [--out FILE] [--quick] [--allow-no-fan]
                           [--allow-vm]
 
-Checks the chip counters, on NVIDIA GPUs only: drives the FP32 pipe and DRAM each with a
-workload whose work Diescope counts itself, at full load and on fewer SMs, and checks that
-the counter reads what that work implies. Takes under a minute and keeps the GPU fully busy, so
-nothing else should run on it. The units with no workload yet are listed as not
-calibrated.
+Checks the chip counters, on NVIDIA GPUs only: drives FP32, DRAM, Int/logic,
+Load/store, Tensor and L2 each with a workload whose work Diescope counts itself, at full
+load and on fewer SMs, and checks that the counter reads what that work implies. Takes
+under a minute and keeps the GPU fully busy, so nothing else should run on it. A unit of
+the table with no workload is listed as not calibrated.
 
 Options:
   --device N   Calibrate GPU N, numbered as nvidia-smi numbers them (0 by default)
