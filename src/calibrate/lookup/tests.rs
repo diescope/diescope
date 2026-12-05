@@ -254,18 +254,18 @@ fn a_record_with_an_l1_verdict_lists_l1_with_the_other_units() {
     );
 }
 
-#[test]
-fn the_record_calibrate_writes_for_the_seven_unit_gb205_run_reads_validated_with_l1() {
+/// The label of the record `calibrate` builds from recording `name` on table `key`.
+fn label_of_recording(name: &str, key: &str) -> String {
     use crate::calibrate::record::{build, GpuInfo, Input};
-    let table = crate::collect::nvidia::units::table_by_key(Some("Blackwell")).unwrap();
+    let table = crate::collect::nvidia::units::table_by_key(Some(key)).unwrap();
     let layout = table.layout();
     let tensor = table.tensor_counts();
-    let r = crate::calibrate::recording::load("gb205_full_l1").unwrap();
+    let r = crate::calibrate::recording::load(name).unwrap();
     let gpu = GpuInfo {
         name: "GPU".into(),
         driver: Some("1.2".into()),
         chip: r.chip.clone(),
-        unit_table: "Blackwell".into(),
+        unit_table: key.into(),
     };
     let input = Input {
         gpu,
@@ -273,7 +273,7 @@ fn the_record_calibrate_writes_for_the_seven_unit_gb205_run_reads_validated_with
         quick: false,
         steps: crate::calibrate::rig::FULL,
         geometry: r.geometry(tensor),
-        runs: r.runs("Blackwell", tensor).unwrap(),
+        runs: r.runs(key, tensor).unwrap(),
     };
     let record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
     let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
@@ -283,15 +283,42 @@ fn the_record_calibrate_writes_for_the_seven_unit_gb205_run_reads_validated_with
     let w = Want {
         name: "GPU",
         driver: Some("1.2"),
-        table: "Blackwell".into(),
+        table: key.into(),
         units: units.collect(),
     };
     let dir = folder(&[("a.json", record)]);
     let note = label(&dir, &w).note;
     std::fs::remove_dir_all(dir).unwrap();
+    note
+}
+
+#[test]
+fn the_record_calibrate_writes_for_the_seven_unit_gb205_run_reads_validated_with_l1() {
     assert_eq!(
-        note,
+        label_of_recording("gb205_full_l1", "Blackwell"),
         "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
          Load/store, L1, L2, DRAM; record: a.json"
     );
+}
+
+#[test]
+fn the_record_with_no_l1_verdict_keeps_its_label_and_never_says_not_calibrated() {
+    let note = label_of_recording("ga10x_a10_l1", "Ampere");
+    assert_eq!(
+        note,
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L2, DRAM; record: a.json"
+    );
+    assert!(!note.contains("not calibrated"), "{note}");
+}
+
+#[test]
+fn the_record_of_the_b300_run_names_its_two_failing_units() {
+    let note = label_of_recording("gb110_b300", "Blackwell GB100");
+    assert_eq!(
+        note,
+        "Calibration: partial; pass: FP32, Int/logic, Load/store, L2; fail: Tensor, DRAM; \
+         record: a.json"
+    );
+    assert!(!note.contains("not calibrated"), "{note}");
 }
