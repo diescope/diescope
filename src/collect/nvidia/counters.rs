@@ -35,6 +35,7 @@ impl CuptiChip {
     /// table is refused, with the reason. So is one whose table doesn't fit the layout's
     /// unit names, which came from `arch`, the table key NVML's architecture and compute
     /// capability gave (`units::key_for`), or NVML's architecture where there's no table.
+    /// `calibrate` adds the table's calibrate counts after its own.
     /// `memory_peak` is the GPU's peak memory bandwidth in bytes per second, which a table
     /// that reads DRAM as traffic needs. Diagnostics the device can't count are blank, with
     /// a note; a unit it can't count fails the open.
@@ -43,11 +44,17 @@ impl CuptiChip {
         cadence: Cadence,
         arch: Option<&str>,
         memory_peak: Option<f64>,
+        calibrate: bool,
     ) -> Result<Self> {
         let chip = chip_name(device)?;
         let table = table_for(&chip)?;
         check_arch(table, &chip, arch)?;
-        let plan = table.plan(memory_peak).map_err(anyhow::Error::msg)?;
+        let extra = if calibrate {
+            table.calibrate_counts()
+        } else {
+            &[]
+        };
+        let plan = (table.plan_with(memory_peak, extra)).map_err(anyhow::Error::msg)?;
         let optional = table.optional_diagnostics();
         let optional_metrics: Vec<&str> = optional.iter().map(|d| d.1).collect();
         let sampler = PmSampler::new(
@@ -78,6 +85,11 @@ impl CuptiChip {
 /// 100 to 500 times the sample's neighbors, up to 17,518% (H100 PCIe).
 const OVER_PEAK_PCT: f64 = 200.0;
 
+/// A unit reading from this many points below 0 up to 0 is noise around zero: it reads 0
+/// and its sample is kept. GB205's FP32 aggregate, a difference of two raw counters, reads
+/// -0.0x% while its pipe idles; anything lower is a misread and discards the sample.
+const FLOOR_PCT: f64 = -1.0;
+
 /// The note's words for samples dropped at drain boundaries, after "N chip samples were".
 /// The evidence is per chip (low on GB205, zero on AD102, 100 to 500 times high on GH100);
 /// the drop is on every chip.
@@ -86,7 +98,9 @@ const BOUNDARY_WHY: &str = "dropped at drain boundaries, one per drain: the firs
 
 /// The note's words for samples discarded by the guard, after "N chip samples were".
 fn over_peak_why() -> String {
-    format!("discarded because a unit read below 0 or over {OVER_PEAK_PCT:.0}% of peak")
+    format!(
+        "discarded because a unit read below {FLOOR_PCT:.0}% or over {OVER_PEAK_PCT:.0}% of peak"
+    )
 }
 
 /// What a `CuptiChip` keeps of each drain, and counts of what it dropped since the last
@@ -117,7 +131,8 @@ struct Screen {
 impl Screen {
     /// Screens one drain's samples, `out[before..]`: drops the first, maps the rest to
     /// layout values with `map`, and discards those in which one of the first `units`
-    /// values reads below 0 or over `OVER_PEAK_PCT`. A non-finite unit passes: the
+    /// values reads below `FLOOR_PCT` or over `OVER_PEAK_PCT`. A unit in [`FLOOR_PCT`, 0)
+    /// reads 0 and its sample is kept. A non-finite unit passes: the
     /// summary already treats it as unusable (`metrics::span`), and it isn't a misread.
     fn drain(
         &mut self,
@@ -136,9 +151,14 @@ impl Screen {
             self.boundary += 1;
         }
         let skip = usize::from(after_start || boundary);
-        let misread = |v: &f64| v.is_finite() && (*v > OVER_PEAK_PCT || *v < 0.0);
+        let misread = |v: &f64| v.is_finite() && (*v > OVER_PEAK_PCT || *v < FLOOR_PCT);
         for mut s in out.split_off(before).into_iter().skip(skip) {
             map(&mut s);
+            for v in s.values.iter_mut().take(units) {
+                if (FLOOR_PCT..0.0).contains(v) {
+                    *v = 0.0;
+                }
+            }
             if s.values.iter().take(units).any(misread) {
                 self.over_peak += 1;
             } else {
@@ -540,10 +560,10 @@ mod tests {
             [
                 "1 chip sample was dropped at drain boundaries, one per drain: the first \
                  sample after a counter drain reads unreliably",
-                "2 chip samples were discarded because a unit read below 0 or over 200% of \
+                "2 chip samples were discarded because a unit read below -1% or over 200% of \
                  peak",
                 "the chip counters misbehaved on this run: 6.9% of samples were discarded \
-                 because a unit read below 0 or over 200% of peak",
+                 because a unit read below -1% or over 200% of peak",
             ]
         );
     }
@@ -566,7 +586,7 @@ mod tests {
         samples.push(s(203, vec![201.0, 1.0]));
         samples.push(s(204, vec![200.0, 1.0]));
         samples.push(s(205, vec![-0.0, 1.0]));
-        samples.push(s(206, vec![-0.5, 1.0]));
+        samples.push(s(206, vec![-1.5, 1.0]));
         let mut screen = Screen::default();
         let out = screened(&[samples.len()], &samples, &mut screen, 1);
         assert_eq!(screen.over_peak, 2);
@@ -575,15 +595,54 @@ mod tests {
         let noted = screen.take_noted();
         assert_eq!(
             crate::collect::sampler::noted_notes(&noted, 204),
-            ["2 chip samples were discarded because a unit read below 0 or over 200% of peak"]
+            ["2 chip samples were discarded because a unit read below -1% or over 200% of peak"]
         );
         // 3 of 204 (1.5%): marked.
         let three = vec![(over_peak_why(), 3, true)];
         assert_eq!(
             crate::collect::sampler::noted_notes(&three, 201)[1],
             "the chip counters misbehaved on this run: 1.5% of samples were discarded \
-             because a unit read below 0 or over 200% of peak"
+             because a unit read below -1% or over 200% of peak"
         );
+    }
+
+    /// GB205's FP32 reads -0.0x% while its pipe idles: that unit reads 0 and its sample is
+    /// kept, with its other values untouched, and nothing is discarded. -1 is the edge;
+    /// below it, and over 200%, the whole sample is still discarded. The rows have the
+    /// GB205 layout, with the reading at FP32's own index.
+    #[test]
+    fn a_gb205_fp32_a_hair_below_zero_reads_zero_and_keeps_its_sample() {
+        let t = table_for("GB205").unwrap();
+        let units = t.plan(Some(1e12)).unwrap().unit_values();
+        let fp32 = t.names().iter().position(|n| *n == "FP32").unwrap();
+        let width = t.names().len() + t.diagnostic_names().len();
+        assert_eq!(units, t.names().len());
+        let row = |t: u64, fp32_pct: f64| Sample {
+            start_ns: t,
+            end_ns: t + 1,
+            values: (0..width)
+                .map(|i| if i == fp32 { fp32_pct } else { 10.0 + i as f64 })
+                .collect(),
+        };
+        let samples = [
+            row(0, 50.0),
+            row(1, -0.05),
+            row(2, -1.0),
+            row(3, -1.5),
+            row(4, -1.0001),
+            row(5, 250.0),
+            row(6, 0.0),
+        ];
+        let mut screen = Screen::default();
+        let out = screened(&[samples.len()], &samples, &mut screen, units);
+        assert_eq!(screen.over_peak, 3);
+        let kept: Vec<(u64, Vec<f64>)> = out.into_iter().map(|s| (s.start_ns, s.values)).collect();
+        let want = |t: u64, fp32_pct: f64| row(t, fp32_pct).values;
+        assert_eq!(
+            kept,
+            [(1, want(1, 0.0)), (2, want(2, 0.0)), (6, want(6, 0.0))]
+        );
+        assert!(kept[0].1[fp32].is_sign_positive());
     }
 
     #[test]

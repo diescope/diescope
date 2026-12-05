@@ -2,6 +2,20 @@
 
 Release numbers move at milestones. `diescope --version` prints the release number. Before 1.0, the middle number moves when results could change or reports gain fields (method version, report schema, unit tables, a new vendor or run mode). The last number moves for fixes that change neither.
 
+## Unreleased
+
+- A100 L1 row measured: `calibrate`'s compute 8.0 L1 row comes from three A100-SXM4-40GB runs (2026-12-05), which read 99.71% at 1.00 wavefronts per SM per cycle, and is no longer marked as copied from Blackwell. The ceiling stays 90. `ga100_full_l1.json` records one of those runs.
+- L40S L1 row measured: `calibrate`'s compute 8.9 L1 row comes from three L40S runs (2026-12-05), which read 99.76% at 1.00 wavefronts per SM per cycle, and is no longer marked as copied from Blackwell. The ceiling stays 90. `ad10x_full_l1.json` records one of those runs.
+- B300 L1 row measured: `calibrate`'s compute 10.3 L1 row comes from two B300 SXM6 runs (2026-12-05), which read 99.64% at 1.00 wavefronts per SM per cycle, and is no longer marked as copied from Blackwell. The ceiling stays 90. `gb110_b300_l1.json` records one of those runs.
+- `diescope calibrate` runs the L1 workload on compute capability 8.0, 8.6, 8.9, 9.0, 10.0 and 10.3 as well as 12.0, where it skipped L1 for want of a row. The new rows start at the 12.0 row's 90% ceiling and say so as a starting value copied from Blackwell, not yet measured on that chip; the first run on each chip sets them. A record from those chips now keeps every L1 load's counts whatever the verdict, and a failing L1 on one shows as `partial; fail: L1`. No existing recording, reading or record changes.
+- NVIDIA chip counters: a unit reading from -1% up to 0% is clamped to 0 and its sample is kept, where the whole sample was discarded. Below -1% and over 200% a sample is still discarded. On chips whose FP32 reading idles a hair below zero (GB205 under integer or tensor loads), samples that were discarded now count, so a run's averages and `calibrate`'s sample coverage can move. Readings of every recorded run are unchanged.
+- `report.json` is schema 2 (was 1) and gains `method` (1) and a `calibration` block: `label`, `record` and `method`, the calibration record's label (validated, partial or unvalidated, as `calibrate` describes it, such as `validated, L2 peak unconfirmed`), file name and method. `run` adds the label as a note, so `view` shows it. `view` reads schema 2 only. L1 stays out of the label until a chip has an L1 calibration.
+- `diescope calibrate` accepts compute capability 10.0 and 10.3 (B200, B300, GB300) on the `Blackwell GB100` table. Its starting rows for Int/logic, Load/store, Tensor and L2 are Hopper's values, stated as placeholders; the first run on each chip sets them. No other chip, reading or record changes.
+- `diescope calibrate` is back: it checks the chip counters against work Diescope counts itself, per unit (FP32, DRAM, Int/logic, Load/store, Tensor, L2), and writes a calibration record, schema 7. It refuses compute 10.x and 7.5 GPUs. `DIESCOPE_CALIBRATE_RECORDING` replays a recorded run on the fake device.
+- The Blackwell data-center chips GB100, GB102, GB110 and GB112 have a unit table, `Blackwell GB100`, for compute capability 10.0 and 10.3. It measures each unit and diagnostic as Hopper's table does, except L2, which counts the sectors the SMs sent. `run` stopped on these chips before.
+- `diescope calibrate` has an L1 workload, a 128-bit shared-memory copy judged against the wavefronts it launches, as Load/store is against its warp instructions. A calibration record with an L1 verdict lists L1 in its label; records without one read as before.
+- B300 rows measured: `calibrate`'s compute 10.3 rows for Int/logic, Load/store, Tensor and L2 come from one B300 SXM6 run (2026-12-04), not from Hopper's values. Tensor counts 8 pipe-cycles an MMA, and L2's lower bound is 55. Two recordings are added: that run and an A10 run recorded before L1 had rows.
+
 ## 0.5.0 (2026-11-30)
 
 Diescope is now for NVIDIA GPUs on Linux only, with three commands: `run`, `view` and `setup`.

@@ -119,6 +119,11 @@ fn compute_capability_picks_the_table() {
     assert_eq!(key("Ampere", None), Some("Ampere"));
     assert_eq!(key("Hopper", Some((9, 0))), Some("Hopper"));
     assert_eq!(key("Blackwell", Some((12, 0))), Some("Blackwell"));
+    assert_eq!(key("Blackwell", Some((10, 0))), Some("Blackwell GB100"));
+    assert_eq!(key("Blackwell", Some((10, 3))), Some("Blackwell GB100"));
+    for chip in ["GB100", "GB102", "GB110", "GB112"] {
+        assert_eq!(table_for(chip).unwrap().key, "Blackwell GB100", "{chip}");
+    }
     assert_eq!(key("Volta", Some((7, 0))), None);
     assert_eq!(key_for(None, Some((8, 0))), None);
     // Each key's layout is its table's.
@@ -253,6 +258,25 @@ fn every_metric_is_current_on_every_chip_it_lists() {
     }
 }
 
+/// The calibrate pass's L1 counts are recorded valid on every chip the tables list.
+#[test]
+fn the_l1_calibrate_counts_are_current_on_every_chip() {
+    let recorded = recorded(STATUS);
+    for t in TABLES {
+        let l1: Vec<&str> = (t.calibrate_counts().iter())
+            .filter(|c| c.unit == "l1")
+            .filter_map(|c| metric(&c.recipe))
+            .collect();
+        assert_eq!(l1.len(), 2, "{}", t.arch);
+        for chip in t.chips {
+            for m in &l1 {
+                let seen = recorded.iter().find(|(c, _, n)| c == chip && n == m);
+                assert_eq!(seen.map(|(_, s, _)| *s), Some("ok"), "{chip}: {m}");
+            }
+        }
+    }
+}
+
 #[test]
 fn chips_without_a_table_are_refused_plainly() {
     for chip in ["GV100", "TU116"] {
@@ -266,4 +290,95 @@ fn chips_without_a_table_are_refused_plainly() {
     }
     let e = table_for("GV100").unwrap_err().to_string();
     assert!(e.contains("Turing (TU102, TU104, TU106)"), "{e}");
+}
+
+#[test]
+fn calibrate_counts_follow_the_tables_own() {
+    for t in TABLES {
+        let extra = t.calibrate_counts();
+        let n = if matches!(t.key, "Ampere GA100" | "Hopper" | "Blackwell GB100") {
+            11
+        } else {
+            10
+        };
+        assert_eq!(extra.len(), n, "{}", t.key);
+        let plain = t.plan(Some(1e12)).unwrap();
+        let with = t.plan_with(Some(1e12), extra).unwrap();
+        assert_eq!(with.metrics().len(), plain.metrics().len() + n, "{}", t.key);
+        let raw: Vec<f64> = (0..with.metrics().len()).map(|i| i as f64).collect();
+        assert_eq!(with.values(&raw).len(), plain.values(&raw).len() + n);
+        let metrics: Vec<&str> = extra
+            .iter()
+            .filter_map(|c| match c.recipe {
+                Recipe::Count { metric, .. } => Some(metric),
+                _ => None,
+            })
+            .collect();
+        let (sectors, peak) = if matches!(t.key, "Ampere GA100" | "Hopper" | "Blackwell GB100") {
+            (
+                "lts__t_sectors_srcunit_tex.sum",
+                "lts__t_sectors_srcunit_tex.sum.peak_sustained_elapsed",
+            )
+        } else {
+            (
+                "lts__t_sectors.sum",
+                "lts__t_sectors.sum.peak_sustained_elapsed",
+            )
+        };
+        for m in [
+            "sm__inst_executed_pipe_lsu.sum",
+            "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
+            "l1tex__data_pipe_lsu_wavefronts.sum",
+            "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
+            sectors,
+            peak,
+            "lts__t_sectors.sum",
+            "sm__cycles_elapsed.sum",
+            "lts__cycles_elapsed.sum",
+        ] {
+            assert!(metrics.contains(&m), "{}: {m}", t.key);
+        }
+        assert!(!metrics.contains(&"lts__t_sectors_srcunit_ltcfabric.sum"));
+        let v2 = metrics.iter().filter(|m| m.contains("_v2")).count();
+        assert_eq!(v2, if t.key == "Ada" { 2 } else { 0 }, "{}", t.key);
+    }
+}
+
+/// A metric's base name: the rollups CUPTI takes on it (`.sum`, `.avg`, `.peak_...`) off.
+fn base_name(metric: &str) -> &str {
+    metric.split('.').next().unwrap()
+}
+
+#[test]
+fn hoppers_counters_are_all_in_gh100s_pm_sampling_list() {
+    let allowed: Vec<&str> =
+        include_str!("../../../calibrate/testdata/gh100_pm_sampling_metrics.txt")
+            .lines()
+            .collect();
+    let t = TABLES.iter().find(|t| t.key == "Hopper").unwrap();
+    let plan = t.plan_with(Some(1e12), t.calibrate_counts()).unwrap();
+    for m in plan.metrics() {
+        assert!(allowed.contains(&base_name(m)), "{m}");
+    }
+}
+
+/// Every count calibrate adds to the GB100 table is recorded current on each of its chips,
+/// by CUPTI's host API with no GPU.
+#[test]
+fn gb100_calibrate_counts_are_current_on_every_chip_it_lists() {
+    let recorded = recorded(STATUS);
+    let t = TABLES.iter().find(|t| t.key == "Blackwell GB100").unwrap();
+    for chip in t.chips {
+        for c in t.calibrate_counts() {
+            let Recipe::Count { metric, .. } = c.recipe else {
+                continue;
+            };
+            let status = recorded
+                .iter()
+                .find(|(ch, _, n)| ch == chip && *n == metric)
+                .map(|(_, s, _)| *s)
+                .unwrap_or_else(|| panic!("{chip} {metric}: not recorded"));
+            assert_eq!(status, "ok", "{chip}: {metric}");
+        }
+    }
 }

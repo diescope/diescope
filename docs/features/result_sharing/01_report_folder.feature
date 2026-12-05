@@ -11,7 +11,7 @@ Feature: Report Folder
   Scenario: A report folder holds the record, the samples, the GPU-Util spans and the chart
     When I run "diescope run --report out -- sleep 2"
     Then "out" holds exactly "report.json", "samples.csv", "gpu_util.csv" and "chart.csv"
-    And "report.json" has "schema" equal to 1
+    And "report.json" has "schema" equal to 2
 
   # view's chart reads the spans, and its line has to land on the headline.
   @core @recorded @validation
