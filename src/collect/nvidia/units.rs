@@ -38,6 +38,7 @@ const VIDEO_INFO: &[UnitInfo] = &[
             field: "encoder_utilization",
         }),
         note: None,
+        meaning: None,
     },
     UnitInfo {
         recipe: Some(Recipe::Device {
@@ -45,6 +46,7 @@ const VIDEO_INFO: &[UnitInfo] = &[
             field: "decoder_utilization",
         }),
         note: None,
+        meaning: None,
     },
 ];
 
@@ -599,6 +601,7 @@ impl UnitTable {
                 .map(|u| UnitInfo {
                     recipe: Some(u.recipe),
                     note: u.note,
+                    meaning: None,
                 })
                 .chain(VIDEO_INFO.iter().copied())
                 .collect(),

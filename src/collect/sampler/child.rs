@@ -346,14 +346,19 @@ pub(crate) fn serve(args: impl Iterator<Item = String>) -> Result<ExitCode> {
         }
         None => {
             let cadence = a.cadence.context("the sampler needs --interval-ms")?;
-            crate::collect::nvidia::open_sampler(
-                &a.bus_id,
-                a.arch.as_deref(),
-                cadence,
-                a.values,
-                a.memory_peak,
-                a.calibrate_counts,
-            )
+            match a.arch.as_deref() {
+                Some(arch) if arch.starts_with("gfx") => {
+                    crate::collect::amd::open_sampler(&a.bus_id, arch, cadence, a.values)
+                }
+                _ => crate::collect::nvidia::open_sampler(
+                    &a.bus_id,
+                    a.arch.as_deref(),
+                    cadence,
+                    a.values,
+                    a.memory_peak,
+                    a.calibrate_counts,
+                ),
+            }
         }
     };
     match source {

@@ -3,6 +3,7 @@
 //! GPU-Util doesn't count, holders). The rest of Diescope works only with
 //! these traits and the types here, never with NVML or CUPTI directly.
 
+pub(crate) mod amd;
 #[cfg(any(target_os = "macos", test))]
 pub(crate) mod apple;
 pub(crate) mod catalog;
@@ -102,6 +103,9 @@ pub(crate) struct UnitInfo {
     pub(crate) recipe: Option<Recipe>,
     /// A sentence or two for every report, starting with the unit's name.
     pub(crate) note: Option<&'static str>,
+    /// What the unit is in this source's hardware, where the catalog's meaning names
+    /// another vendor's.
+    pub(crate) meaning: Option<&'static str>,
 }
 
 /// A raw count the source samples beside the percentages, for a unit's absolute rate.
@@ -569,7 +573,7 @@ pub(crate) fn open(index: u32) -> Result<Gpu> {
         gpu.index = index;
         return Ok(gpu);
     }
-    let mut gpu = nvidia::open(index)?.ok_or_else(|| anyhow::anyhow!(NO_GPU))?;
+    let mut gpu = pick(nvidia::count(), || nvidia::open(index), || amd::open(index))?;
     gpu.index = index;
     Ok(gpu)
 }
@@ -583,6 +587,22 @@ fn apple_or_none(opened: Result<Gpu>) -> Result<Option<Gpu>> {
         Err(e) if e.is::<apple::NoAppleGpu>() => Ok(None),
         Err(e) => Err(e),
     }
+}
+
+/// The GPU to open: NVIDIA's where NVML counts any, else AMD's. When NVML can't be used
+/// at all (no driver loaded), AMD is still tried, and if it has no GPU either, NVML's
+/// error is the one said, since it says what to fix.
+fn pick<T>(
+    nvidia_count: Result<u32>,
+    nvidia: impl FnOnce() -> Result<Option<T>>,
+    amd: impl FnOnce() -> Result<Option<T>>,
+) -> Result<T> {
+    let found = match nvidia_count {
+        Ok(n) if n > 0 => nvidia()?,
+        Ok(_) => amd()?,
+        Err(e) => return amd()?.ok_or(e),
+    };
+    found.ok_or_else(|| anyhow::anyhow!(NO_GPU))
 }
 
 /// The fake GPU. One, so another index fails as a missing GPU does.
@@ -604,7 +624,9 @@ pub(crate) fn layout_for(id: &Identity) -> Layout {
 /// The unit table that measures a GPU, from its architecture and compute capability
 /// (`nvidia::units::key_for`). `None` without one. One architecture can have two tables.
 pub(crate) fn unit_table(id: &Identity) -> Option<String> {
-    nvidia::units::key_for(id.architecture.as_deref(), id.compute_capability).map(str::to_string)
+    nvidia::units::key_for(id.architecture.as_deref(), id.compute_capability)
+        .map(str::to_string)
+        .or_else(|| amd::units::table_key(id.architecture.as_deref(), &id.name))
 }
 
 /// Opens device `index` of `count`, and no other.
@@ -634,7 +656,8 @@ thread_local! {
 }
 
 /// The one-line error when there is no NVIDIA GPU to open.
-pub(crate) const NO_GPU: &str = "no NVIDIA GPU found (needs an NVIDIA GPU and its driver)";
+pub(crate) const NO_GPU: &str =
+    "no NVIDIA GPU found, and no AMD GPU found (needs a GPU and its driver)";
 
 /// Fills the engine slots of `samples` with `readings`, in `Layout::engines` order. An
 /// unavailable reading is stored as NaN. There must be one reading per engine; a missing
@@ -733,5 +756,24 @@ mod tests {
         let e = open_one(2, 5, Ok).unwrap_err();
         assert_eq!(e.to_string(), "no GPU 5 here; GPUs are numbered 0 to 1");
         assert_eq!(open_one(0, 0, Ok).unwrap_err().to_string(), NO_GPU);
+    }
+
+    /// Where NVML has no GPU or can't be used, AMD is tried; NVML's error is said only
+    /// when AMD has none either.
+    #[test]
+    fn amd_is_tried_where_nvidia_is_not_usable() {
+        let nvidia = || Ok(Some("nvidia"));
+        let amd = || Ok(Some("amd"));
+        let none = || Ok(None);
+        assert_eq!(pick(Ok(2), nvidia, amd).unwrap(), "nvidia");
+        assert_eq!(pick(Ok(0), nvidia, amd).unwrap(), "amd");
+        let loaded = || anyhow::anyhow!("no NVIDIA GPU found (the NVIDIA driver is not loaded)");
+        assert_eq!(pick(Err(loaded()), nvidia, amd).unwrap(), "amd");
+        let e = pick(Err(loaded()), nvidia, none).unwrap_err();
+        assert_eq!(e.to_string(), loaded().to_string());
+        assert_eq!(pick(Ok(0), nvidia, none).unwrap_err().to_string(), NO_GPU);
+        let broken = || -> Result<Option<&str>> { anyhow::bail!("amd-smi failed") };
+        let e = pick(Err(loaded()), nvidia, broken).unwrap_err();
+        assert_eq!(e.to_string(), "amd-smi failed");
     }
 }
