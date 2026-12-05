@@ -772,3 +772,109 @@ fn the_l2_record_names_the_table_recipe_and_the_counter_the_judge_read() {
         );
     }
 }
+
+fn replay_gb100(cc: [u32; 2]) -> (Output, PathBuf) {
+    let mut r = json(Path::new("src/calibrate/testdata/gb100_synthetic.json"));
+    r["compute_capability"] = serde_json::json!(cc);
+    let dir = scratch(&format!("gb100-{}-{}", cc[0], cc[1]));
+    let recording = dir.join("recording.json");
+    std::fs::write(&recording, r.to_string()).unwrap();
+    let record = dir.join("cal.json");
+    let o = Command::new(env!("CARGO_BIN_EXE_diescope"))
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["calibrate", "--out", record.to_str().unwrap()])
+        .env("DIESCOPE_CALIBRATE_RECORDING", &recording)
+        .env_remove("DIESCOPE_TEST")
+        .env_remove("XDG_DATA_HOME")
+        .env("HOME", scratch("home"))
+        .output()
+        .unwrap();
+    (o, record)
+}
+
+#[test]
+fn a_synthetic_gb100_recording_is_accepted_and_each_unit_is_judged() {
+    for cc in [[10, 0], [10, 3]] {
+        let (o, record) = replay_gb100(cc);
+        assert!(
+            matches!(o.status.code(), Some(0 | 1)),
+            "{cc:?}: {}{}",
+            stdout(&o),
+            stderr(&o)
+        );
+        let r = json(&record);
+        assert_eq!(r["gpu"]["unit_table"], "Blackwell GB100", "{cc:?}");
+        for name in ["FP32", "DRAM", "Int/logic", "Load/store", "Tensor", "L2"] {
+            assert_ne!(unit(&r, name)["verdict"], "not_calibrated", "{cc:?} {name}");
+        }
+        assert_eq!(
+            unit(&r, "L2")["calibrated_recipe"]["sectors"],
+            "lts__t_sectors_srcunit_tex.sum",
+            "{cc:?}"
+        );
+    }
+}
+
+#[test]
+fn a_7_5_recording_still_skips_every_unit_without_a_row() {
+    let o = calibrate("gb205_loads_as_7_5", &[]).output().unwrap();
+    let out = stdout(&o);
+    for unit in ["Int/logic", "Load/store", "Tensor", "L2"] {
+        let why = format!(
+            "{unit}: not calibrated; no measured workload for Ampere (compute capability 7.5)"
+        );
+        assert!(out.contains(&why), "{unit}\n{out}");
+    }
+}
+
+#[test]
+fn a_turing_recording_is_refused_and_writes_no_record() {
+    let mut r = json(Path::new("src/calibrate/testdata/gb205_loads_as_7_5.json"));
+    r["architecture"] = serde_json::json!("Turing");
+    r["chip"] = serde_json::json!("TU104");
+    let dir = scratch("turing");
+    let recording = dir.join("recording.json");
+    std::fs::write(&recording, r.to_string()).unwrap();
+    let record = dir.join("cal.json");
+    let _ = std::fs::remove_file(&record);
+    let o = Command::new(env!("CARGO_BIN_EXE_diescope"))
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["calibrate", "--out", record.to_str().unwrap()])
+        .env("DIESCOPE_CALIBRATE_RECORDING", &recording)
+        .env_remove("DIESCOPE_TEST")
+        .env("HOME", scratch("home"))
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2), "{}", stdout(&o));
+    assert!(
+        stderr(&o).contains("calibrate has no workloads for Turing"),
+        "{}",
+        stderr(&o)
+    );
+    assert_eq!(stdout(&o), "");
+    assert!(!record.exists());
+}
+
+#[test]
+fn a_gb100_replay_says_its_starting_rows_are_copied_not_measured() {
+    let (o, _) = replay_gb100([10, 0]);
+    let out = stdout(&o);
+    let copied = "a starting value copied from Hopper, not yet measured on this chip";
+    assert!(
+        out.lines()
+            .any(|l| l.starts_with("L2: pass") && l.contains("ceiling 60, ") && l.contains(copied)),
+        "{out}"
+    );
+    assert!(
+        out.contains(&format!(
+            "L2 ceiling: 80.7%; minimum: 60% ({copied}; peak unconfirmed)"
+        )),
+        "{out}"
+    );
+    assert!(!out.contains("set from the run"), "{out}");
+    assert!(
+        out.lines()
+            .any(|l| l.starts_with("Load/store: pass (a starting value copied from Hopper")),
+        "{out}"
+    );
+}

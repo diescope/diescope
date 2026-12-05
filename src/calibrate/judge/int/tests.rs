@@ -81,13 +81,15 @@ fn no_loads_is_inconclusive() {
 }
 
 #[test]
-fn the_peak_is_measured_on_12_0_9_0_8_0_8_6_and_8_9_only() {
+fn the_peak_has_a_row_on_12_0_10_x_9_0_8_0_8_6_and_8_9_only() {
     assert_eq!(alu_peak((12, 0)), Some(128));
     assert_eq!(alu_peak((8, 0)), Some(64));
     assert_eq!(alu_peak((8, 6)), Some(64));
     assert_eq!(alu_peak((8, 9)), Some(64));
     assert_eq!(alu_peak((9, 0)), Some(64));
-    for cc in [(7, 5), (10, 0)] {
+    assert_eq!(alu_peak((10, 0)), Some(64));
+    assert_eq!(alu_peak((10, 3)), Some(64));
+    for cc in [(7, 5), (10, 1)] {
         assert_eq!(alu_peak(cc), None, "{cc:?}");
     }
 }

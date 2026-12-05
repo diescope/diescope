@@ -204,3 +204,11 @@ fn an_unreadable_process_list_is_an_error() {
     let e = compute_pids(Err(NvmlError::Unknown)).unwrap_err();
     assert!(e.to_string().contains("processes"));
 }
+
+#[test]
+fn compute_10_0_and_10_3_are_blackwell_and_7_5_has_no_family() {
+    assert_eq!(family((10, 0)), Some("Blackwell"));
+    assert_eq!(family((10, 3)), Some("Blackwell"));
+    assert_eq!(family((7, 5)), None);
+    assert_eq!(family((10, 1)), None);
+}

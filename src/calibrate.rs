@@ -113,7 +113,9 @@ pub(crate) fn run(opts: Options) -> Result<ExitCode> {
         info.chip = r.chip.clone();
         let cc = r.cc();
         let family = refuse::family(cc).map(str::to_string);
-        let architecture = family.or_else(|| id.architecture.clone());
+        let architecture = (r.architecture.clone())
+            .or(family)
+            .or_else(|| id.architecture.clone());
         let arch = architecture.as_deref().unwrap_or("this architecture");
         let recorded = collect::Identity {
             index: id.index,

@@ -95,12 +95,15 @@ pub(super) struct Measured {
     /// counter reads below its top at full load and the row says where it was set. A pass
     /// on such a row is labelled "peak unconfirmed" (`record::unconfirmed`).
     pub(super) peak_unconfirmed: bool,
+    /// The family whose row this one copies, where no run has measured this compute
+    /// capability: its numbers are a starting value, and every output says so.
+    pub(super) copied_from: Option<&'static str>,
 }
 
 /// Where each workload was measured and its minimum ceiling there, read by every judge
 /// through `judge::ceiling`. A device with no row for a unit reads as not calibrated:
 /// no verdict is better than a wrong one. To add an architecture, add its rows here.
-pub(super) const MEASURED: [Measured; 22] = [
+pub(super) const MEASURED: [Measured; 30] = [
     Measured {
         unit: "FP32",
         set_by: "the earlier calibrate's SM_PIPE_CEILING_PCT; GB205 read 97.6% (RTX 5070 Ti Laptop, 2026-11-07, three runs)",
@@ -110,6 +113,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::dram::UNIT,
@@ -120,6 +124,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::int::UNIT,
@@ -130,6 +135,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: Some(128),
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::lsu::UNIT,
@@ -140,6 +146,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::tensor::UNIT,
@@ -150,6 +157,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::l2::UNIT,
@@ -160,6 +168,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: true,
+        copied_from: None,
     },
     Measured {
         unit: judge::int::UNIT,
@@ -170,6 +179,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: Some(64),
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::lsu::UNIT,
@@ -180,6 +190,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::tensor::UNIT,
@@ -190,6 +201,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
     },
     Measured {
         unit: judge::l2::UNIT,
@@ -200,6 +212,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: true,
+        copied_from: None,
     },
     Measured {
         unit: judge::int::UNIT,
@@ -208,6 +221,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: Some(64),
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         ceiling_pct: 90.0,
         per_step: Some(int::MINIMUMS_PER_PASS as f64 + 2.0),
     },
@@ -218,6 +232,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         ceiling_pct: 90.0,
         per_step: None,
     },
@@ -228,6 +243,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         ceiling_pct: 90.0,
         per_step: Some(8.0),
     },
@@ -238,6 +254,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: true,
+        copied_from: None,
         ceiling_pct: 40.0,
         per_step: None,
     },
@@ -249,6 +266,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: Some(64),
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         per_step: Some(int::MINIMUMS_PER_PASS as f64 + 1.0),
     },
     Measured {
@@ -259,6 +277,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         per_step: None,
     },
     Measured {
@@ -269,6 +288,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 28,
         peak_unconfirmed: false,
+        copied_from: None,
         per_step: Some(6.0),
     },
     Measured {
@@ -279,6 +299,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         alu_peak: None,
         spread_min_sms: 1,
         peak_unconfirmed: true,
+        copied_from: None,
         per_step: None,
     },
     Measured {
@@ -287,6 +308,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         on: On::Cc(8, 9),
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         alu_peak: Some(64),
         ceiling_pct: 90.0,
         per_step: Some(int::MINIMUMS_PER_PASS as f64 + 2.0),
@@ -297,6 +319,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         on: On::Cc(8, 9),
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         alu_peak: None,
         ceiling_pct: 90.0,
         per_step: None,
@@ -307,6 +330,7 @@ pub(super) const MEASURED: [Measured; 22] = [
         on: On::Cc(8, 9),
         spread_min_sms: 1,
         peak_unconfirmed: false,
+        copied_from: None,
         alu_peak: None,
         ceiling_pct: 90.0,
         per_step: Some(16.0),
@@ -317,8 +341,97 @@ pub(super) const MEASURED: [Measured; 22] = [
         on: On::Cc(8, 9),
         spread_min_sms: 1,
         peak_unconfirmed: true,
+        copied_from: None,
         alu_peak: None,
         ceiling_pct: 70.0,
+        per_step: None,
+    },
+    Measured {
+        unit: judge::int::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B200 run sets it; the ALU peak 64 per SM cycle and the 257 thread instructions a pass are Hopper's, unmeasured on compute 10.0",
+        on: On::Cc(10, 0),
+        ceiling_pct: 90.0,
+        alu_peak: Some(64),
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: Some("Hopper"),
+        per_step: Some(int::MINIMUMS_PER_PASS as f64 + 1.0),
+    },
+    Measured {
+        unit: judge::lsu::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B200 run sets it; the 90% ceiling is Hopper's",
+        on: On::Cc(10, 0),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: Some("Hopper"),
+        per_step: None,
+    },
+    Measured {
+        unit: judge::tensor::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B200 run sets it; the 6 pipe-cycles an MMA and the 90% ceiling are Hopper's",
+        on: On::Cc(10, 0),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 28,
+        peak_unconfirmed: false,
+        copied_from: Some("Hopper"),
+        per_step: Some(6.0),
+    },
+    Measured {
+        unit: judge::l2::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B200 run sets it; the 60% lower bound is Hopper's, and L2 is read on the sectors the SMs sent",
+        on: On::Cc(10, 0),
+        ceiling_pct: 60.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: Some("Hopper"),
+        per_step: None,
+    },
+    Measured {
+        unit: judge::int::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B300 run sets it; the ALU peak 64 per SM cycle and the 257 thread instructions a pass are Hopper's, unmeasured on compute 10.3",
+        on: On::Cc(10, 3),
+        ceiling_pct: 90.0,
+        alu_peak: Some(64),
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: Some("Hopper"),
+        per_step: Some(int::MINIMUMS_PER_PASS as f64 + 1.0),
+    },
+    Measured {
+        unit: judge::lsu::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B300 run sets it; the 90% ceiling is Hopper's",
+        on: On::Cc(10, 3),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: Some("Hopper"),
+        per_step: None,
+    },
+    Measured {
+        unit: judge::tensor::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B300 run sets it; the 6 pipe-cycles an MMA and the 90% ceiling are Hopper's",
+        on: On::Cc(10, 3),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 28,
+        peak_unconfirmed: false,
+        copied_from: Some("Hopper"),
+        per_step: Some(6.0),
+    },
+    Measured {
+        unit: judge::l2::UNIT,
+        set_by: "Placeholder, copied from the (9, 0) row (H100 PCIe, 2026-11-08): the first B300 run sets it; the 60% lower bound is Hopper's, and L2 is read on the sectors the SMs sent",
+        on: On::Cc(10, 3),
+        ceiling_pct: 60.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: Some("Hopper"),
         per_step: None,
     },
 ];
