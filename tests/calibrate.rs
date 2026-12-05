@@ -401,6 +401,27 @@ fn the_recorded_gb205_l1_run_passes_l1_and_keeps_its_wavefront_counts() {
 }
 
 #[test]
+fn the_recorded_seven_unit_gb205_run_passes_every_unit_and_exits_0() {
+    let record = scratch("gb205-full-l1").join("cal.json");
+    let o = calibrate("gb205_full_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(out.lines().any(|l| l.starts_with("L2: pass")), "{out}");
+    let head = "Calibration mode: full; eligible for validation: true; L2 peak unconfirmed\n";
+    assert!(out.contains(head), "{out}");
+    let r = json(&record);
+    let verdicts: Vec<&str> = (r["units"].as_array().unwrap().iter())
+        .map(|u| u["verdict"].as_str().unwrap())
+        .collect();
+    assert_eq!(verdicts, ["pass"; 7]);
+}
+
+#[test]
 fn recordings_with_no_l1_loads_leave_l1_not_calibrated_and_say_nothing_more() {
     for name in [
         "gb205_full",

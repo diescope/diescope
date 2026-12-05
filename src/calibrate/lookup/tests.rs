@@ -253,3 +253,45 @@ fn a_record_with_an_l1_verdict_lists_l1_with_the_other_units() {
         "Calibration: partial; pass: Tensor, FP32, DRAM; fail: L1; record: a.json"
     );
 }
+
+#[test]
+fn the_record_calibrate_writes_for_the_seven_unit_gb205_run_reads_validated_with_l1() {
+    use crate::calibrate::record::{build, GpuInfo, Input};
+    let table = crate::collect::nvidia::units::table_by_key(Some("Blackwell")).unwrap();
+    let layout = table.layout();
+    let tensor = table.tensor_counts();
+    let r = crate::calibrate::recording::load("gb205_full_l1").unwrap();
+    let gpu = GpuInfo {
+        name: "GPU".into(),
+        driver: Some("1.2".into()),
+        chip: r.chip.clone(),
+        unit_table: "Blackwell".into(),
+    };
+    let input = Input {
+        gpu,
+        layout: &layout,
+        quick: false,
+        steps: crate::calibrate::rig::FULL,
+        geometry: r.geometry(tensor),
+        runs: r.runs("Blackwell", tensor).unwrap(),
+    };
+    let record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
+    let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
+        let recipe = crate::run::recipe_json(&layout.unit_info[i].recipe);
+        (*name, layout.key(name), Some(recipe))
+    });
+    let w = Want {
+        name: "GPU",
+        driver: Some("1.2"),
+        table: "Blackwell".into(),
+        units: units.collect(),
+    };
+    let dir = folder(&[("a.json", record)]);
+    let note = label(&dir, &w).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(
+        note,
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
