@@ -1154,13 +1154,36 @@ fn a_gb100_replay_says_its_starting_rows_are_copied_not_measured() {
     );
 }
 
-/// Each recording's whole calibration record, digested after the three fields that differ
-/// from run to run (`date`, `diescope` and `commit`) are set to fixed values, as they were
-/// before the Mac and AMD hooks existed.
+/// Each NVIDIA recording's whole calibration record, digested after the three fields that
+/// differ from run to run (`date`, `diescope` and `commit`) are set to fixed values, as it
+/// was before the Mac and AMD hooks and the rig backend existed. The two compact
+/// recordings, which calibrate refuses, are in the next test.
 #[test]
-fn a_recorded_calibration_is_byte_identical_to_before_the_hooks() {
+fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
+    let recordings = [
+        "ad10x_full",
+        "ad10x_full_l1",
+        "full_inconclusive",
+        "full_pass",
+        "ga100_full",
+        "ga100_full_l1",
+        "ga10x_a10",
+        "ga10x_a10_full_l1",
+        "ga10x_a10_l1",
+        "gb100_synthetic",
+        "gb110_b300",
+        "gb110_b300_l1",
+        "gb205_full",
+        "gb205_full_l1",
+        "gb205_l1",
+        "gb205_loads_as_7_5",
+        "gb205_loads_as_ada",
+        "gh100_full",
+        "gh100_full_l1",
+        "quick_fp32_fail",
+    ];
     let mut got = Vec::new();
-    for recording in ["full_pass", "ga100_full_l1", "ga10x_a10_full_l1"] {
+    for recording in recordings {
         let record = scratch("unchanged").join("cal.json");
         calibrate(recording, &["--out", record.to_str().unwrap()])
             .output()
@@ -1173,9 +1196,45 @@ fn a_recorded_calibration_is_byte_identical_to_before_the_hooks() {
         got.push((recording, common::fnv(text.as_bytes())));
     }
     let want = vec![
+        ("ad10x_full", 10142184119557899926),
+        ("ad10x_full_l1", 3610803057607884354),
+        ("full_inconclusive", 4136820551180735391),
         ("full_pass", 17763108641978806591),
+        ("ga100_full", 16268963917888327695),
         ("ga100_full_l1", 7443211426052254851),
+        ("ga10x_a10", 1759717504271133790),
         ("ga10x_a10_full_l1", 791090548771360831),
+        ("ga10x_a10_l1", 10507967944087512719),
+        ("gb100_synthetic", 9097946924292133597),
+        ("gb110_b300", 14300977339334438046),
+        ("gb110_b300_l1", 14694544357509412760),
+        ("gb205_full", 7925751953987240441),
+        ("gb205_full_l1", 700967975425558463),
+        ("gb205_l1", 6220854355512357367),
+        ("gb205_loads_as_7_5", 982320535301350728),
+        ("gb205_loads_as_ada", 4857983273283882428),
+        ("gh100_full", 10489361911701780738),
+        ("gh100_full_l1", 6135334206906346740),
+        ("quick_fp32_fail", 14291912975919459541),
     ];
     assert_eq!(got, want);
+}
+
+/// The compact GB205 recordings hold `l1_loads` only: calibrate refuses them, naming the
+/// load it misses, and writes no record.
+#[test]
+fn the_compact_recordings_are_refused_naming_the_missing_load() {
+    for recording in ["gb205_l1_run2", "gb205_l1_run3"] {
+        let record = scratch("compact").join("cal.json");
+        let o = calibrate(recording, &["--out", record.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert_eq!(o.status.code(), Some(2), "{recording}: {}", stderr(&o));
+        assert!(
+            stderr(&o).contains("the recording has no \"fp32_loads\""),
+            "{recording}: {}",
+            stderr(&o)
+        );
+        assert!(!record.exists(), "{recording}");
+    }
 }
