@@ -13,11 +13,11 @@ Every recording below was ported unchanged from the project's earlier developmen
   `clang -O2 -o ioreport_raw ioreport_raw.c -framework CoreFoundation -lIOReport`. `COUNT`
   was not recorded; the file has 131 rows.
 - Versions: the macOS version of the capture was not recorded. The M1 Ultra frequency
-  table the tests use was read on macOS 26.6.2, from the same tree's `pstates.py`. The
-  compiler version was not recorded.
+  table the tests use was read on macOS 26.6.2, with a script of that tree that prints the
+  GPU's frequency states. The compiler version was not recorded.
 - Source: ported from the project's earlier development tree (not public), with the
   probe `ioreport_raw.c`.
-- Workload: `load`, a Metal program built from a `load.swift` of that tree, as it
+- Workload: `load`, a Metal program built from a Swift source of that tree, as it
   stood when the file was recorded. `load fma SECONDS [DUTY]` runs FP32 fused multiply-add chains for SECONDS
   seconds, 16 independent FMAs per thread iteration, and with a DUTY idles after each
   dispatch so the GPU is busy about that share of the time. So `load fma 4` runs the
@@ -35,11 +35,10 @@ Every recording below was ported unchanged from the project's earlier developmen
   `channels.txt` was not recorded; `ioreport_list` was built in the same session.
 - Versions: macOS 27.2.1 (build 26B131) on an M4 Max, Mac16,6, with a 40-core GPU.
   Xcode's version was not recorded; diescope 0.4.5 was the build under test.
-- Source: the capture folder `2026-11-15-apple-step1/m4max/energy/` of the project's
+- Source: the energy capture folder of the M4 Max session of 2026-11-15 in the project's
   earlier development tree (not public); the two files are cut from its `channels.txt` and `deltas.txt`.
-- Workload: `load fma 20` from `load.swift` (sha256
-  `1ecc85574d18bf298fce6d8dead78f6cc04f796550b08ef7e58037e9a6ce870e`), kept at
-  `~/apple-step1/load.swift` on the M4 Max. The
+- Workload: `load fma 20` from the Swift source of the same program (sha256
+  `1ecc85574d18bf298fce6d8dead78f6cc04f796550b08ef7e58037e9a6ce870e`), kept on the M4 Max. The
   folder's `exit.txt` lists the `deltas`, `raw` and `load` steps in that order within a
   26 s session, so the load ran during the deltas by inference; no file records
   that. The binary's path was not recorded.
@@ -110,3 +109,34 @@ Every recording below was ported unchanged from the project's earlier developmen
   series' other captures on the same machine; the files themselves carry no version.
   The cut tool and the Diescope build that cut them were not recorded.
 - Source: ported from the project's earlier development tree (not public).
+
+## The bin recordings read by `units/tests.rs`
+
+All are ported unchanged from the project's earlier development tree (not public). Where
+that tree did not record a fact, the entry says so.
+
+- `m4max_copy_full_bins.csv`, `m4max_copy_full_powered.csv`, `m4max_copy_half_bins.csv`,
+  `m4max_copy_half_powered.csv`: the kept bins (`start_ns`, counter id, mean, samples,
+  incomplete samples, rows) and the powered share of each (`start_ns`, `powered_pct`) of a
+  Metal buffer-copy load on an M4 Max, at full and at half duty. Recorded 2026-11-19 in
+  the same session as the DCS recordings above, under `diescope run --counters xctrace`;
+  that session's DCS recordings name macOS 27.2.1, and these files did not record a
+  version of their own. The capture command line and the load's arguments were not
+  recorded beyond the folder names `e5-copy16-1` and `e5-copy16-05` (a 16-buffer copy,
+  duty 1 and 0.5).
+- `m4max_generate_bins.csv`, `m4max_load_bins.csv`: the kept bins of the FP32 counter (id
+  14) and the GPU Bandwidth counter (id 76) from a `llama-bench` generate run and an FMA
+  load run on an M4 Max, recorded 2026-11-19 under `diescope run --counters xctrace`. Which
+  of the generate session's captures the bins come from was not recorded, nor the macOS
+  version.
+- `src/testdata/m4max_step_counters.csv`: the `counters.csv` of an M4 Max step run
+  (2026-10-15): per-bin FP32 counter sample counts, with whether each bin was kept
+  under the rule of that day. The macOS version and the command were not recorded.
+- `m1ultra_window_bins.csv`, `m4max_window_bins.csv`: per-bin counter means
+  (`start_ns`, counter id, mean, samples, incomplete samples, rows) of one capture
+  window on each chip. `m1ultra_sat_bins.csv`: F32 and F16 Utilization means of M1 Ultra
+  saturation cases (`case`, `f32_mean`, `f16_mean`, `powered`). For these three, the
+  capture command, versions and workload were not recorded.
+- `m4max_counter_info.xml`: the `gpu-counter-info` export of an M4 Max capture;
+  `m4max_limiter_values.xml`: a `gpu-counter-value` export of an M4 Max capture that
+  includes the Limiter counters. Command, versions and workload were not recorded.
