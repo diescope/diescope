@@ -68,7 +68,7 @@ fn the_record_keeps_the_alu_peak_and_its_implied_readings_follow_from_it() {
     };
     let text = serde_json::to_string(&build(input, 0)).unwrap();
     let v: Value = serde_json::from_str(&text).unwrap();
-    assert_eq!(v["commit"], crate::COMMIT);
+    assert_eq!(v.get("commit").and_then(Value::as_str), crate::COMMIT);
     let units = v["units"].as_array().unwrap();
     let unit = |n: &str| units.iter().find(|u| u["name"] == n).unwrap();
     let int = unit("Int/logic");
@@ -81,4 +81,28 @@ fn the_record_keeps_the_alu_peak_and_its_implied_readings_follow_from_it() {
         let again = 100.0 * f("work") / (peak * sms * f("clock_mhz") * 1e6 * f("window_s"));
         assert!((again - f("implied_pct")).abs() < 1e-6, "{l}");
     }
+}
+
+#[test]
+fn a_build_outside_git_without_a_commit_writes_no_commit_field() {
+    use crate::calibrate::recording;
+    use crate::collect::nvidia::units::TABLES;
+    let r = recording::parse(include_str!("../testdata/gb205_full.json")).unwrap();
+    let layout = TABLES
+        .iter()
+        .find(|t| t.key == "Blackwell")
+        .unwrap()
+        .layout();
+    let input = Input {
+        gpu: gpu(None),
+        layout: &layout,
+        quick: false,
+        steps: crate::calibrate::rig::FULL,
+        geometry: r.geometry(crate::calibrate::judge::FIRST_VERSION),
+        runs: Vec::new(),
+    };
+    let mut record = build(input, 0);
+    record.commit = None;
+    let v: Value = serde_json::to_value(&record).unwrap();
+    assert!(v.get("commit").is_none(), "{v}");
 }

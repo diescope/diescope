@@ -19,21 +19,21 @@ fn owns(root: &Path) -> bool {
     matches!((top.and_then(|t| t.canonicalize().ok()), root.canonicalize()), (Some(a), Ok(b)) if a == b)
 }
 
-fn commit(root: &Path) -> String {
+fn commit(root: &Path) -> Option<String> {
     if owns(root) {
         let head = git(root, &["rev-parse", "HEAD"]);
         let dirty = git(root, &["status", "--porcelain", "--", "."]);
         if let (Some(head), Some(dirty)) = (head, dirty) {
-            return if dirty.is_empty() {
+            return Some(if dirty.is_empty() {
                 head
             } else {
                 format!("{head}-dirty")
-            };
+            });
         }
     }
     match std::env::var("DIESCOPE_COMMIT") {
-        Ok(c) if !c.trim().is_empty() => c.trim().to_string(),
-        _ => "unknown".to_string(),
+        Ok(c) if !c.trim().is_empty() => Some(c.trim().to_string()),
+        _ => None,
     }
 }
 
@@ -62,5 +62,7 @@ fn main() {
     }
     println!("cargo:rerun-if-env-changed=DIESCOPE_COMMIT");
     watch_git(&root);
-    println!("cargo:rustc-env=DIESCOPE_COMMIT={}", commit(&root));
+    if let Some(commit) = commit(&root) {
+        println!("cargo:rustc-env=DIESCOPE_COMMIT={commit}");
+    }
 }
