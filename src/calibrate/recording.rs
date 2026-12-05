@@ -9,7 +9,13 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// The recording keys a recording may lack: loads recorded before the unit had a workload.
-const LEGACY_UNRECORDED: [&str; 4] = ["int_loads", "lsu_loads", "tensor_loads", "l2_loads"];
+const LEGACY_UNRECORDED: [&str; 5] = [
+    "int_loads",
+    "lsu_loads",
+    "l1_loads",
+    "tensor_loads",
+    "l2_loads",
+];
 
 /// The loads of one run, cut from a calibration record: each unit's under its workload's `recording_key`.
 #[derive(Deserialize)]

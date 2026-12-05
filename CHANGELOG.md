@@ -8,6 +8,7 @@ Release numbers move at milestones. `diescope --version` prints the release numb
 - `diescope calibrate` accepts compute capability 10.0 and 10.3 (B200, B300, GB300) on the `Blackwell GB100` table. Its starting rows for Int/logic, Load/store, Tensor and L2 are Hopper's values, stated as placeholders; the first run on each chip sets them. No other chip, reading or record changes.
 - `diescope calibrate` is back: it checks the chip counters against work Diescope counts itself, per unit (FP32, DRAM, Int/logic, Load/store, Tensor, L2), and writes a calibration record, schema 7. It refuses compute 10.x and 7.5 GPUs. `DIESCOPE_CALIBRATE_RECORDING` replays a recorded run on the fake device.
 - The Blackwell data-center chips GB100, GB102, GB110 and GB112 have a unit table, `Blackwell GB100`, for compute capability 10.0 and 10.3. It measures each unit and diagnostic as Hopper's table does, except L2, which counts the sectors the SMs sent. `run` stopped on these chips before.
+- `diescope calibrate` has an L1 workload, a 128-bit shared-memory copy judged against the wavefronts it launches, as Load/store is against its warp instructions. A calibration record with an L1 verdict lists L1 in its label; records without one read as before.
 
 ## 0.5.0 (2026-11-30)
 

@@ -15,6 +15,7 @@ use std::fmt::Write as _;
 
 pub(super) mod dram;
 pub(super) mod int;
+pub(super) mod l1;
 pub(super) mod l2;
 pub(super) mod lsu;
 pub(super) mod tensor;
@@ -103,7 +104,7 @@ pub(super) struct Measured {
 /// Where each workload was measured and its minimum ceiling there, read by every judge
 /// through `judge::ceiling`. A device with no row for a unit reads as not calibrated:
 /// no verdict is better than a wrong one. To add an architecture, add its rows here.
-pub(super) const MEASURED: [Measured; 30] = [
+pub(super) const MEASURED: [Measured; 31] = [
     Measured {
         unit: "FP32",
         set_by: "the earlier calibrate's SM_PIPE_CEILING_PCT; GB205 read 97.6% (RTX 5070 Ti Laptop, 2026-11-07, three runs)",
@@ -140,6 +141,17 @@ pub(super) const MEASURED: [Measured; 30] = [
     Measured {
         unit: judge::lsu::UNIT,
         set_by: "GB205 read 99.8% (RTX 5070 Ti Laptop, 2026-11-07, three runs)",
+        on: On::Cc(12, 0),
+        ceiling_pct: 90.0,
+        per_step: None,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: None,
+    },
+    Measured {
+        unit: judge::l1::UNIT,
+        set_by: "starts at Load/store's 90%; GB205 read 99.78 to 99.81% at 1.00 wavefronts per SM per cycle (RTX 5070 Ti Laptop, 2026-12-04, three runs)",
         on: On::Cc(12, 0),
         ceiling_pct: 90.0,
         per_step: None,
@@ -437,7 +449,7 @@ pub(super) const MEASURED: [Measured; 30] = [
 ];
 
 /// The units calibrate has workloads for, in the order it runs them.
-pub(super) const WORKLOADS: [Workload; 6] = [
+pub(super) const WORKLOADS: [Workload; 7] = [
     Workload {
         unit: "FP32",
         recording_key: "fp32_loads",
@@ -473,6 +485,15 @@ pub(super) const WORKLOADS: [Workload; 6] = [
         prepare: lsu::prepare,
         judge: judge::lsu::judge,
         implied: |p, g| Some((judge::lsu::IMPLIED, judge::lsu::implied_peak(p, g)?)),
+    },
+    Workload {
+        unit: judge::l1::UNIT,
+        recording_key: "l1_loads",
+        entry: l1::ENTRY,
+        ptx: l1::ptx,
+        prepare: l1::prepare,
+        judge: judge::l1::judge,
+        implied: |p, g| Some((judge::l1::IMPLIED, judge::l1::implied_peak(p, g)?)),
     },
     Workload {
         unit: judge::tensor::UNIT,
@@ -520,6 +541,47 @@ impl Pass for Fma<'_> {
 
     fn work_per_pass(&self, blocks: u32) -> f64 {
         f64::from(blocks) * f64::from(BLOCK) * FLOPS_PER_PASS as f64
+    }
+
+    fn probe_passes(&self) -> u32 {
+        1000
+    }
+
+    fn max_passes(&self) -> u32 {
+        u32::MAX / 2
+    }
+}
+
+/// The launch of a shared-memory copy kernel (Load/store, L1): the work counted is a
+/// block's warps times `per_warp`, the units one warp launches in one pass. The `out`
+/// argument is never written; it is sized as FP32's, which the launch checks.
+struct SharedCopy<'c> {
+    out: Buffer<'c>,
+    per_warp: u64,
+}
+
+fn shared_copy<'c>(ctx: &'c Context, per_warp: u64) -> Result<Box<dyn Pass + 'c>> {
+    let sms = ctx.attribute(super::launch::Attribute::MultiprocessorCount)? as usize;
+    Ok(Box::new(SharedCopy {
+        out: ctx.alloc(BLOCK as usize * sms * 4)?,
+        per_warp,
+    }))
+}
+
+impl Pass for SharedCopy<'_> {
+    fn queue(
+        &self,
+        f: &Function<'_>,
+        blocks: u32,
+        shared: u32,
+        passes: u32,
+        stamps: &Buffer<'_>,
+    ) -> Result<()> {
+        f.launch_fp32(blocks, shared, passes, &self.out, stamps)
+    }
+
+    fn work_per_pass(&self, blocks: u32) -> f64 {
+        f64::from(blocks) * f64::from(BLOCK / 32) * self.per_warp as f64
     }
 
     fn probe_passes(&self) -> u32 {

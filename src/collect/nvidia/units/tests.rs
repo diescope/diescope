@@ -258,6 +258,25 @@ fn every_metric_is_current_on_every_chip_it_lists() {
     }
 }
 
+/// The calibrate pass's L1 counts are recorded valid on every chip the tables list.
+#[test]
+fn the_l1_calibrate_counts_are_current_on_every_chip() {
+    let recorded = recorded(STATUS);
+    for t in TABLES {
+        let l1: Vec<&str> = (t.calibrate_counts().iter())
+            .filter(|c| c.unit == "l1")
+            .filter_map(|c| metric(&c.recipe))
+            .collect();
+        assert_eq!(l1.len(), 2, "{}", t.arch);
+        for chip in t.chips {
+            for m in &l1 {
+                let seen = recorded.iter().find(|(c, _, n)| c == chip && n == m);
+                assert_eq!(seen.map(|(_, s, _)| *s), Some("ok"), "{chip}: {m}");
+            }
+        }
+    }
+}
+
 #[test]
 fn chips_without_a_table_are_refused_plainly() {
     for chip in ["GV100", "TU116"] {
@@ -278,9 +297,9 @@ fn calibrate_counts_follow_the_tables_own() {
     for t in TABLES {
         let extra = t.calibrate_counts();
         let n = if matches!(t.key, "Ampere GA100" | "Hopper" | "Blackwell GB100") {
-            9
+            11
         } else {
-            8
+            10
         };
         assert_eq!(extra.len(), n, "{}", t.key);
         let plain = t.plan(Some(1e12)).unwrap();
@@ -309,6 +328,8 @@ fn calibrate_counts_follow_the_tables_own() {
         for m in [
             "sm__inst_executed_pipe_lsu.sum",
             "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
+            "l1tex__data_pipe_lsu_wavefronts.sum",
+            "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
             sectors,
             peak,
             "lts__t_sectors.sum",

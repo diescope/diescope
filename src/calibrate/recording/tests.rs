@@ -87,6 +87,19 @@ fn a_recording_without_tensor_loads_leaves_that_unit_out() {
 }
 
 #[test]
+fn a_recording_without_l1_loads_leaves_that_unit_out() {
+    let runs = parse(&without("l1_loads"))
+        .unwrap()
+        .runs("Ampere", crate::calibrate::judge::FIRST_VERSION)
+        .unwrap();
+    let units: Vec<&str> = runs.iter().map(|r| r.unit).collect();
+    assert_eq!(
+        units,
+        ["FP32", "DRAM", "Int/logic", "Load/store", "Tensor", "L2"]
+    );
+}
+
+#[test]
 fn a_recording_without_l2_loads_leaves_that_unit_out() {
     let runs = parse(&without("l2_loads"))
         .unwrap()

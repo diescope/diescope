@@ -1,0 +1,192 @@
+{
+  "chip": "GB205",
+  "compute_capability": [
+    12,
+    0
+  ],
+  "sms": 46,
+  "fp32_lanes_per_sm": 128,
+  "l1_loads": [
+    {
+      "blocks": 46,
+      "window_s": 2.5133416,
+      "counter_window_s": 2.513341,
+      "sampled_s": 2.24843359,
+      "head_gap_s": 0.0,
+      "tail_gap_s": 0.004906326,
+      "work": 297228312576.0,
+      "unit_readings": {
+        "DRAM": 1.1259838628329834e-05,
+        "FP32": 1.233880955671169e-06,
+        "Int/logic": 5.3491141709109995e-05,
+        "L1": 99.77617812305873,
+        "L2": 0.007157452970132227,
+        "Load/store": 49.88822987471623,
+        "Tensor": 0.0
+      },
+      "count_rates": {
+        "dram__bytes.sum": 75601.0765699333,
+        "l1tex__data_pipe_lsu_wavefronts.sum": 118285613160.01001,
+        "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed": 118552030269.94351,
+        "lts__cycles_elapsed.sum": 41719175266.20826,
+        "lts__t_sectors.sum": 5945527.977925536,
+        "lts__t_sectors.sum.peak_sustained_elapsed": 83438350532.41652,
+        "sm__cycles_elapsed.sum": 118552030269.94351,
+        "sm__inst_executed_pipe_lsu.sum": 29571485582.246765,
+        "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed": 59276015134.971756,
+        "sm__pipe_tensor_cycles_active_realtime.sum": 0.0,
+        "sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed": 474208121079.77405
+      },
+      "counter_pct": 99.77617812305873,
+      "clock_mhz": 2577.244931655389,
+      "coverage": 0.9979494820067781,
+      "smids_distinct": true,
+      "temp_max_c": 80,
+      "mem_clock_min_mhz": 14001,
+      "mem_clock_max_mhz": 14001,
+      "mem_clock_reads": 117,
+      "passes": 1577511,
+      "notes": [
+        "5 chip samples were discarded because a unit read below 0 or over 200% of peak",
+        "the chip counters misbehaved on this run: 1.8% of samples were discarded because a unit read below 0 or over 200% of peak",
+        "28 chip samples were dropped at drain boundaries, one per drain: the first sample after a counter drain reads unreliably"
+      ],
+      "stopped": null
+    },
+    {
+      "blocks": 23,
+      "window_s": 1.507004064,
+      "counter_window_s": 1.507004,
+      "sampled_s": 1.358860557,
+      "head_gap_s": 0.0,
+      "tail_gap_s": 0.008142924,
+      "work": 95647027200.0,
+      "unit_readings": {
+        "DRAM": 1.3861057780267395e-05,
+        "FP32": 5.974855881997343e-07,
+        "Int/logic": 2.6909726323941393e-05,
+        "L1": 49.92123846753842,
+        "L2": 0.004412080788990852,
+        "Load/store": 24.960307852184926,
+        "Tensor": 0.0
+      },
+      "count_rates": {
+        "dram__bytes.sum": 93066.2085587344,
+        "l1tex__data_pipe_lsu_wavefronts.sum": 63479509874.76142,
+        "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed": 127159317168.10631,
+        "lts__cycles_elapsed.sum": 45022528524.103325,
+        "lts__t_sectors.sum": 3972832.633040953,
+        "lts__t_sectors.sum.peak_sustained_elapsed": 90045057048.20665,
+        "sm__cycles_elapsed.sum": 127159317168.10631,
+        "sm__inst_executed_pipe_lsu.sum": 15869679444.576244,
+        "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed": 63579658584.053154,
+        "sm__pipe_tensor_cycles_active_realtime.sum": 0.0,
+        "sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed": 508637268672.42523
+      },
+      "counter_pct": 49.92123846753842,
+      "clock_mhz": 2764.4434817501624,
+      "coverage": 0.998703321693059,
+      "smids_distinct": true,
+      "temp_max_c": 77,
+      "mem_clock_min_mhz": 14001,
+      "mem_clock_max_mhz": 14001,
+      "mem_clock_reads": 75,
+      "passes": 1015275,
+      "notes": [
+        "1 chip sample was discarded because a unit read below 0 or over 200% of peak",
+        "19 chip samples were dropped at drain boundaries, one per drain: the first sample after a counter drain reads unreliably"
+      ],
+      "stopped": null
+    },
+    {
+      "blocks": 11,
+      "window_s": 1.50748992,
+      "counter_window_s": 1.507489,
+      "sampled_s": 1.358386083,
+      "head_gap_s": 0.0,
+      "tail_gap_s": 0.009102684,
+      "work": 45778022400.0,
+      "unit_readings": {
+        "DRAM": 1.3360666572837041e-05,
+        "FP32": 2.8542624777362635e-07,
+        "Int/logic": 1.2875646263601783e-05,
+        "L1": 23.874990836620984,
+        "L2": 0.0037127014445578004,
+        "Load/store": 11.937516505810079,
+        "Tensor": 0.0
+      },
+      "count_rates": {
+        "dram__bytes.sum": 89706.45497992782,
+        "l1tex__data_pipe_lsu_wavefronts.sum": 30372262387.360813,
+        "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed": 127213707915.8691,
+        "lts__cycles_elapsed.sum": 45134242087.3929,
+        "lts__t_sectors.sum": 3351370.335490865,
+        "lts__t_sectors.sum.peak_sustained_elapsed": 90268484174.7858,
+        "sm__cycles_elapsed.sum": 127213707915.8691,
+        "sm__inst_executed_pipe_lsu.sum": 7593079009.588424,
+        "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed": 63606853957.93455,
+        "sm__pipe_tensor_cycles_active_realtime.sum": 0.0,
+        "sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed": 508854831663.4764
+      },
+      "counter_pct": 23.874990836620984,
+      "clock_mhz": 2765.628663996732,
+      "coverage": 0.9985628261508316,
+      "smids_distinct": true,
+      "temp_max_c": 75,
+      "mem_clock_min_mhz": 14001,
+      "mem_clock_max_mhz": 14001,
+      "mem_clock_reads": 75,
+      "passes": 1016025,
+      "notes": [
+        "19 chip samples were dropped at drain boundaries, one per drain: the first sample after a counter drain reads unreliably"
+      ],
+      "stopped": null
+    },
+    {
+      "blocks": 1,
+      "window_s": 1.480322752,
+      "counter_window_s": 1.480322,
+      "sampled_s": 1.329776871,
+      "head_gap_s": 0.0,
+      "tail_gap_s": 0.000544587,
+      "work": 4109180928.0,
+      "unit_readings": {
+        "DRAM": 6.1359121141054705e-06,
+        "FP32": 2.7040276514870474e-08,
+        "Int/logic": 1.2035390323373899e-06,
+        "L1": 2.1722204445768547,
+        "L2": 0.00335628512785525,
+        "Load/store": 1.0861121533068019,
+        "Tensor": 0.0
+      },
+      "count_rates": {
+        "dram__bytes.sum": 41197.88905547899,
+        "l1tex__data_pipe_lsu_wavefronts.sum": 2776118045.6773868,
+        "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed": 127800935999.7427,
+        "lts__cycles_elapsed.sum": 45127688461.995705,
+        "lts__t_sectors.sum": 3029174.0968807302,
+        "lts__t_sectors.sum.peak_sustained_elapsed": 90255376923.99141,
+        "sm__cycles_elapsed.sum": 127800935999.7427,
+        "sm__inst_executed_pipe_lsu.sum": 694030745.356165,
+        "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed": 63900467999.87135,
+        "sm__pipe_tensor_cycles_active_realtime.sum": 0.0,
+        "sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed": 511203743998.9708
+      },
+      "counter_pct": 2.1722204445768547,
+      "clock_mhz": 2778.656394762701,
+      "coverage": 0.9994142682743824,
+      "smids_distinct": true,
+      "temp_max_c": 74,
+      "mem_clock_min_mhz": 14001,
+      "mem_clock_max_mhz": 14001,
+      "mem_clock_reads": 74,
+      "passes": 1003218,
+      "notes": [
+        "4 chip samples were discarded because a unit read below 0 or over 200% of peak",
+        "the chip counters misbehaved on this run: 2.2% of samples were discarded because a unit read below 0 or over 200% of peak",
+        "19 chip samples were dropped at drain boundaries, one per drain: the first sample after a counter drain reads unreliably"
+      ],
+      "stopped": null
+    }
+  ]
+}

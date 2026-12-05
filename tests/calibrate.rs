@@ -380,6 +380,42 @@ fn a_recorded_gb205_run_passes_and_keeps_its_buffer_bytes_and_copies() {
 }
 
 #[test]
+fn the_recorded_gb205_l1_run_passes_l1_and_keeps_its_wavefront_counts() {
+    let record = scratch("gb205-l1").join("cal.json");
+    let o = calibrate("gb205_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(1), "{out}{}", stderr(&o));
+    assert!(out.lines().any(|l| l == "L1: pass"), "{out}");
+    assert!(out.contains("Int/logic: inconclusive\n"), "{out}");
+    let r = json(&record);
+    assert_eq!(unit(&r, "L1")["verdict"], "pass");
+    for l in unit(&r, "L1")["loads"].as_array().unwrap() {
+        let rates = &l["count_rates"];
+        assert!(
+            rates["l1tex__data_pipe_lsu_wavefronts.sum"].is_number(),
+            "{l}"
+        );
+    }
+}
+
+#[test]
+fn recordings_with_no_l1_loads_leave_l1_not_calibrated_and_say_nothing_more() {
+    for name in [
+        "gb205_full",
+        "ga10x_a10",
+        "ga100_full",
+        "gh100_full",
+        "ad10x_full",
+    ] {
+        let out = stdout(&calibrate(name, &[]).output().unwrap());
+        assert!(out.contains("L1: not calibrated\n"), "{name}\n{out}");
+        assert!(!out.contains("not calibrated: L1"), "{name}");
+    }
+}
+
+#[test]
 fn quick_says_it_is_not_a_calibration() {
     let dir = scratch("quick");
     let out_file = dir.join("q.json");

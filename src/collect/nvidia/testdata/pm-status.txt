@@ -9,6 +9,8 @@ TU102 ok dram__bytes_read.sum
 TU102 ok dram__bytes_write.sum
 TU102 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 TU102 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
+TU102 ok l1tex__data_pipe_lsu_wavefronts.sum
+TU102 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 TU104 ok sm__pipe_shared_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 TU104 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 TU104 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -19,6 +21,8 @@ TU104 ok dram__bytes_read.sum
 TU104 ok dram__bytes_write.sum
 TU104 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 TU104 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
+TU104 ok l1tex__data_pipe_lsu_wavefronts.sum
+TU104 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 TU106 ok sm__pipe_shared_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 TU106 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 TU106 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -29,6 +33,8 @@ TU106 ok dram__bytes_read.sum
 TU106 ok dram__bytes_write.sum
 TU106 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 TU106 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
+TU106 ok l1tex__data_pipe_lsu_wavefronts.sum
+TU106 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GA102 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA102 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GA102 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -41,6 +47,8 @@ GA102 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GA102 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA102 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GA102 ok dram__bytes.sum
+GA102 ok l1tex__data_pipe_lsu_wavefronts.sum
+GA102 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GA103 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA103 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GA103 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -53,6 +61,8 @@ GA103 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GA103 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA103 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GA103 ok dram__bytes.sum
+GA103 ok l1tex__data_pipe_lsu_wavefronts.sum
+GA103 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GA104 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA104 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GA104 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -65,6 +75,8 @@ GA104 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GA104 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA104 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GA104 ok dram__bytes.sum
+GA104 ok l1tex__data_pipe_lsu_wavefronts.sum
+GA104 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GA106 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA106 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GA106 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -77,6 +89,8 @@ GA106 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GA106 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA106 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GA106 ok dram__bytes.sum
+GA106 ok l1tex__data_pipe_lsu_wavefronts.sum
+GA106 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GA107 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA107 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GA107 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -89,6 +103,8 @@ GA107 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GA107 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA107 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GA107 ok dram__bytes.sum
+GA107 ok l1tex__data_pipe_lsu_wavefronts.sum
+GA107 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 AD102 ok sm__pipe_tensor_cycles_active_realtime_v2.avg.pct_of_peak_sustained_elapsed
 AD102 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 AD102 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -101,6 +117,8 @@ AD102 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 AD102 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 AD102 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 AD102 ok dram__bytes.sum
+AD102 ok l1tex__data_pipe_lsu_wavefronts.sum
+AD102 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 AD103 ok sm__pipe_tensor_cycles_active_realtime_v2.avg.pct_of_peak_sustained_elapsed
 AD103 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 AD103 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -113,6 +131,8 @@ AD103 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 AD103 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 AD103 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 AD103 ok dram__bytes.sum
+AD103 ok l1tex__data_pipe_lsu_wavefronts.sum
+AD103 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 AD104 ok sm__pipe_tensor_cycles_active_realtime_v2.avg.pct_of_peak_sustained_elapsed
 AD104 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 AD104 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -125,6 +145,8 @@ AD104 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 AD104 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 AD104 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 AD104 ok dram__bytes.sum
+AD104 ok l1tex__data_pipe_lsu_wavefronts.sum
+AD104 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 AD106 ok sm__pipe_tensor_cycles_active_realtime_v2.avg.pct_of_peak_sustained_elapsed
 AD106 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 AD106 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -137,6 +159,8 @@ AD106 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 AD106 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 AD106 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 AD106 ok dram__bytes.sum
+AD106 ok l1tex__data_pipe_lsu_wavefronts.sum
+AD106 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 AD107 ok sm__pipe_tensor_cycles_active_realtime_v2.avg.pct_of_peak_sustained_elapsed
 AD107 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 AD107 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -149,6 +173,8 @@ AD107 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 AD107 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
 AD107 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 AD107 ok dram__bytes.sum
+AD107 ok l1tex__data_pipe_lsu_wavefronts.sum
+AD107 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB202 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB202 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 GB202 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -162,6 +188,8 @@ GB202 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elap
 GB202 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
 GB202 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GB202 ok dram__bytes.sum
+GB202 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB202 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB203 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB203 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 GB203 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -175,6 +203,8 @@ GB203 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elap
 GB203 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
 GB203 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GB203 ok dram__bytes.sum
+GB203 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB203 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB205 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB205 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 GB205 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -188,6 +218,8 @@ GB205 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elap
 GB205 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
 GB205 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GB205 ok dram__bytes.sum
+GB205 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB205 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB206 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB206 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 GB206 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -201,6 +233,8 @@ GB206 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elap
 GB206 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
 GB206 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GB206 ok dram__bytes.sum
+GB206 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB206 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB207 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB207 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 GB207 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -214,6 +248,8 @@ GB207 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elap
 GB207 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
 GB207 ok dram__throughput.avg.pct_of_peak_sustained_elapsed
 GB207 ok dram__bytes.sum
+GB207 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB207 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GA100 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GA100 ok sm__inst_executed_pipe_fma_realtime.avg.pct_of_peak_sustained_elapsed
 GA100 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
@@ -228,6 +264,8 @@ GA100 ok nvlrx__bytes.sum.pct_of_peak_sustained_elapsed
 GA100 ok nvltx__bytes.sum.pct_of_peak_sustained_elapsed
 GA100 ok pcie__throughput.avg.pct_of_peak_sustained_elapsed
 GA100 ok dram__bytes.sum
+GA100 ok l1tex__data_pipe_lsu_wavefronts.sum
+GA100 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GH100 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GH100 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GH100 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -243,6 +281,8 @@ GH100 ok nvlrx__bytes.sum.pct_of_peak_sustained_elapsed
 GH100 ok nvltx__bytes.sum.pct_of_peak_sustained_elapsed
 GH100 ok pcie__throughput.avg.pct_of_peak_sustained_elapsed
 GH100 ok dram__bytes.sum
+GH100 ok l1tex__data_pipe_lsu_wavefronts.sum
+GH100 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB100 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB100 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GB100 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -258,6 +298,8 @@ GB100 ok nvlrx__bytes.sum.pct_of_peak_sustained_elapsed
 GB100 ok nvltx__bytes.sum.pct_of_peak_sustained_elapsed
 GB100 ok pcie__throughput.avg.pct_of_peak_sustained_elapsed
 GB100 ok dram__bytes.sum
+GB100 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB100 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB102 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB102 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GB102 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -273,6 +315,8 @@ GB102 ok nvlrx__bytes.sum.pct_of_peak_sustained_elapsed
 GB102 ok nvltx__bytes.sum.pct_of_peak_sustained_elapsed
 GB102 ok pcie__throughput.avg.pct_of_peak_sustained_elapsed
 GB102 ok dram__bytes.sum
+GB102 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB102 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB110 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB110 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GB110 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -288,6 +332,8 @@ GB110 ok nvlrx__bytes.sum.pct_of_peak_sustained_elapsed
 GB110 ok nvltx__bytes.sum.pct_of_peak_sustained_elapsed
 GB110 ok pcie__throughput.avg.pct_of_peak_sustained_elapsed
 GB110 ok dram__bytes.sum
+GB110 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB110 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed
 GB112 ok sm__pipe_tensor_cycles_active_realtime.avg.pct_of_peak_sustained_elapsed
 GB112 ok sm__inst_executed_pipe_fmaheavy_realtime.avg.pct_of_peak_sustained_elapsed
 GB112 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elapsed
@@ -339,3 +385,5 @@ GB112 ok sm__pipe_tensor_cycles_active_realtime.sum
 GB112 ok sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed
 GB112 ok sm__cycles_elapsed.sum
 GB112 ok lts__cycles_elapsed.sum
+GB112 ok l1tex__data_pipe_lsu_wavefronts.sum
+GB112 ok l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed

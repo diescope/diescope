@@ -218,3 +218,38 @@ fn a_calibrated_recipe_beside_the_recipe_leaves_the_label_alone() {
     r["units"][2]["calibrated_recipe"] = json!({ "sectors": "s", "peak": "p", "scale": 0.5 });
     assert!(note_of(&[("r.json", r)]).starts_with("Calibration: validated"));
 }
+
+fn with_l1(verdict: Option<&str>) -> String {
+    let mut w = want();
+    w.units
+        .push(("L1", "l1".into(), Some(json!({ "metric": "l" }))));
+    let mut r = record(false, "2026-11-01T00:00:00Z", ["pass", "pass", "pass"]);
+    if let Some(v) = verdict {
+        let unit = json!({ "key": "l1", "recipe": { "metric": "l" }, "verdict": v });
+        r["units"].as_array_mut().unwrap().push(unit);
+    }
+    let dir = folder(&[("a.json", r)]);
+    let out = label(&dir, &w).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    out
+}
+
+#[test]
+fn a_record_with_no_l1_verdict_keeps_its_label_without_l1() {
+    assert_eq!(
+        with_l1(None),
+        "Calibration: validated; pass: Tensor, FP32, DRAM; record: a.json"
+    );
+}
+
+#[test]
+fn a_record_with_an_l1_verdict_lists_l1_with_the_other_units() {
+    assert_eq!(
+        with_l1(Some("pass")),
+        "Calibration: validated; pass: Tensor, FP32, DRAM, L1; record: a.json"
+    );
+    assert_eq!(
+        with_l1(Some("fail")),
+        "Calibration: partial; pass: Tensor, FP32, DRAM; fail: L1; record: a.json"
+    );
+}

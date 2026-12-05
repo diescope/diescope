@@ -4,8 +4,8 @@
 //! keeps every one. The counter counts warp instructions, so the work counted is the LSU
 //! warp instructions launched.
 
-use super::{Pass, BLOCK, STAMP_END, STAMP_REGS, STAMP_START};
-use crate::calibrate::launch::{Attribute, Buffer, Context, Function};
+use super::{shared_copy, Pass, BLOCK, STAMP_END, STAMP_REGS, STAMP_START};
+use crate::calibrate::launch::Context;
 use anyhow::Result;
 use std::fmt::Write as _;
 
@@ -21,9 +21,6 @@ const UNROLL: u32 = 16;
 
 /// Warp instructions one warp issues in one pass: a load and a store per row per step.
 const WARP_INSTRUCTIONS_PER_PASS: u64 = (ROWS * UNROLL * 2) as u64;
-
-/// Warps in a block.
-const WARPS: u64 = (BLOCK / 32) as u64;
 
 /// Bytes in a row of a buffer: a word per thread.
 const ROW_BYTES: u32 = BLOCK * 4;
@@ -69,45 +66,11 @@ pub(in crate::calibrate) fn ptx() -> String {
     p
 }
 
-/// The launch's `out` argument, which this kernel never writes: sized as FP32's, the
-/// launch checks it.
-pub(in crate::calibrate) struct Copy<'c> {
-    out: Buffer<'c>,
-}
-
 pub(in crate::calibrate) fn prepare<'c>(
     ctx: &'c Context,
     _: Option<f64>,
 ) -> Result<Box<dyn Pass + 'c>> {
-    let sms = ctx.attribute(Attribute::MultiprocessorCount)? as usize;
-    Ok(Box::new(Copy {
-        out: ctx.alloc(BLOCK as usize * sms * 4)?,
-    }))
-}
-
-impl Pass for Copy<'_> {
-    fn queue(
-        &self,
-        f: &Function<'_>,
-        blocks: u32,
-        shared: u32,
-        passes: u32,
-        stamps: &Buffer<'_>,
-    ) -> Result<()> {
-        f.launch_fp32(blocks, shared, passes, &self.out, stamps)
-    }
-
-    fn work_per_pass(&self, blocks: u32) -> f64 {
-        f64::from(blocks) * WARPS as f64 * WARP_INSTRUCTIONS_PER_PASS as f64
-    }
-
-    fn probe_passes(&self) -> u32 {
-        1000
-    }
-
-    fn max_passes(&self) -> u32 {
-        u32::MAX / 2
-    }
+    shared_copy(ctx, WARP_INSTRUCTIONS_PER_PASS)
 }
 
 #[cfg(test)]
