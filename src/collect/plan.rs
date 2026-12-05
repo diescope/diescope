@@ -192,6 +192,24 @@ mod tests {
         assert!(e.starts_with("dram: a count is a Recipe::Count"), "{e}");
     }
 
+    /// The Apple recipes read a capture's rows; a counter plan has no way to evaluate them.
+    #[test]
+    fn a_counter_plan_refuses_the_capture_recipes() {
+        let sum = Recipe::SumOf("a", "b");
+        let e = Plan::new(&[("FP", sum)], &[], &[], None).unwrap_err();
+        assert!(
+            e.starts_with("FP: a counter plan doesn't sum counters"),
+            "{e}"
+        );
+        let gib = Recipe::GibPerSecOverPeak {
+            counter: "c",
+            plus: None,
+            peak_gbs: 100.0,
+        };
+        let e = Plan::new(&[("DRAM", gib)], &[], &[], None).unwrap_err();
+        assert!(e.starts_with("DRAM: a counter plan doesn't convert"), "{e}");
+    }
+
     /// DRAM on Turing: the bytes read and written over a sample, as a share of what the
     /// memory's peak bandwidth could move in the sample's span.
     #[test]

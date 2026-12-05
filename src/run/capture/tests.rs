@@ -128,7 +128,6 @@ fn the_bins_left_out_sum_their_four_reasons() {
 
 mod runs {
     use super::*;
-    use crate::collect::apple::units::CHIP_LABEL;
     use crate::collect::{fake, ChipSource};
     use crate::run::live::Live;
     use crate::run::ChipStop;
@@ -138,6 +137,7 @@ mod runs {
     use std::sync::Arc;
 
     const MS: u64 = 1_000_000;
+    const CHIP_LABEL: &str = "xctrace";
 
     /// A capture that gives bins at offsets (start, end in ms) from when it was turned on,
     /// when it is turned off.
@@ -154,6 +154,7 @@ mod runs {
         files: Vec<(&'static str, Vec<u8>)>,
         stored: Arc<std::sync::Mutex<Option<bool>>>,
         scratch: Option<std::path::PathBuf>,
+        rows: Vec<crate::collect::CounterRow>,
     }
 
     impl ChipSource for Fake {
@@ -192,6 +193,14 @@ mod runs {
         fn capture_facts(&self) -> Option<CaptureFacts> {
             self.facts.clone()
         }
+        fn counter_rows(&self) -> Vec<crate::collect::CounterRow> {
+            let on = self.on;
+            let mut rows = self.rows.clone();
+            for r in &mut rows {
+                (r.start_ns, r.end_ns) = (on + r.start_ns, on + r.end_ns);
+            }
+            rows
+        }
         fn experimental(&self) -> bool {
             true
         }
@@ -220,16 +229,28 @@ mod runs {
         report: Value,
         off_called: bool,
         aborted: bool,
+        folder: std::collections::BTreeMap<String, String>,
     }
 
     /// A run of `command` with the capture above, its report read back.
     fn run(command: &str, bins: &[(u64, u64)], signalled: &dyn Fn() -> bool) -> Done {
+        run_with(command, bins, signalled, Vec::new(), Vec::new())
+    }
+
+    fn run_with(
+        command: &str,
+        bins: &[(u64, u64)],
+        signalled: &dyn Fn() -> bool,
+        rows: Vec<crate::collect::CounterRow>,
+        files: Vec<(&'static str, Vec<u8>)>,
+    ) -> Done {
         let gpu = fake::open();
         let layout = gpu.layout.clone();
+        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let dir = std::env::temp_dir().join(format!(
             "diescope-capture-{}-{}",
             std::process::id(),
-            command.replace(' ', "-")
+            NEXT.fetch_add(1, Ordering::SeqCst)
         ));
         let _ = std::fs::remove_dir_all(&dir);
         let args = ["--counters", "xctrace", "--report", dir.to_str().unwrap()];
@@ -247,17 +268,28 @@ mod runs {
             off_called: Arc::clone(&off_called),
             aborted: Arc::clone(&aborted),
             keep: Ok(()),
-            files: Vec::new(),
+            files,
             stored: Arc::default(),
             scratch: None,
+            rows,
         };
         let mut live = Live::begin(&opts, gpu, layout, Box::new(chip)).unwrap();
         let ended = live.wait();
         let t_end = live.stop_with(signalled);
         live.conclude(ended, t_end).unwrap();
         let text = std::fs::read_to_string(dir.join("report.json")).unwrap();
+        let folder = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.is_file())
+            .map(|p| {
+                let name = p.file_name().unwrap().to_string_lossy().into_owned();
+                (name, std::fs::read_to_string(&p).unwrap())
+            })
+            .collect();
         std::fs::remove_dir_all(&dir).unwrap();
         Done {
+            folder,
             report: serde_json::from_str(&text).unwrap(),
             off_called: off_called.load(Ordering::SeqCst),
             aborted: aborted.load(Ordering::SeqCst),
@@ -304,6 +336,7 @@ mod runs {
             files,
             stored: Arc::clone(&stored),
             scratch: scratch.clone(),
+            rows: Vec::new(),
         };
         let mut live = Live::begin(&opts, gpu, layout, Box::new(chip)).unwrap();
         let ended = live.wait();
@@ -398,7 +431,7 @@ mod runs {
             (coverage - 0.2 / run_s).abs() < 0.02,
             "{coverage} of {run_s} s"
         );
-        assert!(crate::run::render::partial(Some(coverage)).is_some());
+        assert!(crate::run::render::ran(1.0, "g", "c", Some(coverage)).contains("partial"));
         let n = notes(r);
         assert!(
             n.contains("window: 0.1 to 0.3 s after the counters started"),
@@ -407,6 +440,64 @@ mod runs {
         assert!(n.contains("outside the run: 32"), "{n}");
         assert!(n.contains("Measurement slowdown: unmeasured"), "{n}");
         assert!(d.off_called && !d.aborted);
+    }
+
+    /// Every figure the report writes about the counters comes back from the files beside
+    /// it: the kept bins in counters.csv give the coverage and the mean DIE-Util is the
+    /// mean of their values, and the chip's own file is written as given.
+    #[test]
+    fn the_counter_figures_come_back_from_the_files_the_run_writes() {
+        use crate::collect::CounterRow;
+        let bins = [(0, 100), (100, 200), (200, 300)];
+        let row = |a: u64, b: u64, left_out| CounterRow {
+            start_ns: a * MS,
+            end_ns: b * MS,
+            id: 7,
+            name: "FP32 active".into(),
+            samples: 10,
+            incomplete: 0,
+            rows: 10,
+            mean: Some(50.0),
+            left_out,
+        };
+        let rows = vec![
+            row(0, 100, Some("outside_run")),
+            row(100, 200, None),
+            row(200, 300, None),
+        ];
+        let files = vec![("diagnostics.json", b"{\"bins\":3}".to_vec())];
+        let d = run_with("sleep 0.5", &bins, &|| false, rows, files);
+        assert_eq!(d.folder["diagnostics.json"], "{\"bins\":3}");
+        assert!(d.folder.contains_key("gpu_util.csv"));
+        let csv = &d.folder["counters.csv"];
+        let mut lines = csv.lines();
+        assert_eq!(
+            lines.next().unwrap(),
+            "t_start_s,t_end_s,counter_id,counter_name,samples,incomplete_samples,mean,kept,reason,rows"
+        );
+        let cells: Vec<Vec<&str>> = lines
+            .map(|l| l.splitn(10, ',').collect::<Vec<_>>())
+            .collect();
+        assert_eq!(cells.len(), 3);
+        assert!(cells[0].join(",").contains("false,outside_run"), "{csv}");
+        let kept: f64 = cells
+            .iter()
+            .filter(|c| c.last().is_some_and(|_| c.join(",").contains(",true,")))
+            .map(|c| c[1].parse::<f64>().unwrap() - c[0].parse::<f64>().unwrap())
+            .sum();
+        let run_s = d.report["elapsed_s"].as_f64().unwrap();
+        let coverage = d.report["results"]["chip_coverage"].as_f64().unwrap();
+        assert!(
+            (coverage - kept / run_s).abs() < 0.02,
+            "{coverage} vs {kept}/{run_s}"
+        );
+        assert_eq!(
+            d.report["results"]["die_util_pct"]
+                .as_f64()
+                .unwrap()
+                .round(),
+            50.0
+        );
     }
 
     /// The method review's replay: a capture starting before the run, with bins at
@@ -495,6 +586,7 @@ mod runs {
             files: Vec::new(),
             stored: Arc::default(),
             scratch: None,
+            rows: Vec::new(),
         };
         let mut live = Live::begin(&opts, gpu, layout, Box::new(chip)).unwrap();
         let ended = live.wait();

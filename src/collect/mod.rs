@@ -842,6 +842,25 @@ mod tests {
     }
 
     #[test]
+    fn the_keep_folder_is_new_or_empty_and_writable() {
+        let base = std::env::temp_dir().join(format!("diescope-keep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let fresh = base.join("a/b");
+        check_keep_dir(&fresh).unwrap();
+        assert!(fresh.is_dir());
+        check_keep_dir(&fresh).unwrap();
+        assert_eq!(std::fs::read_dir(&fresh).unwrap().count(), 0);
+        std::fs::write(fresh.join("x"), "1").unwrap();
+        let e = check_keep_dir(&fresh).unwrap_err().to_string();
+        assert!(e.ends_with("the folder isn't empty"), "{e}");
+        let file = base.join("file");
+        std::fs::write(&file, "1").unwrap();
+        let e = check_keep_dir(&file).unwrap_err().to_string();
+        assert!(e.contains("not an empty folder or a new one"), "{e}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
     fn only_a_missing_apple_gpu_falls_through_to_nvidia() {
         let none = apple_or_none(Err(apple::NoAppleGpu.into()));
         assert!(none.unwrap().is_none());
