@@ -4,6 +4,7 @@ Release numbers move at milestones. `diescope --version` prints the release numb
 
 ## Unreleased
 
+- H100 and A10 L1 rows measured: `calibrate`'s compute 9.0 and 8.6 L1 rows come from three H100 PCIe runs (99.77 to 99.90%) and three A10 runs (99.75 to 99.77%), 2026-12-05, each at 1.00 wavefronts per SM per cycle, and are no longer marked as copied from Blackwell. The ceiling stays 90. `gh100_full_l1.json` and `ga10x_a10_full_l1.json` record one run of each. Only the B200 (10.0) L1 row is still a starting value.
 - A100 L1 row measured: `calibrate`'s compute 8.0 L1 row comes from three A100-SXM4-40GB runs (2026-12-05), which read 99.71% at 1.00 wavefronts per SM per cycle, and is no longer marked as copied from Blackwell. The ceiling stays 90. `ga100_full_l1.json` records one of those runs.
 - L40S L1 row measured: `calibrate`'s compute 8.9 L1 row comes from three L40S runs (2026-12-05), which read 99.76% at 1.00 wavefronts per SM per cycle, and is no longer marked as copied from Blackwell. The ceiling stays 90. `ad10x_full_l1.json` records one of those runs.
 - B300 L1 row measured: `calibrate`'s compute 10.3 L1 row comes from two B300 SXM6 runs (2026-12-05), which read 99.64% at 1.00 wavefronts per SM per cycle, and is no longer marked as copied from Blackwell. The ceiling stays 90. `gb110_b300_l1.json` records one of those runs.

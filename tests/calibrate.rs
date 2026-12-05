@@ -541,6 +541,66 @@ fn the_recorded_a100_l1_run_passes_all_seven_units_and_exits_0() {
 }
 
 #[test]
+fn the_recorded_h100_l1_run_passes_all_seven_units_and_exits_0() {
+    let record = scratch("gh100_full_l1-l1").join("cal.json");
+    let o = calibrate("gh100_full_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(
+        out.lines()
+            .any(|l| l == "L2: pass 63.0% (ceiling 60, set from the run; peak unconfirmed)"),
+        "{out}"
+    );
+    assert!(
+        out.contains("L1 peak: 1.00 wavefronts per SM per cycle"),
+        "{out}"
+    );
+    assert!(!out.contains("copied from"), "{out}");
+    assert_eq!(
+        unit(&json(&record), "L1")["loads"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+}
+
+#[test]
+fn the_recorded_a10_l1_run_passes_all_seven_units_and_exits_0() {
+    let record = scratch("ga10x_a10_full_l1-l1").join("cal.json");
+    let o = calibrate("ga10x_a10_full_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(
+        out.lines()
+            .any(|l| l == "L2: pass 61.7% (ceiling 55, set from the run; peak unconfirmed)"),
+        "{out}"
+    );
+    assert!(
+        out.contains("L1 peak: 1.00 wavefronts per SM per cycle"),
+        "{out}"
+    );
+    assert!(!out.contains("copied from"), "{out}");
+    assert_eq!(
+        unit(&json(&record), "L1")["loads"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+}
+
+#[test]
 fn the_recorded_a10_run_with_no_l1_loads_passes_six_units_and_exits_0() {
     let record = scratch("ga10x-a10-l1").join("cal.json");
     let o = calibrate("ga10x_a10_l1", &["--out", record.to_str().unwrap()])
