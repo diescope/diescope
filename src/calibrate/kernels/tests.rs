@@ -21,7 +21,7 @@ fn a_zeroed_stamp_has_no_span_and_a_written_one_decodes() {
 }
 
 #[test]
-fn the_new_units_are_measured_on_gb205_ga10x_ga100_gh100_ada() {
+fn the_new_units_have_rows_on_gb205_ga10x_ga100_gh100_ada_and_gb100() {
     for unit in ["Int/logic", "Load/store", "Tensor", "L2"] {
         let on: Vec<_> = (MEASURED.iter())
             .filter(|m| m.unit == unit)
@@ -30,7 +30,11 @@ fn the_new_units_are_measured_on_gb205_ga10x_ga100_gh100_ada() {
                 On::EveryFp32Cc => panic!("{unit} is measured everywhere"),
             })
             .collect();
-        assert_eq!(on, [(12, 0), (8, 6), (8, 0), (9, 0), (8, 9)], "{unit}");
+        assert_eq!(
+            on,
+            [(12, 0), (8, 6), (8, 0), (9, 0), (8, 9), (10, 0), (10, 3)],
+            "{unit}"
+        );
     }
 }
 

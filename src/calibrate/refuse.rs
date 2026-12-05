@@ -26,7 +26,7 @@ pub(super) fn family(cc: (i32, i32)) -> Option<&'static str> {
         (8, 0) | (8, 6) => Some("Ampere"),
         (8, 9) => Some("Ada"),
         (9, 0) => Some("Hopper"),
-        (12, 0) => Some("Blackwell"),
+        (10, 0) | (10, 3) | (12, 0) => Some("Blackwell"),
         _ => None,
     }
 }

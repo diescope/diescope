@@ -30,7 +30,7 @@ const TEX_PEAK: &str = "lts__t_sectors_srcunit_tex.sum.peak_sustained_elapsed";
 
 /// The sector count and its peak that compute capability `cc` is judged on.
 fn sector_counts(cc: (i32, i32)) -> (&'static str, &'static str) {
-    if matches!(cc, (8, 0) | (9, 0)) {
+    if matches!(cc, (8, 0) | (9, 0) | (10, 0) | (10, 3)) {
         (TEX_SECTORS, TEX_PEAK)
     } else {
         (SECTORS, PEAK)
@@ -145,10 +145,11 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
     let dram = count(&points[0], DRAM_BYTES).expect("missing() checked the DRAM count");
     let mut all: Vec<(bool, String)> = silent_reads(points, UNIT);
     if let Some(c) = full {
-        let note = if unconfirmed {
-            " (set from the run; peak unconfirmed)"
-        } else {
-            ""
+        let copied = measured(UNIT, g.cc).and_then(|m| m.copied_from);
+        let note = match (unconfirmed, copied) {
+            (true, Some(from)) => format!(" (a starting value copied from {from}, not yet measured on this chip; peak unconfirmed)"),
+            (true, None) => " (set from the run; peak unconfirmed)".to_string(),
+            _ => String::new(),
         };
         let line = format!("L2 ceiling: {c:.1}%; minimum: {min:.0}%{note}");
         all.push((c >= min, line));

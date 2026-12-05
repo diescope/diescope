@@ -17,6 +17,10 @@ pub(super) struct Recording {
     pub(super) chip: String,
     /// The recorded GPU's compute capability, (major, minor).
     compute_capability: (i32, i32),
+    /// The architecture NVML named, for a recording of one calibrate has no workloads for;
+    /// absent, the compute capability picks the family.
+    #[serde(default)]
+    pub(super) architecture: Option<String>,
     pub(super) sms: u32,
     pub(super) fp32_lanes_per_sm: u32,
     #[serde(flatten)]

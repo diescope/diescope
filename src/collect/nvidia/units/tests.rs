@@ -340,3 +340,24 @@ fn hoppers_counters_are_all_in_gh100s_pm_sampling_list() {
         assert!(allowed.contains(&base_name(m)), "{m}");
     }
 }
+
+/// Every count calibrate adds to the GB100 table is recorded current on each of its chips,
+/// by CUPTI's host API with no GPU.
+#[test]
+fn gb100_calibrate_counts_are_current_on_every_chip_it_lists() {
+    let recorded = recorded(STATUS);
+    let t = TABLES.iter().find(|t| t.key == "Blackwell GB100").unwrap();
+    for chip in t.chips {
+        for c in t.calibrate_counts() {
+            let Recipe::Count { metric, .. } = c.recipe else {
+                continue;
+            };
+            let status = recorded
+                .iter()
+                .find(|(ch, _, n)| ch == chip && *n == metric)
+                .map(|(_, s, _)| *s)
+                .unwrap_or_else(|| panic!("{chip} {metric}: not recorded"));
+            assert_eq!(status, "ok", "{chip}: {metric}");
+        }
+    }
+}
