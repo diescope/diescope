@@ -89,6 +89,20 @@ fn a_hand_counted_load_reads_back_as_its_work_and_passes() {
 }
 
 #[test]
+fn a_load_reads_its_samples_weighted_by_their_time_not_their_mean() {
+    let layout = layout();
+    let samples = vec![
+        sample(&layout, 0, 300, 90.0),
+        sample(&layout, 300, 700, 100.0),
+    ];
+    let p = finished(&layout, samples, 0.0);
+    let weighted = (0.3 * 90.0 + 0.7 * 100.0).to_string();
+    assert_eq!(p.counter_pct.unwrap().to_string(), weighted);
+    assert_ne!(p.counter_pct, Some(95.0));
+    assert_eq!(p.sampled_s, Some(1.0));
+}
+
+#[test]
 fn a_counter_source_that_stops_halfway_makes_the_load_inconclusive() {
     let (p, g) = one_second_load(0, 500);
     assert_eq!(p.sampled_s, Some(0.5));

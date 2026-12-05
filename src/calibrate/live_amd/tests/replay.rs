@@ -25,6 +25,8 @@ struct Rate {
     work: f64,
     pct: f64,
     counts: Vec<(String, f64)>,
+    /// The shader clock the recorded load ran at, in MHz.
+    clock_mhz: f64,
 }
 
 /// A stretch of the GPU's timeline spent on one launch.
@@ -62,8 +64,8 @@ struct Sim {
     reap_delay: Duration,
 }
 
-/// The rates of the recorded full run's loads: its first load's work, counter and counts,
-/// over its blocks and window.
+/// The rates of the recorded full run's loads: its first load's work, counter, counts and
+/// clock, over its blocks and window.
 fn recorded_rates() -> Vec<Rate> {
     let run = recording::load("mi300x_full").unwrap();
     judge::amd::JUDGES
@@ -79,6 +81,7 @@ fn recorded_rates() -> Vec<Rate> {
             Rate {
                 work: p.work / p.window_s / blocks,
                 pct: hbm.or(p.counter_pct).unwrap() / blocks,
+                clock_mhz: p.clock_mhz.unwrap(),
                 counts: p
                     .count_rates
                     .keys()
@@ -211,7 +214,7 @@ impl HipRuntime for Sim {
                 *w = u64::from_le_bytes(bytes);
             }
             let ticks = |t: u64| t / 10;
-            words[0] += ns * 21 / 10;
+            words[0] += (ns as f64 * self.rates[unit].clock_mhz / 1e3) as u64;
             words[1] += ticks(ns);
             words[2] = b as u64;
             let first = (words[3] != 0).then(|| !words[3]);
@@ -425,12 +428,19 @@ fn replay(sim: &Sim, acc: &SimAcc<'_>) -> Live {
 }
 
 #[test]
-fn a_simulated_mi300x_replays_all_five_workloads_to_a_verdict() {
+fn a_simulated_mi300x_replays_all_five_workloads_at_the_recorded_rates() {
     let sim = Sim::new();
     let live = replay(&sim, &SimAcc(&sim, None));
     assert_eq!(live.geometry.sms, 304);
     let units: Vec<&str> = live.runs.iter().map(|r| r.unit).collect();
     assert_eq!(units, ["Matrix", "Vector (FP32, int)", "L2", "LDS", "HBM"]);
+    let recorded = [
+        Verdict::Pass,
+        Verdict::Pass,
+        Verdict::Fail,
+        Verdict::Pass,
+        Verdict::Pass,
+    ];
     for (unit, run) in live.runs.iter().enumerate() {
         for blocks in [304, 152, 76, 1] {
             assert!(sim.launches(unit, blocks) > 1, "{} on {blocks}", run.unit);
@@ -438,11 +448,9 @@ fn a_simulated_mi300x_replays_all_five_workloads_to_a_verdict() {
         let blocks: Vec<u32> = run.points.iter().map(|p| p.blocks).collect();
         assert_eq!(blocks, [304, 152, 76, 1], "{}", run.unit);
         assert_eq!(
-            run.judged.verdict,
-            Verdict::Pass,
+            run.judged.verdict, recorded[unit],
             "{}: {:?}",
-            run.unit,
-            run.judged.reasons
+            run.unit, run.judged.reasons
         );
     }
     for p in &live.runs[4].points {
@@ -494,7 +502,7 @@ fn a_simulated_mi300x_replays_all_five_workloads_to_a_verdict() {
         },
         0,
     );
-    assert!(record.passed());
+    assert!(!record.passed());
     let json = serde_json::to_value(&record).unwrap();
     assert_eq!(json["gpu"]["unit_table"], "gfx942");
     assert_eq!(json["sms"], 304);

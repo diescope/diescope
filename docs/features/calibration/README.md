@@ -77,6 +77,16 @@ GPU's counters are validated, partial or unvalidated (`src/calibrate/lookup.rs:f
   differs from `run`'s recipe for L2. The lookup ignores `calibrated_recipe` and matches
   `recipe` alone (`src/calibrate/judge/l2.rs:calibrated_recipe`, `sector_counts`,
   `GA10X_PEAK_SCALE`; `src/calibrate/record.rs:UnitEntry`).
+- An MI300X (gfx942) record names its unit table `gfx942` and has no compute capability; its
+  five units (Matrix, Vector (FP32, int), L2, LDS, HBM) are judged by the rows
+  `On::Table("gfx942")` in `src/calibrate/kernels.rs:MEASURED`. The Vector, LDS and HBM rows
+  are set from three MI300X VF runs (ROCm 7.2.4, 2026-12-05); the Matrix and L2 rows are still
+  starting values, and `set_by` on each row says which (`src/calibrate/kernels.rs:MEASURED`,
+  `src/calibrate/judge/amd.rs:JUDGES`). On those runs Matrix read inconclusive because its
+  block coverage at fewer CUs was under `MIN_COVERAGE` and L2 failed its ceiling, so the
+  record reads partial (`src/calibrate/judge.rs:MIN_COVERAGE`,
+  `src/calibrate/lookup.rs:describe`); `src/calibrate/testdata/mi300x_full.json` is one of
+  those runs.
 
 ## Verdicts
 

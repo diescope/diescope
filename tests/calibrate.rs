@@ -1240,28 +1240,36 @@ fn the_compact_recordings_are_refused_naming_the_missing_load() {
 }
 
 #[test]
-fn the_mi300x_recording_replays_five_units_by_the_gfx942_table() {
+fn the_mi300x_recording_replays_its_recorded_verdicts_by_the_gfx942_table() {
     let out = scratch("mi300x").join("m.json");
     let o = calibrate("mi300x_full", &["--out", out.to_str().unwrap()])
         .output()
         .unwrap();
-    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
     let text = stdout(&o);
     let first = text.lines().next().unwrap();
     assert_eq!(
         first,
-        "Calibration mode: full; eligible for validation: true; Vector (FP32, int), L2, HBM peak unconfirmed"
+        "Calibration mode: full; eligible for validation: true; Vector (FP32, int), HBM peak unconfirmed"
     );
-    assert!(!text.contains("set from the run"), "{text}");
-    for line in ["Vector (FP32, int)", "L2", "HBM"].map(|n| {
+    let line = |n: &str| {
         text.lines()
             .find(|l| l.starts_with(&format!("{n}: ")))
             .unwrap_or_else(|| panic!("{n}\n{text}"))
-    }) {
-        assert!(
-            line.contains("a starting value copied from") && line.contains("peak unconfirmed"),
-            "{line}"
-        );
+            .to_string()
+    };
+    assert!(line("Matrix").starts_with("Matrix: inconclusive (a starting value"));
+    assert!(line("Vector (FP32, int)").starts_with(
+        "Vector (FP32, int): pass 100.1% (ceiling 95, set from the run; peak unconfirmed)"
+    ));
+    assert!(line("L2").starts_with("L2: fail 43.7% (ceiling 60, a starting value"));
+    assert_eq!(line("LDS"), "LDS: pass");
+    assert!(
+        line("HBM").starts_with("HBM: pass 72.8% (ceiling 70, set from the run; peak unconfirmed)")
+    );
+    for coverage in ["304 CUs: 97.1%", "152 CUs: 98.1%", "76 CUs: 98.9%"] {
+        let want = format!("  Matrix block coverage at {coverage}; minimum: 99%");
+        assert!(text.lines().any(|l| l == want), "{want}\n{text}");
     }
     let record = json(&out);
     assert_eq!(record["gpu"]["unit_table"], "gfx942");
@@ -1275,34 +1283,15 @@ fn the_mi300x_recording_replays_five_units_by_the_gfx942_table() {
         .map(|u| u["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["Matrix", "Vector (FP32, int)", "L2", "LDS", "HBM"]);
-    for (unit, field, want) in [
-        (
-            "Vector (FP32, int)",
-            "implied_instructions_per_cu_clock",
-            1.63,
-        ),
-        ("L2", "implied_requests_per_cu_clock", 0.842105),
-    ] {
-        let u = record["units"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|u| u["name"] == unit)
-            .unwrap();
-        for load in u["loads"].as_array().unwrap() {
-            let got = load[field].as_f64().unwrap();
-            assert!((got - want).abs() < 0.001, "{unit} {field}: {got}");
-        }
-    }
-    for (name, unconfirmed) in [
-        ("Matrix", false),
-        ("Vector (FP32, int)", true),
-        ("L2", true),
-        ("LDS", false),
-        ("HBM", true),
+    for (name, verdict, unconfirmed) in [
+        ("Matrix", "inconclusive", false),
+        ("Vector (FP32, int)", "pass", true),
+        ("L2", "fail", true),
+        ("LDS", "pass", false),
+        ("HBM", "pass", true),
     ] {
         let u = unit(&record, name);
-        assert_eq!(u["verdict"], "pass", "{name}");
+        assert_eq!(u["verdict"], verdict, "{name}");
         assert_eq!(
             u["peak_unconfirmed"].as_bool().unwrap_or(false),
             unconfirmed,
@@ -1343,7 +1332,7 @@ fn the_hbm_record_carries_the_peaks_the_judge_compared() {
     let o = calibrate(rec.to_str().unwrap(), &["--out", out.to_str().unwrap()])
         .output()
         .unwrap();
-    assert_eq!(o.status.code(), Some(0), "{}{}", stdout(&o), stderr(&o));
+    assert_eq!(o.status.code(), Some(1), "{}{}", stdout(&o), stderr(&o));
     let record = json(&out);
     let hbm = record["units"]
         .as_array()

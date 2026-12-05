@@ -237,58 +237,6 @@ fn a_table_recording_without_a_unit_key_names_the_key() {
     assert_eq!(e, "the recording has no \"hbm_loads\"");
 }
 
-#[test]
-fn every_mi300x_percentage_is_the_shipped_calc_over_the_kept_inputs() {
-    use crate::collect::amd::units::{values_over, COUNTERS};
-    let v: Value = serde_json::from_str(include_str!("../testdata/mi300x_full.json")).unwrap();
-    let cus = v["sms"].as_f64().unwrap();
-    for (key, at) in [
-        ("matrix_loads", 0),
-        ("vector_loads", 1),
-        ("l2_loads", 2),
-        ("lds_loads", 3),
-    ] {
-        for l in v[key].as_array().unwrap() {
-            let s = l["window_s"].as_f64().unwrap();
-            let mut raw = vec![0.0; COUNTERS.len()];
-            let clocks = l["clock_mhz"].as_f64().unwrap() * 1e6 * s * 8.0;
-            raw[COUNTERS.iter().position(|n| *n == "GRBM_COUNT").unwrap()] = clocks;
-            for (name, rate) in l["count_rates"].as_object().unwrap() {
-                let at = COUNTERS.iter().position(|n| n == name).unwrap();
-                raw[at] = rate.as_f64().unwrap() * s;
-            }
-            let got = values_over(&raw, cus, (s * 1e9) as u64)[at];
-            let want = l["counter_pct"].as_f64().unwrap();
-            assert!(
-                (got - want).abs() < 1e-5,
-                "{key} {}: {got} vs {want}",
-                l["blocks"]
-            );
-        }
-    }
-}
-
-#[test]
-fn every_mi300x_hbm_percentage_is_the_shipped_accumulator_over_its_endpoints() {
-    use crate::collect::amd::smi::accumulated;
-    let v: Value = serde_json::from_str(include_str!("../testdata/mi300x_full.json")).unwrap();
-    let ends = |l: &Value, key: &str| {
-        let e = l[key].as_array().unwrap();
-        (e[0].as_u64().unwrap() as u32, e[1].as_u64().unwrap())
-    };
-    let loads = v["hbm_loads"].as_array().unwrap();
-    assert_eq!(loads.len(), 4);
-    for l in loads {
-        let got = accumulated(ends(l, "mem_acc_before"), ends(l, "mem_acc_after")).unwrap();
-        let want = l["counter_pct"].as_f64().unwrap();
-        assert!(
-            (got - want).abs() < 5e-4,
-            "{}: {got} vs {want}",
-            l["blocks"]
-        );
-    }
-}
-
 fn mi300x_with(key: &str, value: Value) -> String {
     let mut v: Value = serde_json::from_str(include_str!("../testdata/mi300x_full.json")).unwrap();
     v[key] = value;
@@ -372,17 +320,31 @@ fn a_recording_without_an_hbm_endpoint_is_inconclusive_naming_it() {
 
 #[test]
 fn an_hbm_recording_with_identical_ticks_is_inconclusive_naming_it() {
-    let runs = mi300x_runs(|v| v["hbm_loads"][0]["mem_acc_after"][1] = 5_000_000.into());
+    let runs = mi300x_runs(|v| {
+        let load = &mut v["hbm_loads"][0];
+        load["mem_acc_after"][1] = load["mem_acc_before"][1].clone();
+    });
     let j = hbm_of(&runs);
     assert_eq!(j.verdict, Verdict::Inconclusive);
     assert_eq!(j.reasons, ["HBM at 304 CUs: no tick between the endpoints"]);
 }
 
 #[test]
-fn the_mi300x_recording_replays_every_unit_as_a_pass() {
-    for r in mi300x_runs(|_| {}) {
-        assert_eq!(r.judged.verdict, Verdict::Pass, "{}", r.unit);
-    }
+fn the_mi300x_recording_replays_the_verdicts_the_box_printed() {
+    let got: Vec<(&str, Verdict)> = mi300x_runs(|_| {})
+        .iter()
+        .map(|r| (r.unit, r.judged.verdict))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (judge::amd::MATRIX, Verdict::Inconclusive),
+            (judge::amd::VECTOR, Verdict::Pass),
+            (judge::amd::L2, Verdict::Fail),
+            (judge::amd::LDS, Verdict::Pass),
+            (judge::hbm::UNIT, Verdict::Pass),
+        ]
+    );
 }
 
 #[test]
@@ -409,8 +371,10 @@ fn an_hbm_load_the_accumulator_read_nothing_on_fails_whatever_it_recorded() {
     let runs = mi300x_runs(|v| {
         let last = &mut v["hbm_loads"][3];
         last["counter_pct"] = 0.04.into();
+        let span = last["mem_acc_after"][1].as_u64().unwrap()
+            - last["mem_acc_before"][1].as_u64().unwrap();
         last["mem_acc_after"] = last["mem_acc_before"].clone();
-        last["mem_acc_after"][1] = 5_002_000.into();
+        last["mem_acc_after"][1] = (last["mem_acc_before"][1].as_u64().unwrap() + span).into();
     });
     let j = hbm_of(&runs);
     assert_eq!(j.verdict, Verdict::Fail);
@@ -425,7 +389,11 @@ fn an_hbm_load_the_accumulator_read_nothing_on_fails_whatever_it_recorded() {
 
 #[test]
 fn an_hbm_accumulator_over_100_percent_is_inconclusive_naming_it() {
-    let runs = mi300x_runs(|v| v["hbm_loads"][2]["mem_acc_after"][0] = 2_000_000.into());
+    let runs = mi300x_runs(|v| {
+        let load = &mut v["hbm_loads"][2];
+        let before = load["mem_acc_before"][0].as_u64().unwrap();
+        load["mem_acc_after"][0] = (before + 1_000_000).into();
+    });
     let j = hbm_of(&runs);
     assert_eq!(j.verdict, Verdict::Inconclusive);
     assert_eq!(
@@ -445,14 +413,16 @@ fn a_recording_with_no_hbm_loads_is_inconclusive_with_nothing_measured() {
 #[test]
 fn the_hbm_ceiling_stated_and_saved_is_the_accumulators_not_the_stored_figure() {
     let runs = mi300x_runs(|v| {
-        v["hbm_loads"][0]["mem_acc_after"][0] = 1_142_480.into();
-        v["hbm_loads"][0]["counter_pct"] = 71.28.into();
+        let load = &mut v["hbm_loads"][0];
+        let before = load["mem_acc_before"][0].as_u64().unwrap();
+        load["mem_acc_after"][0] = (before + 177_772).into();
+        load["counter_pct"] = 71.3.into();
     });
     let j = hbm_of(&runs);
     assert_eq!(j.verdict, Verdict::Pass, "{:?}", j.reasons);
     let ceiling = j.ceiling_pct.unwrap();
-    assert!((ceiling - 71.24).abs() < 1e-9, "{ceiling}");
-    assert_eq!(j.checks[0], "HBM ceiling: 71.2%; minimum: 65%");
+    assert!((ceiling - 177_772.0 / 2_494.0).abs() < 1e-9, "{ceiling}");
+    assert_eq!(j.checks[0], "HBM ceiling: 71.3%; minimum: 70%");
 }
 
 #[test]

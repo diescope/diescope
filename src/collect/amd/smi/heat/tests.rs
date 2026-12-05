@@ -338,3 +338,59 @@ fn a_zero_current_reading_still_refuses_with_a_limit_from_the_table() {
     let why = Sensor::new(Replay::of(0, 0)).current().unwrap_err();
     assert!(why.to_string().contains("not a plausible reading"));
 }
+
+/// The capture's hotspot rows for `gpu`, with the temperature `now` in place of the one
+/// the capture read.
+fn recorded_at(gpu: &str, now: i64) -> Recorded {
+    let mut r = recorded(gpu);
+    r.0.iter_mut()
+        .filter(|row| row.0 == CURRENT)
+        .for_each(|row| row.2 = now);
+    r
+}
+
+fn captured_heat(gpu: &str, now: i64) -> AmdHeat<Sensor<Recorded>> {
+    AmdHeat::with(Sensor::new(recorded_at(gpu, now)), "gfx942").unwrap()
+}
+
+#[test]
+fn both_recorded_gpus_continue_on_the_table_limit_at_their_recorded_temperatures() {
+    for (gpu, now) in [("0", 43), ("1", 39)] {
+        let h = AmdHeat::with(Sensor::new(recorded(gpu)), "gfx942").unwrap();
+        assert_eq!(
+            h.cite(),
+            format!("hotspot limit 100 °C {FROM_TABLE}"),
+            "{gpu}"
+        );
+        assert_eq!(h.temperature().unwrap(), now, "{gpu}");
+        assert_eq!(h.stop_reason().unwrap(), None, "{gpu}");
+        assert!(h.wait_cool().unwrap().is_none(), "{gpu}");
+    }
+}
+
+#[test]
+fn the_recorded_gpu_at_95_stops_the_load_and_never_cools_to_start_within_the_wait() {
+    let h = captured_heat("0", 95);
+    assert_eq!(
+        h.stop_reason().unwrap().as_deref(),
+        Some(format!("the GPU reached 95 °C, near its 100 °C hotspot limit {FROM_TABLE}").as_str())
+    );
+    let mut pauses = 0;
+    let why = h.wait_cool_by(|| pauses += 1).unwrap();
+    assert_eq!(pauses, 60);
+    assert_eq!(
+        why.as_deref(),
+        Some(
+            format!(
+                "GPU at 95 °C after 60 s; needed 90 °C or less; hotspot limit 100 °C {FROM_TABLE}"
+            )
+            .as_str()
+        )
+    );
+}
+
+#[test]
+fn the_recorded_gpu_at_94_continues_and_at_90_starts_a_load() {
+    assert_eq!(captured_heat("0", 94).stop_reason().unwrap(), None);
+    assert!(captured_heat("0", 90).wait_cool().unwrap().is_none());
+}

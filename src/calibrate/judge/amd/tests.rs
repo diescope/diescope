@@ -79,6 +79,24 @@ fn lds_is_judged_against_128_bytes_a_cu_a_clock() {
 }
 
 #[test]
+fn lds_at_93_percent_fails_the_ceiling_of_95_and_at_96_passes() {
+    use crate::calibrate::judge::measured_on;
+    let row = measured_on(LDS, (0, 0), Some("gfx942")).unwrap();
+    assert_eq!(row.ceiling_pct, 95.0);
+    let at = |share: f64| {
+        let mut points = pipe_loads(LDS_BYTES_PER_CU_CLOCK);
+        for p in &mut points {
+            let scale = share / 97.6;
+            p.work *= scale;
+            p.counter_pct = p.counter_pct.map(|c| c * scale);
+        }
+        judge_lds(&points, G).verdict
+    };
+    assert_eq!(at(93.0), Verdict::Fail);
+    assert_eq!(at(96.0), Verdict::Pass);
+}
+
+#[test]
 fn vector_counting_its_work_and_reaching_the_ceiling_passes() {
     let c = Some(VECTOR_COUNTED.counts);
     let points: Vec<Point> = CUS.map(|n| point(n, 1.63, 1.63, c)).to_vec();

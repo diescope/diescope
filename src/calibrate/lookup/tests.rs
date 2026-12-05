@@ -410,22 +410,29 @@ fn mi300x_note(edit: impl FnOnce(&mut Value)) -> String {
 }
 
 #[test]
-fn the_mi300x_record_reads_validated_with_vector_l2_and_hbm_unconfirmed() {
+fn the_mi300x_record_of_the_box_reads_partial() {
     assert_eq!(
         mi300x_note(|_| {}),
+        "Calibration: partial; pass: Vector (FP32, int), LDS, HBM; fail: L2; \
+         inconclusive: Matrix; record: m.json"
+    );
+}
+
+#[test]
+fn an_mi300x_record_with_every_unit_passing_reads_validated_with_two_unconfirmed() {
+    let note = mi300x_note(|r| {
+        r["units"][0]["verdict"] = json!("pass");
+        r["units"][2]["verdict"] = json!("pass");
+    });
+    assert_eq!(
+        note,
         "Calibration: validated, Vector (FP32, int), L2, HBM peak unconfirmed; pass: Matrix, \
          Vector (FP32, int), L2, LDS, HBM; record: m.json"
     );
 }
 
 #[test]
-fn a_failing_mi300x_unit_makes_the_record_partial_and_another_table_no_record() {
-    let partial = mi300x_note(|r| r["units"][4]["verdict"] = json!("fail"));
-    assert!(
-        partial.starts_with("Calibration: partial; pass: Matrix, "),
-        "{partial}"
-    );
-    assert!(partial.contains("fail: HBM"), "{partial}");
+fn another_unit_table_finds_no_mi300x_record() {
     assert_eq!(
         mi300x_note(|r| r["gpu"]["unit_table"] = json!("Ampere")),
         NONE
