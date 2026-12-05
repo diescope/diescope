@@ -1,6 +1,6 @@
 //! What happens once the command has ended: the checks, the summary, the report.
 
-use super::live::{remove_created_dir, Ended, Live};
+use super::live::{release_records, remove_created_dir, Ended, Live};
 use super::*;
 use crate::calibrate::lookup::Found;
 use crate::collect::UtilSource;
@@ -15,6 +15,8 @@ struct Measure {
     notes: Vec<String>,
     calibration: Found,
     sampler_cpu_s: Option<f64>,
+    discarded: Vec<capture::Discard>,
+    rows: Vec<collect::CounterRow>,
 }
 
 impl Live<'_> {
@@ -28,6 +30,10 @@ impl Live<'_> {
             return Ok(self.abandoned(count, signalled));
         };
         let exit = exit_of(status);
+        if let (Some(at), None) = (self.opts.capture_at, self.capture_from) {
+            let why = capture::no_capture_reason(at, span_ns(self.t_start, t_end));
+            return Ok(self.failed(exit, format!("{why}, so there's no DIE-Util")));
+        }
         let died = match self.check_chip(exit, t_end) {
             ControlFlow::Break(code) => return Ok(code),
             ControlFlow::Continue(died) => died,
@@ -67,15 +73,15 @@ impl Live<'_> {
                 identity: self.device.identity(),
                 chip_source: self.counters.label(),
                 interval_ms: self.opts.interval_ms,
-                interval_ms_measured: self
-                    .counters
-                    .interval_varies()
-                    .then(|| metrics::median_sample_ms(self.counters.layout(), &self.samples))
-                    .flatten(),
+                interval_ms_measured: (self.counters.interval_varies()
+                    || self.counters.experimental())
+                .then(|| metrics::median_sample_ms(self.counters.layout(), &self.samples))
+                .flatten(),
                 gpu_util_source: self.device.util_label(self.device.util_source()),
                 t_start: self.t_start,
                 t_end,
                 samples: &self.samples,
+                discarded: &m.discarded,
                 util: &self.util,
                 util_label: &|s| self.device.util_label(s),
                 calibration: &m.calibration,
@@ -83,6 +89,8 @@ impl Live<'_> {
                 memory_traffic: self.traffic(t_end).and_then(Result::ok),
                 traffic_rows: self.device.traffic_rows(),
                 spans: self.device.spans(),
+                counter_rows: &m.rows,
+                diagnostics: &self.counters.diagnostics(),
             };
             if let Err(e) = report::write(dir, &input) {
                 return Ok(self.failed(exit, format!("{e:#}")));
@@ -92,6 +100,11 @@ impl Live<'_> {
                 "  View: diescope view {}",
                 shell_word(&dir.to_string_lossy())
             );
+        }
+        if let Err(e) = self.counters.keep_records(self.opts.report.is_some()) {
+            collect::say(format!("diescope: {e:#}"));
+            eprintln!("diescope: the command {}", exit.describe());
+            return Ok(ExitCode::from(MEASUREMENT_FAILED));
         }
         if count > 0 {
             eprintln!(
@@ -105,6 +118,7 @@ impl Live<'_> {
     /// The run's exit when the command's end couldn't be observed.
     fn abandoned(&mut self, count: u32, signalled: Option<u8>) -> ExitCode {
         self.counters.abort();
+        release_records(&mut self.counters);
         remove_created_dir(self.opts, self.created_dir);
         if count >= 2 {
             eprintln!(
@@ -117,7 +131,8 @@ impl Live<'_> {
     }
 
     /// Anything that fails after the command ran still reports how the command ended.
-    fn failed(&self, exit: Exit, why: String) -> ExitCode {
+    fn failed(&mut self, exit: Exit, why: String) -> ExitCode {
+        release_records(&mut self.counters);
         eprintln!("diescope: {why}");
         eprintln!("diescope: the command {}", exit.describe());
         remove_created_dir(self.opts, self.created_dir);
@@ -172,11 +187,30 @@ impl Live<'_> {
     /// The run's numbers, with the notes that go with them.
     fn measure(&mut self, t_end: u64, died: Option<String>) -> Measure {
         let t_start = self.t_start;
+        self.counters.clip_to_run(t_start, t_end);
         let layout = self.counters.layout();
+        let rows = self.counters.counter_rows();
+        let mut discarded = Vec::new();
+        if !rows.is_empty() || !self.cut.is_empty() {
+            discarded = capture::eligible(
+                layout,
+                &mut self.samples,
+                &self.cut,
+                &rows,
+                (t_start, t_end),
+            );
+        }
+        let facts = self.counters.capture_facts();
         let summary = metrics::summarize(layout, &self.samples, t_start, t_end);
         let reads = self.counters.reads();
         let gpu_util = gpu_util_window(reads, layout, &self.util, &self.samples, (t_start, t_end));
         let mut notes = self.counters.take_notes();
+        let at = self.opts.capture_at.unwrap_or(0.0);
+        match &facts {
+            Some(f) => notes.extend(capture::notes(f, &self.samples, &discarded, t_start, at)),
+            None if !rows.is_empty() => notes.push(capture::left_out_note(&discarded, None)),
+            None => {}
+        }
         notes.extend(died);
         notes.extend(self.others.note());
         let util_note = render::util_note(
@@ -200,6 +234,8 @@ impl Live<'_> {
             notes,
             calibration,
             sampler_cpu_s,
+            discarded,
+            rows,
         }
     }
 }
