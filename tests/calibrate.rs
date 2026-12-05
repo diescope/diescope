@@ -1355,3 +1355,33 @@ fn the_hbm_record_carries_the_peaks_the_judge_compared() {
         .unwrap()
         .starts_with("HBM implied peak spread: 0.0")));
 }
+
+/// The Mac check replayed over the folder `diescope calibrate` left on an M4 Max (lando,
+/// 2026-12-05): the Apple module compiles into the binary on macOS only.
+#[cfg(target_os = "macos")]
+#[test]
+fn the_mac_check_judges_the_recorded_lando_run_and_writes_its_record() {
+    let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/testdata/m4max_cal_proof");
+    let out = scratch("mac").join("cal");
+    let recording = format!("apple:{}", proof.display());
+    let o = calibrate(&recording, &["--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let text = stdout(&o);
+    for check in [
+        "fp32       pass",
+        "edge       pass",
+        "copy_2048  reported",
+        "memory     pass",
+    ] {
+        assert!(text.lines().any(|l| l.starts_with(check)), "{text}");
+    }
+    let record = json(&out.join("calibration.json"));
+    for name in ["FP32", "External memory"] {
+        let u = unit(&record, name);
+        assert_eq!(u["verdict"], "pass", "{u}");
+        assert_eq!(u["peak_unconfirmed"], true, "{u}");
+    }
+    assert_eq!(record["known_load"]["step"]["result"], "pass");
+}

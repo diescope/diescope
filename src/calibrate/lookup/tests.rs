@@ -7,6 +7,7 @@ fn want() -> Want<'static> {
         name: "GPU",
         driver: Some("1.2"),
         table: "Ampere".into(),
+        known: Vec::new(),
         units: vec![
             ("Tensor", "tensor".into(), metric("t")),
             ("FP32", "fp32".into(), metric("f")),
@@ -285,6 +286,7 @@ fn label_of_recording(name: &str, key: &str) -> String {
         name: "GPU",
         driver: Some("1.2"),
         table: key.into(),
+        known: Vec::new(),
         units: units.collect(),
     };
     let dir = folder(&[("a.json", record)]);
@@ -436,5 +438,32 @@ fn another_unit_table_finds_no_mi300x_record() {
     assert_eq!(
         mi300x_note(|r| r["gpu"]["unit_table"] = json!("Ampere")),
         NONE
+    );
+}
+
+#[test]
+fn a_recorded_mac_calibration_reads_validated_with_the_peak_unconfirmed() {
+    let done = crate::collect::apple::calibrate::tests::recorded_done();
+    let record =
+        serde_json::to_value(super::super::record::build_apple(&done, 1_760_205_065)).unwrap();
+    assert_eq!(record["gpu"]["unit_table"], "xctrace");
+    let id = Identity {
+        index: 0,
+        name: done.gpu.name.clone(),
+        pci_bus_id: String::new(),
+        driver: done.gpu.driver.clone(),
+        architecture: Some("G16X".into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    assert_eq!(crate::collect::unit_table(&id).as_deref(), Some("xctrace"));
+    let (layout, _) = crate::fixtures::m4max_copy().analysis("Apple M4 Max", Some(40));
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, &layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(
+        note,
+        "Calibration: validated, FP32, External memory peak unconfirmed; pass: FP32, \
+         External memory; record: m.json"
     );
 }

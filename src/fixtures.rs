@@ -85,14 +85,26 @@ pub(crate) fn extent(samples: &[Sample]) -> (u64, u64) {
     (start, end)
 }
 
+/// A value of a recording's front matter: the text after `key: ` on its first line,
+/// without quotes.
+pub(crate) fn front_value<'a>(front: &'a str, key: &str) -> &'a str {
+    let prefix = format!("{key}: ");
+    let line = front
+        .lines()
+        .find_map(|l| l.trim_start().strip_prefix(&prefix))
+        .unwrap_or_else(|| panic!("no {key} in the front matter"));
+    line.trim_matches('"')
+}
+
 /// A Mac capture folder as `run --counters xctrace --report` wrote it on an M4 Max: the
 /// report, the counter table of every 100 ms bin, GPU-Util, the kept bins' values, the
 /// diagnostics and the load's stdout, copied unchanged.
 pub(crate) struct MacCapture {
     pub(crate) report: serde_json::Value,
     diagnostics: serde_json::Value,
-    counters_csv: &'static str,
+    pub(crate) counters_csv: &'static str,
     pub(crate) samples_csv: &'static str,
+    pub(crate) stdout: &'static str,
 }
 
 fn parse(text: &str) -> serde_json::Value {
@@ -106,6 +118,7 @@ pub(crate) fn m4max_full() -> MacCapture {
         diagnostics: parse(include_str!("testdata/m4max_full/diagnostics.json")),
         counters_csv: include_str!("testdata/m4max_full/counters.csv"),
         samples_csv: include_str!("testdata/m4max_full/samples.csv"),
+        stdout: include_str!("testdata/m4max_full/stdout.txt"),
     }
 }
 
@@ -116,6 +129,18 @@ pub(crate) fn m4max_generate() -> MacCapture {
         diagnostics: parse(include_str!("testdata/m4max_generate/diagnostics.json")),
         counters_csv: include_str!("testdata/m4max_generate/counters.csv"),
         samples_csv: include_str!("testdata/m4max_generate/samples.csv"),
+        stdout: include_str!("testdata/m4max_generate/stdout.txt"),
+    }
+}
+
+/// A 1 GiB copy load, a capture from the run's start.
+pub(crate) fn m4max_copy() -> MacCapture {
+    MacCapture {
+        report: parse(include_str!("testdata/m4max_copy/report.json")),
+        diagnostics: parse(include_str!("testdata/m4max_copy/diagnostics.json")),
+        counters_csv: include_str!("testdata/m4max_copy/counters.csv"),
+        samples_csv: include_str!("testdata/m4max_copy/samples.csv"),
+        stdout: include_str!("testdata/m4max_copy/stdout.txt"),
     }
 }
 
@@ -217,10 +242,14 @@ impl MacCapture {
     /// M4 Max, and what its analyzer makes of the recorded bins over the capture's
     /// window, weighted by the powered fraction the report used.
     pub(crate) fn replay(&self) -> (Layout, Analysis) {
+        self.analysis("Apple M4 Max", Some(40))
+    }
+
+    /// The same for `chip` with `cores`.
+    pub(crate) fn analysis(&self, chip: &str, cores: Option<u32>) -> (Layout, Analysis) {
         let names: Vec<String> = self.counters().into_iter().map(|c| c.name).collect();
         let family = self.report["gpu"]["architecture"].as_str();
-        let (layout, slots) =
-            units::layout_for(&names, family, Some("Apple M4 Max"), Some(40)).unwrap();
+        let (layout, slots) = units::layout_for(&names, family, Some(chip), cores).unwrap();
         let found = units::analyze(
             &self.bins(),
             &self.counters(),
