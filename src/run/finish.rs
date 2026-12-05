@@ -28,6 +28,10 @@ impl Live<'_> {
             return Ok(self.abandoned(count, signalled));
         };
         let exit = exit_of(status);
+        if let (Some(at), None) = (self.opts.capture_at, self.capture_from) {
+            let why = capture::no_capture_reason(at, span_ns(self.t_start, t_end));
+            return Ok(self.failed(exit, format!("{why}, so there's no DIE-Util")));
+        }
         let died = match self.check_chip(exit, t_end) {
             ControlFlow::Break(code) => return Ok(code),
             ControlFlow::Continue(died) => died,
@@ -67,11 +71,10 @@ impl Live<'_> {
                 identity: self.device.identity(),
                 chip_source: self.counters.label(),
                 interval_ms: self.opts.interval_ms,
-                interval_ms_measured: self
-                    .counters
-                    .interval_varies()
-                    .then(|| metrics::median_sample_ms(self.counters.layout(), &self.samples))
-                    .flatten(),
+                interval_ms_measured: (self.counters.interval_varies()
+                    || self.counters.experimental())
+                .then(|| metrics::median_sample_ms(self.counters.layout(), &self.samples))
+                .flatten(),
                 gpu_util_source: self.device.util_label(self.device.util_source()),
                 t_start: self.t_start,
                 t_end,
@@ -83,8 +86,11 @@ impl Live<'_> {
                 memory_traffic: self.traffic(t_end).and_then(Result::ok),
                 traffic_rows: self.device.traffic_rows(),
                 spans: self.device.spans(),
+                counter_rows: &self.counters.counter_rows(),
+                diagnostics: &self.counters.diagnostics(),
             };
             if let Err(e) = report::write(dir, &input) {
+                let _ = self.counters.keep_records(false);
                 return Ok(self.failed(exit, format!("{e:#}")));
             }
             eprintln!("  Report: {}", dir.display());
@@ -92,6 +98,11 @@ impl Live<'_> {
                 "  View: diescope view {}",
                 shell_word(&dir.to_string_lossy())
             );
+        }
+        if let Err(e) = self.counters.keep_records(self.opts.report.is_some()) {
+            collect::say(format!("diescope: {e:#}"));
+            eprintln!("diescope: the command {}", exit.describe());
+            return Ok(ExitCode::from(MEASUREMENT_FAILED));
         }
         if count > 0 {
             eprintln!(
@@ -172,11 +183,22 @@ impl Live<'_> {
     /// The run's numbers, with the notes that go with them.
     fn measure(&mut self, t_end: u64, died: Option<String>) -> Measure {
         let t_start = self.t_start;
+        self.counters.clip_to_run(t_start, t_end);
+        let facts = self.counters.capture_facts().map(|mut f| {
+            f.outside += capture::within_run(&mut self.samples, t_start, t_end);
+            f
+        });
         let layout = self.counters.layout();
         let summary = metrics::summarize(layout, &self.samples, t_start, t_end);
         let reads = self.counters.reads();
         let gpu_util = gpu_util_window(reads, layout, &self.util, &self.samples, (t_start, t_end));
         let mut notes = self.counters.take_notes();
+        let at = self.opts.capture_at.unwrap_or(0.0);
+        notes.extend(
+            facts
+                .into_iter()
+                .flat_map(|f| capture::notes(&f, &self.samples, t_start, at)),
+        );
         notes.extend(died);
         notes.extend(self.others.note());
         let util_note = render::util_note(

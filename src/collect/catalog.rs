@@ -59,9 +59,27 @@ pub(crate) const FP32: UnitKind = UnitKind {
               shares it.",
     class: UnitClass::Compute,
 };
+pub(crate) const FP16: UnitKind = UnitKind {
+    slug: "fp16",
+    meaning: "The pipe that runs 16-bit floating-point math.",
+    class: UnitClass::Compute,
+};
+pub(crate) const FP32_FP16: UnitKind = UnitKind {
+    slug: "fp32_fp16",
+    meaning: "32-bit and 16-bit floating-point math counted as one unit. On the Apple chips \
+              where FP16 is checked, the M1 Ultra today, the two behaved as one budget in \
+              known-load tests.",
+    class: UnitClass::Compute,
+};
 pub(crate) const INT_LOGIC: UnitKind = UnitKind {
     slug: "int_logic",
     meaning: "The pipe that runs most integer and logic instructions.",
+    class: UnitClass::Compute,
+};
+pub(crate) const INT_COMPLEX: UnitKind = UnitKind {
+    slug: "int_complex",
+    meaning: "The pipe that runs complex integer instructions, such as multiplies, where it's \
+              separate from int_logic: Apple GPUs.",
     class: UnitClass::Compute,
 };
 pub(crate) const LOAD_STORE: UnitKind = UnitKind {
@@ -86,6 +104,12 @@ pub(crate) const DRAM: UnitKind = UnitKind {
     meaning: "The GPU's device memory: HBM or GDDR.",
     class: UnitClass::Memory,
 };
+pub(crate) const EXTERNAL_MEMORY: UnitKind = UnitKind {
+    slug: "external_memory",
+    meaning: "The GPU's reads and writes to memory outside the GPU, potentially device memory: \
+              Apple GPUs. It can include cache traffic on work that fits the cache.",
+    class: UnitClass::Memory,
+};
 pub(crate) const LDS: UnitKind = UnitKind {
     slug: "lds",
     meaning: "On-chip shared memory: LDS on AMD, shared memory on NVIDIA.",
@@ -106,11 +130,15 @@ pub(crate) const VIDEO_DECODE: UnitKind = UnitKind {
 pub(crate) const CATALOG: &[&UnitKind] = &[
     &TENSOR,
     &FP32,
+    &FP16,
+    &FP32_FP16,
     &INT_LOGIC,
+    &INT_COMPLEX,
     &LOAD_STORE,
     &L1,
     &L2,
     &DRAM,
+    &EXTERNAL_MEMORY,
     &LDS,
     &VIDEO_ENCODE,
     &VIDEO_DECODE,

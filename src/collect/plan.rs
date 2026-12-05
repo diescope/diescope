@@ -66,6 +66,12 @@ impl Plan {
                         peak,
                     })
                 }
+                Recipe::SumOf(..) => Err(format!(
+                    "{name}: a counter plan doesn't sum counters ({r:?})"
+                )),
+                Recipe::GibPerSecOverPeak { .. } => Err(format!(
+                    "{name}: a counter plan doesn't convert counters ({r:?})"
+                )),
                 Recipe::Count { .. } | Recipe::Device { .. } => {
                     Err(format!("{name}: a unit reads percents, not {r:?}"))
                 }

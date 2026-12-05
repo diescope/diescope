@@ -50,6 +50,10 @@ pub(super) struct Input<'a> {
     pub(super) traffic_rows: &'a [collect::TrafficRow],
     /// The intervals that mean comes from; `gpu_util.csv` carries them as columns.
     pub(super) spans: &'a [collect::Span],
+    /// The chip source's counter table, for `counters.csv`; empty when it has none.
+    pub(super) counter_rows: &'a [collect::CounterRow],
+    /// The chip source's own files, (name, bytes), kept beside the report.
+    pub(super) diagnostics: &'a [(&'static str, Vec<u8>)],
 }
 
 /// Makes sure `dir` can hold the report before the command runs, so a long measurement is
@@ -93,8 +97,35 @@ pub(super) fn write(dir: &Path, r: &Input) -> Result<()> {
     if let Some(dcs) = dcs_csv(r) {
         put("dcs.csv", dcs)?;
     }
+    if !r.counter_rows.is_empty() {
+        put("counters.csv", counters_csv(r))?;
+    }
+    for (name, bytes) in r.diagnostics {
+        let path = dir.join(name);
+        write_atomic(&path, bytes)
+            .with_context(|| format!("could not write {}", path.display()))?;
+    }
 
-    put("report.json", report_json(r)?)
+    put("report.json", report_json(r)?)?;
+    let kept = (!r.counter_rows.is_empty())
+        .then_some("counters.csv")
+        .into_iter()
+        .chain(r.diagnostics.iter().map(|(n, _)| *n));
+    read_back(dir, kept)
+}
+
+/// Checks that every named file is readable and non-empty. Only a successful check
+/// permits deletion of the source records.
+fn read_back<'a>(dir: &Path, names: impl Iterator<Item = &'a str>) -> Result<()> {
+    for name in names {
+        let path = dir.join(name);
+        let bytes = std::fs::read(&path)
+            .with_context(|| format!("could not read back {}", path.display()))?;
+        if bytes.is_empty() {
+            bail!("{} is empty after it was written", path.display());
+        }
+    }
+    Ok(())
 }
 
 fn secs(r: &Input, t_ns: u64) -> f64 {
@@ -107,9 +138,22 @@ pub(crate) fn recipe_json(r: &Recipe) -> Value {
         Recipe::Metric(a) => json!({ "metric": a }),
         Recipe::MeanOf(a, b) => json!({ "mean_of": [a, b] }),
         Recipe::Scaled { metric, factor } => json!({ "metric": metric, "times": factor }),
+        Recipe::SumOf(a, b) => json!({ "sum_of": [a, b] }),
         Recipe::BytesOverPeak { read, write } => json!({
             "bytes_over_peak": { "read": read, "write": write, "peak": "memory bus width x highest memory clock x 2" }
         }),
+        Recipe::GibPerSecOverPeak {
+            counter,
+            plus,
+            peak_gbs,
+        } => {
+            let mut j =
+                json!({ "counter": counter, "peak_gbs": peak_gbs, "gb_per_gib": 1.073_741_824 });
+            if let Some(plus) = plus {
+                j["plus"] = json!(plus);
+            }
+            json!({ "gib_per_sec_over_peak": j })
+        }
         Recipe::Device { tool, field } => json!({ "device": { "tool": tool, "field": field } }),
         Recipe::Count { metric, quantity } => json!({ "count": metric, "quantity": quantity }),
     }
@@ -293,6 +337,46 @@ fn without_folders(arg: &str) -> String {
         Some((_, last)) => format!("…/{last}"),
         None => arg.to_string(),
     }
+}
+
+fn csv_text(s: &str) -> String {
+    if s.contains([',', '"', '\n']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+/// Every counter's mean in every bin of the capture, kept or not, with why a bin was left
+/// out. Times are seconds from the run's start, negative before it. `mean` is the
+/// counter's own, before any powered fraction; `rows` is what the 95% rule reads.
+fn counters_csv(r: &Input) -> String {
+    let mut o = String::from(
+        "t_start_s,t_end_s,counter_id,counter_name,samples,incomplete_samples,mean,kept,reason,rows\n",
+    );
+    let at = |t: u64| csv_num((i128::from(t) - i128::from(r.t_start)) as f64 / 1e9);
+    for c in r.counter_rows {
+        let reason = [c.left_out, c.mean.is_none().then_some("no_samples")]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(";");
+        let _ = writeln!(
+            o,
+            "{},{},{},{},{},{},{},{},{},{}",
+            at(c.start_ns),
+            at(c.end_ns),
+            c.id,
+            csv_text(&c.name),
+            c.samples,
+            c.incomplete,
+            c.mean.map_or(String::new(), |m| m.to_string()),
+            c.left_out.is_none(),
+            reason,
+            c.rows
+        );
+    }
+    o
 }
 
 fn csv_num(v: f64) -> String {
