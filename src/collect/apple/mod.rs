@@ -15,8 +15,9 @@ mod plist;
 pub(crate) mod units;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod xctrace;
-#[allow(dead_code)]
-mod xctrace_parse;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) mod xctrace_chip;
+pub(crate) mod xctrace_parse;
 #[allow(dead_code)]
 mod xctrace_store;
 #[allow(dead_code)]
@@ -312,13 +313,19 @@ pub(crate) fn open_gpu() -> anyhow::Result<collect::Gpu> {
     let macos = iokit::sysctl(c"kern.osproductversion").unwrap_or_default();
     let names = names(brand.as_deref(), info.cores);
     let family = info.agx_class.as_deref().and_then(architecture);
-    Ok(gpu_from(
+    let chip = names.chip.clone().unwrap_or_default();
+    let (cores, version, fam) = (info.cores, macos.clone(), family.clone());
+    let gpu = gpu_from(
         names,
         (!macos.is_empty()).then(|| format!("macOS {macos}")),
         family,
         info.mhz,
         iokit::Reader::open()?,
-    ))
+    );
+    let xctrace: collect::OptInOpener = Box::new(move |_, capture| {
+        xctrace_chip::open(&chip, fam.as_deref(), cores, &version, capture)
+    });
+    Ok(gpu.with_opt_in(collect::XCTRACE, xctrace))
 }
 
 #[cfg(test)]

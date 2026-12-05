@@ -378,6 +378,11 @@ pub(crate) trait ChipSource {
     /// the run left out.
     fn clip_to_run(&mut self, _start_ns: u64, _end_ns: u64) {}
 
+    /// Once the run has decided which bins count: the samples it kept and, by reason, how
+    /// many bins it left out. The source's own diagnostics read from this, not from its
+    /// own idea of which bins count.
+    fn settled(&mut self, _kept: &[Sample], _left_out: &[(&'static str, u64)]) {}
+
     /// Files a source keeps about its run, as (name, bytes), for the report folder.
     fn diagnostics(&self) -> Vec<(&'static str, Vec<u8>)> {
         Vec::new()

@@ -1,0 +1,1 @@
+mode=fma dispatches=3088 wall_s=20.016 gpu_s=18.699 tflops_wall=13.252 tflops_gpu=14.186

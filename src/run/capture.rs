@@ -66,6 +66,15 @@ pub(super) fn counted(discarded: &[Discard], reason: &str) -> u64 {
     discarded.iter().filter(|d| d.reason == reason).count() as u64
 }
 
+/// How many bins `discarded` holds for each reason it names.
+pub(super) fn by_reason(discarded: &[Discard]) -> Vec<(&'static str, u64)> {
+    let mut counts = BTreeMap::new();
+    for d in discarded {
+        *counts.entry(d.reason).or_insert(0u64) += 1;
+    }
+    counts.into_iter().collect()
+}
+
 #[derive(Default)]
 struct Fate {
     has_sample: bool,

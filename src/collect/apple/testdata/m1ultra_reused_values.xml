@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<trace-query-result>
+<node><schema name="gpu-counter-value"></schema>
+<row><event-time>12852633500</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>4</uint32></row>
+<row><event-time>12852636583</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>7</uint32></row>
+<row><event-time>12852638041</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>5</uint32></row>
+<row><event-time>12852638166</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>6</uint32></row>
+<row><event-time>12852724583</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>3</uint32></row>
+<row><event-time>12852727333</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>2</uint32></row>
+<row><event-time>12852729083</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>1</uint32></row>
+<row><event-time>14059830375</event-time><uint32>0</uint32><fixed-decimal>0.588054625</fixed-decimal><uint64>4294971679</uint64><uint32>252165</uint32><uint32>0</uint32></row>
+<row><event-time>12853000000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>0</uint32></row>
+<row><event-time>12853001000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>1</uint32></row>
+<row><event-time>12853002000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>2</uint32></row>
+<row><event-time>12853003000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>3</uint32></row>
+<row><event-time>12853004000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>4</uint32></row>
+<row><event-time>12853005000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>5</uint32></row>
+<row><event-time>12853006000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>6</uint32></row>
+<row><event-time>12853007000</event-time><uint32>0</uint32><fixed-decimal>0.000000000</fixed-decimal><uint64>4294971679</uint64><uint32>252166</uint32><uint32>7</uint32></row>
+</node>
+</trace-query-result>

@@ -140,3 +140,8 @@ that tree did not record a fact, the entry says so.
 - `m4max_counter_info.xml`: the `gpu-counter-info` export of an M4 Max capture;
   `m4max_limiter_values.xml`: a `gpu-counter-value` export of an M4 Max capture that
   includes the Limiter counters. Command, versions and workload were not recorded.
+- `m1ultra_reused_values.xml`: export form. Counter 0, accelerator 4294971679, sample
+  index 252165: its 8 real rows from an M1 Ultra 10 s capture's last ticks (rings 4, 7, 5,
+  6 at 12.85263 s, rings 3, 2, 1 at 12.85272 s, ring 0 at 14.05983 s). Sample index 252166
+  is SYNTHETIC: 8 rings of 0 at 12.853 s, because the cut holds no whole neighbour for
+  counter 0. The capture command, versions and workload were not recorded.
