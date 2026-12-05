@@ -291,10 +291,10 @@ fn gfx942_has_five_rows_and_every_peak_without_a_document_is_unconfirmed() {
         rows,
         [
             ("Matrix", 90.0, false),
-            ("Vector (FP32, int)", 90.0, true),
+            ("Vector (FP32, int)", 95.0, true),
             ("L2", 60.0, true),
-            ("LDS", 90.0, false),
-            ("HBM", 65.0, true),
+            ("LDS", 95.0, false),
+            ("HBM", 70.0, true),
         ]
     );
     let names: Vec<_> = crate::collect::amd::units::UNITS
@@ -317,12 +317,14 @@ fn a_table_row_never_answers_a_compute_capability_and_the_reverse() {
 }
 
 #[test]
-fn every_table_row_names_where_its_starting_value_came_from() {
+fn only_the_matrix_and_l2_gfx942_rows_are_still_starting_values() {
     let rows: Vec<_> = (MEASURED.iter())
         .filter(|m| matches!(m.on, On::Table(_)))
         .collect();
-    assert!(rows.len() >= 5);
+    assert_eq!(rows.len(), 5);
     for m in rows {
-        assert!(m.copied_from.is_some(), "{}", m.unit);
+        let starting = m.set_by.starts_with("Starting value");
+        assert_eq!(m.copied_from.is_some(), starting, "{}", m.unit);
+        assert_eq!(starting, ["Matrix", "L2"].contains(&m.unit), "{}", m.unit);
     }
 }

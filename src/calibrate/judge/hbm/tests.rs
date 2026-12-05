@@ -40,7 +40,7 @@ fn loads(shares: &[f64]) -> Vec<Point> {
 fn loads_that_reach_the_ceiling_and_imply_one_peak_pass() {
     let j = judge(&loads(&[71.2, 35.6, 17.8, 1.0]), G);
     assert_eq!(j.verdict, Verdict::Pass, "{:?}", j.reasons);
-    assert_eq!(j.checks[0], "HBM ceiling: 71.2%; minimum: 65%");
+    assert_eq!(j.checks[0], "HBM ceiling: 71.2%; minimum: 70%");
     assert!(j
         .checks
         .contains(&"HBM implied peak spread: 0.0%; maximum: 3%".to_string()));
@@ -50,7 +50,7 @@ fn loads_that_reach_the_ceiling_and_imply_one_peak_pass() {
 fn a_full_load_under_the_ceiling_fails() {
     let j = judge(&loads(&[60.0, 30.0, 15.0, 1.0]), G);
     assert_eq!(j.verdict, Verdict::Fail);
-    assert_eq!(j.reasons, ["HBM ceiling: 60.0%; minimum: 65%"]);
+    assert_eq!(j.reasons, ["HBM ceiling: 60.0%; minimum: 70%"]);
 }
 
 #[test]
