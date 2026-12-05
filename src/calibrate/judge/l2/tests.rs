@@ -3,6 +3,7 @@ use crate::calibrate::judge::Verdict;
 
 const G: Geometry = Geometry {
     cc: (12, 0),
+    table: None,
     sms: 46,
     lanes: 128,
     alu_peak: None,
@@ -185,6 +186,7 @@ fn a_peak_count_that_is_zero_or_not_finite_is_inconclusive_naming_the_input() {
 
 const GA100: Geometry = Geometry {
     cc: (8, 0),
+    table: None,
     sms: 108,
     ..G
 };
@@ -256,6 +258,7 @@ fn the_counts_the_judge_reads_are_the_ones_each_table_samples() {
 
 const GH100: Geometry = Geometry {
     cc: (9, 0),
+    table: None,
     sms: 132,
     ..G
 };

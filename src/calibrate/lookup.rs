@@ -1,6 +1,7 @@
 //! The note `run` ends with: which calibration record fits the measured GPU, and what it
 //! says of each unit.
 
+use super::kernels;
 use super::record::{self, data_dir};
 use crate::collect::{self, Identity, Layout};
 use serde::Deserialize;
@@ -83,10 +84,15 @@ impl Found {
 /// What a report says of the GPU `id`, measured with `layout`. Never an error: whatever
 /// keeps the records from being read reads as no record.
 pub(crate) fn found(id: &Identity, layout: &Layout) -> Found {
-    let (Some(table), Ok(dir)) = (
-        collect::unit_table(id),
-        data_dir(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME")),
-    ) else {
+    match data_dir(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME")) {
+        Ok(dir) => found_in(&dir, id, layout),
+        Err(_) => Found::none(),
+    }
+}
+
+/// `found`, reading the records in `dir`.
+fn found_in(dir: &Path, id: &Identity, layout: &Layout) -> Found {
+    let Some(table) = collect::unit_table(id) else {
         return Found::none();
     };
     let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
@@ -100,7 +106,7 @@ pub(crate) fn found(id: &Identity, layout: &Layout) -> Found {
         table,
         units: units.collect(),
     };
-    label(&dir, &want)
+    label(dir, &want)
 }
 
 fn label(dir: &Path, want: &Want) -> Found {
@@ -152,7 +158,11 @@ fn fits(f: &File, want: &Want) -> bool {
             .filter(|u| u.verdict != Verdict::NotCalibrated)
             .all(|u| {
                 let mine = want.units.iter().find(|(_, key, _)| *key == u.key);
-                mine.is_some_and(|(_, _, recipe)| recipe.is_some() && *recipe == u.recipe)
+                let set = |v: &Option<Value>| v.as_ref().filter(|v| !v.is_null()).cloned();
+                mine.is_some_and(|(_, _, recipe)| {
+                    (recipe.is_some() || kernels::table_name(&want.table).is_some())
+                        && set(recipe) == set(&u.recipe)
+                })
             })
 }
 

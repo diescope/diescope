@@ -368,3 +368,64 @@ fn the_record_of_the_a10_l1_run_lists_l1_among_its_passes() {
          Load/store, L1, L2, DRAM; record: a.json"
     );
 }
+
+/// The record `calibrate` builds from the gfx942 recording, with the layout `run` measures
+/// an MI300X by, whose units have no recipe.
+fn mi300x_note(edit: impl FnOnce(&mut Value)) -> String {
+    use crate::calibrate::record::{build, GpuInfo, Input};
+    let layout = crate::collect::amd::units::layout_for(Some("gfx942"), "AMD Instinct MI300X");
+    let r = crate::calibrate::recording::load("mi300x_full").unwrap();
+    let gpu = GpuInfo {
+        name: "AMD Instinct MI300X".into(),
+        driver: Some("6.14.14".into()),
+        chip: r.chip.clone(),
+        unit_table: "gfx942".into(),
+    };
+    let tensor = Default::default();
+    let input = Input {
+        gpu,
+        layout: &layout,
+        quick: false,
+        steps: crate::calibrate::rig::FULL,
+        geometry: r.geometry(tensor),
+        runs: r.runs("gfx942", tensor).unwrap(),
+    };
+    let mut record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
+    edit(&mut record);
+    let id = Identity {
+        index: 0,
+        name: "AMD Instinct MI300X".into(),
+        pci_bus_id: "0000:05:00.0".into(),
+        driver: Some("6.14.14".into()),
+        architecture: Some("gfx942".into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, &layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    note
+}
+
+#[test]
+fn the_mi300x_record_reads_validated_with_vector_l2_and_hbm_unconfirmed() {
+    assert_eq!(
+        mi300x_note(|_| {}),
+        "Calibration: validated, Vector (FP32, int), L2, HBM peak unconfirmed; pass: Matrix, \
+         Vector (FP32, int), L2, LDS, HBM; record: m.json"
+    );
+}
+
+#[test]
+fn a_failing_mi300x_unit_makes_the_record_partial_and_another_table_no_record() {
+    let partial = mi300x_note(|r| r["units"][4]["verdict"] = json!("fail"));
+    assert!(
+        partial.starts_with("Calibration: partial; pass: Matrix, "),
+        "{partial}"
+    );
+    assert!(partial.contains("fail: HBM"), "{partial}");
+    assert_eq!(
+        mi300x_note(|r| r["gpu"]["unit_table"] = json!("Ampere")),
+        NONE
+    );
+}

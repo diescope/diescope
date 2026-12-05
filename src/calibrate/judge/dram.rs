@@ -63,7 +63,11 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
     };
     let full = points.first().and_then(|p| p.counter_pct);
     let blocked: Vec<String> = (points.iter())
-        .flat_map(|p| unusable(p, UNIT, None).into_iter().chain(clock_unread(p)))
+        .flat_map(|p| {
+            unusable(p, UNIT, g, None)
+                .into_iter()
+                .chain(clock_unread(p))
+        })
         .collect();
     if points.is_empty() || !blocked.is_empty() {
         let reasons = if blocked.is_empty() {
@@ -77,7 +81,7 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
         let line = format!("DRAM ceiling: {c:.1}%; minimum: {min:.0}%");
         (c >= min, line)
     });
-    let mut all: Vec<(bool, String)> = silent_reads(points, UNIT)
+    let mut all: Vec<(bool, String)> = silent_reads(points, UNIT, g)
         .into_iter()
         .chain(ceiling)
         .collect();

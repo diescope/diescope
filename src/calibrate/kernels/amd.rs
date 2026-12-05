@@ -42,6 +42,12 @@ const L2_UNROLL: u64 = 8;
 /// Bytes of `src` each L2 workgroup rereads: 4 slots a thread (`l2.hip`).
 pub(in crate::calibrate) const L2_BLOCK_BYTES: u64 = 4 * THREADS as u64 * SLOT_BYTES;
 
+/// FLOPs of one wave-wide FP32 FMA, the event `SQ_ACTIVE_INST_VALU` counts: 64 lanes, 2 each.
+const FMA_WAVE_FLOPS: f64 = 128.0;
+
+/// Bytes of one `TCP_TCC_READ_REQ` or `TCP_TCC_WRITE_REQ`, as `units/calc.rs` weighs them.
+const L2_REQUEST_BYTES: f64 = 64.0;
+
 /// What a workload's work count is in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::calibrate) enum Counted {
@@ -56,6 +62,9 @@ pub(in crate::calibrate) struct AmdWorkload {
     pub(in crate::calibrate) counted: Counted,
     /// Dynamic LDS a workgroup asks for.
     pub(in crate::calibrate) shared: u32,
+    /// The work one event the unit's judge counts stands for, in `counted`'s units; 1 where
+    /// the judge takes the work as launched.
+    work_per_event: f64,
     /// The work one pass counts on `blocks` workgroups, given the `vecs` 16-byte
     /// vectors in each stream buffer.
     work_per_pass: fn(blocks: u64, vecs: u64) -> f64,
@@ -102,6 +111,11 @@ fn narrow<T: TryFrom<u64>>(v: u64, name: &str) -> Result<T> {
 }
 
 impl AmdWorkload {
+    /// `work`, launched in `counted`'s units, as the events the unit's judge compares it to.
+    pub(in crate::calibrate) fn events(&self, work: f64) -> f64 {
+        work / self.work_per_event
+    }
+
     /// The work `passes` count on `blocks` workgroups, given the `vecs` vectors in each
     /// stream buffer. Counts the kernel's argument type cannot hold are refused.
     pub(in crate::calibrate) fn work(&self, blocks: u32, vecs: u64, passes: u64) -> Result<f64> {
@@ -118,6 +132,7 @@ pub(in crate::calibrate) static AMD_WORKLOADS: [AmdWorkload; 5] = [
         entry: "matrix_mfma",
         counted: Counted::Flops,
         shared: LDS_BYTES,
+        work_per_event: 1.0,
         work_per_pass: |b, _| (b * WAVES * MFMA_UNROLL * MFMA_CHAINS * MFMA_FLOPS) as f64,
     },
     AmdWorkload {
@@ -125,6 +140,7 @@ pub(in crate::calibrate) static AMD_WORKLOADS: [AmdWorkload; 5] = [
         entry: "vector_fma",
         counted: Counted::Flops,
         shared: LDS_BYTES,
+        work_per_event: FMA_WAVE_FLOPS,
         work_per_pass: |b, _| (b * THREADS as u64 * UNROLL * CHAINS * 2) as f64,
     },
     AmdWorkload {
@@ -132,6 +148,7 @@ pub(in crate::calibrate) static AMD_WORKLOADS: [AmdWorkload; 5] = [
         entry: "l2_read",
         counted: Counted::Bytes,
         shared: LDS_BYTES,
+        work_per_event: L2_REQUEST_BYTES,
         work_per_pass: |b, _| (b * THREADS as u64 * L2_UNROLL * 4 * SLOT_BYTES) as f64,
     },
     AmdWorkload {
@@ -139,6 +156,7 @@ pub(in crate::calibrate) static AMD_WORKLOADS: [AmdWorkload; 5] = [
         entry: "lds_read",
         counted: Counted::Bytes,
         shared: LDS_BYTES,
+        work_per_event: 1.0,
         work_per_pass: |b, _| (b * THREADS as u64 * LDS_UNROLL * 4 * SLOT_BYTES) as f64,
     },
     AmdWorkload {
@@ -146,6 +164,7 @@ pub(in crate::calibrate) static AMD_WORKLOADS: [AmdWorkload; 5] = [
         entry: "hbm_copy",
         counted: Counted::Bytes,
         shared: 0,
+        work_per_event: 1.0,
         work_per_pass: |_, vecs| (vecs * SLOT_BYTES * 2) as f64,
     },
 ];

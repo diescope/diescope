@@ -13,7 +13,7 @@ use std::sync::Mutex;
 /// mean without a tick between them, or for one no tick can give, over 100% plus one
 /// tick's rounding, which is what a sum stepping backwards looks like once it wraps. The
 /// sum is 32 bits and wraps.
-pub(super) fn accumulated(before: (u32, u64), after: (u32, u64)) -> Result<f64, HbmMiss> {
+pub(crate) fn accumulated(before: (u32, u64), after: (u32, u64)) -> Result<f64, HbmMiss> {
     let ticks = (after.1.checked_sub(before.1))
         .filter(|t| *t > 0)
         .ok_or(HbmMiss::NoTick)?;
@@ -38,7 +38,7 @@ pub(super) fn step(
 
 /// Why an HBM read gave no value, for the notes' count of samples dropped for it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum HbmMiss {
+pub(crate) enum HbmMiss {
     ReadFailed(Status),
     Unavailable,
     NoTick,
@@ -116,11 +116,16 @@ impl Smi {
                 (base.add(METRICS_ACC_COUNTER) as *const u64).read_unaligned(),
             )
         };
-        if acc == u32::MAX || ticks == u64::MAX {
-            return Err(HbmMiss::Unavailable);
-        }
-        Ok((acc, ticks))
+        endpoint(acc, ticks)
     }
+}
+
+/// An accumulator reading, unless amd-smi marked it unavailable with all ones.
+pub(crate) fn endpoint(acc: u32, ticks: u64) -> Result<(u32, u64), HbmMiss> {
+    if acc == u32::MAX || ticks == u64::MAX {
+        return Err(HbmMiss::Unavailable);
+    }
+    Ok((acc, ticks))
 }
 
 /// Reads HBM utilization for one GPU, for the chip source's sampling thread: each read
