@@ -88,3 +88,25 @@ Every recording below was ported unchanged from the project's earlier developmen
     wait (`dt_ns` 1.6 to 3.0 ms) they ran 38,322 to 68,753. A delta with no residency
     never appeared, so the all-zero refusal in `tests.rs` replays a hand-built interval,
     not a recording.
+
+## `m1ultra_counter_info.xml`, `m1ultra_counter_values.xml`, `m1ultra_store_values.xml` and `m1ultra_store.trace/`
+
+- What: one M1 Ultra (48-core GPU, 64 GB) GPU Counters capture, read by the xctrace
+  readers. `m1ultra_counter_info.xml` is the `gpu-counter-info` export, 17 counters,
+  copied unchanged (`xctrace_parse/tests.rs`, `xctrace_template/tests.rs`,
+  `xctrace_store/tests.rs`). `m1ultra_counter_values.xml` is a cut of the
+  `gpu-counter-value` export, 2,448 rows (`xctrace_parse/tests.rs`).
+  `m1ultra_store.trace/` is the capture's `.trace` bundle cut to the four counter
+  stores the store reader opens (`indexed-store-2`, `-28`, `-106`, `-107`) and the
+  uniquing strings; the store files are zlib-compressed. `m1ultra_store_values.xml` is
+  the `gpu-counter-value` export of the same capture, 1,632 rows, which
+  `xctrace_store/tests.rs:the_recorded_store_reads_as_its_export_does` compares bin by
+  bin against the bundle.
+- Capture command: not recorded. The exports came from `xctrace export` on the
+  capture's trace; the export command line was not recorded either.
+- Workload: not recorded. A full-duty FP32 load was running on the GPU in the captures
+  of that series, but which one produced these files was not recorded.
+- Versions: macOS 27.0.1, Xcode 27.0, xctrace 27.0 (27A266a), from the notes of the
+  series' other captures on the same machine; the files themselves carry no version.
+  The cut tool and the Diescope build that cut them were not recorded.
+- Source: ported from the project's earlier development tree (not public).
