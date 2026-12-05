@@ -70,8 +70,11 @@ pub(super) struct Workload {
 }
 
 /// The compute capabilities a row applies to.
+#[derive(Clone, Copy)]
 pub(super) enum On {
     Cc(i32, i32),
+    /// A GPU with no compute capability, by its unit table's key (AMD's gfx target).
+    Table(&'static str),
     /// Every one `judge::lanes_per_sm` knows.
     EveryFp32Cc,
 }
@@ -108,7 +111,7 @@ pub(super) struct Measured {
 /// Where each workload was measured and its minimum ceiling there, read by every judge
 /// through `judge::ceiling`. A device with no row for a unit reads as not calibrated:
 /// no verdict is better than a wrong one. To add an architecture, add its rows here.
-pub(super) const MEASURED: [Measured; 37] = [
+pub(super) const MEASURED: [Measured; 42] = [
     Measured {
         unit: "FP32",
         set_by: "the earlier calibrate's SM_PIPE_CEILING_PCT; GB205 read 97.6% (RTX 5070 Ti Laptop, 2026-11-07, three runs)",
@@ -516,7 +519,70 @@ pub(super) const MEASURED: [Measured; 37] = [
         copied_from: None,
         per_step: None,
     },
+    Measured {
+        unit: judge::amd::MATRIX,
+        set_by: "Starting value, not measured by calibrate: the ceiling is 90% of the documented 2048 FP16 FLOPs per CU per clock; 90% is the NVIDIA pipes' ceiling",
+        on: On::Table("gfx942"),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: Some("AMD's documented 2048 FP16 FLOPs per CU per clock, with the NVIDIA pipes' 90% ceiling"),
+        per_step: None,
+    },
+    Measured {
+        unit: judge::amd::VECTOR,
+        set_by: "Starting value, not measured by calibrate: 1.63 vector instructions per CU per clock is the scalar FP32 FMA issue rate, not a documented peak, so the ceiling is set from the run; 90% is the NVIDIA pipes'",
+        on: On::Table("gfx942"),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: Some("the NVIDIA pipes' 90% ceiling, with 1.63 vector instructions per CU per clock as the peak"),
+        per_step: None,
+    },
+    Measured {
+        unit: judge::amd::L2,
+        set_by: "Starting value, not measured by calibrate: AMD publishes no L2 peak, so the ceiling is a placeholder the first run sets, at the H100 L2 row's 60%",
+        on: On::Table("gfx942"),
+        ceiling_pct: 60.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: Some("the H100 L2 row's 60%"),
+        per_step: None,
+    },
+    Measured {
+        unit: judge::amd::LDS,
+        set_by: "Starting value, not measured by calibrate: the ceiling is 90% of the 128 bytes per CU per clock rocprof-compute gives; 90% is the NVIDIA pipes'",
+        on: On::Table("gfx942"),
+        ceiling_pct: 90.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: false,
+        copied_from: Some("rocprof-compute's 128 bytes per CU per clock, with the NVIDIA pipes' 90% ceiling"),
+        per_step: None,
+    },
+    Measured {
+        unit: judge::hbm::UNIT,
+        set_by: "Starting value, not measured by calibrate: AMD publishes no value for amd-smi's HBM figure at 100%, so the ceiling is set from the run, by the 9.0 L2 row's rule (the largest multiple of 5 at or below the reading minus 2): 65",
+        on: On::Table("gfx942"),
+        ceiling_pct: 65.0,
+        alu_peak: None,
+        spread_min_sms: 1,
+        peak_unconfirmed: true,
+        copied_from: Some("the 9.0 L2 row's rule applied to amd-smi's HBM figure"),
+        per_step: None,
+    },
 ];
+
+/// The static name of the unit table `name` that some row is keyed by, if one is.
+pub(super) fn table_name(name: &str) -> Option<&'static str> {
+    MEASURED.iter().find_map(|m| match m.on {
+        On::Table(t) if t == name => Some(t),
+        _ => None,
+    })
+}
 
 /// The units calibrate has workloads for, in the order it runs them.
 pub(super) const WORKLOADS: [Workload; 7] = [

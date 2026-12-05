@@ -8,7 +8,8 @@ use crate::collect::{Layout, UnitInfo};
 
 mod calc;
 
-pub(super) use calc::{sample_values, values_over, COUNTERS, XCDS};
+pub(super) use calc::{sample_values, XCDS};
+pub(crate) use calc::{values_over, COUNTERS};
 
 /// What records call the chip source.
 pub(crate) const CHIP_LABEL: &str = "rocprofiler-device";

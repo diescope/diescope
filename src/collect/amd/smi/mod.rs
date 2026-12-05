@@ -19,7 +19,7 @@ use std::ffi::{c_char, c_void, CStr};
 use std::sync::Mutex;
 
 pub(crate) use device::AmdSmiDevice;
-pub(crate) use hbm::{hbm_reader, HbmReader, HbmSource};
+pub(crate) use hbm::{accumulated, endpoint, hbm_reader, HbmMiss, HbmReader, HbmSource};
 
 type Handle = *mut c_void;
 type Status = u32;

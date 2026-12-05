@@ -1238,3 +1238,131 @@ fn the_compact_recordings_are_refused_naming_the_missing_load() {
         assert!(!record.exists(), "{recording}");
     }
 }
+
+#[test]
+fn the_mi300x_recording_replays_five_units_by_the_gfx942_table() {
+    let out = scratch("mi300x").join("m.json");
+    let o = calibrate("mi300x_full", &["--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let text = stdout(&o);
+    let first = text.lines().next().unwrap();
+    assert_eq!(
+        first,
+        "Calibration mode: full; eligible for validation: true; Vector (FP32, int), L2, HBM peak unconfirmed"
+    );
+    assert!(!text.contains("set from the run"), "{text}");
+    for line in ["Vector (FP32, int)", "L2", "HBM"].map(|n| {
+        text.lines()
+            .find(|l| l.starts_with(&format!("{n}: ")))
+            .unwrap_or_else(|| panic!("{n}\n{text}"))
+    }) {
+        assert!(
+            line.contains("a starting value copied from") && line.contains("peak unconfirmed"),
+            "{line}"
+        );
+    }
+    let record = json(&out);
+    assert_eq!(record["gpu"]["unit_table"], "gfx942");
+    assert!(record.get("compute_capability").is_none());
+    assert!(record.get("fp32_lanes_per_sm").is_none());
+    assert_eq!(record["sms"], 304);
+    let names: Vec<&str> = record["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|u| u["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Matrix", "Vector (FP32, int)", "L2", "LDS", "HBM"]);
+    for (unit, field, want) in [
+        (
+            "Vector (FP32, int)",
+            "implied_instructions_per_cu_clock",
+            1.63,
+        ),
+        ("L2", "implied_requests_per_cu_clock", 0.842105),
+    ] {
+        let u = record["units"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|u| u["name"] == unit)
+            .unwrap();
+        for load in u["loads"].as_array().unwrap() {
+            let got = load[field].as_f64().unwrap();
+            assert!((got - want).abs() < 0.001, "{unit} {field}: {got}");
+        }
+    }
+    for (name, unconfirmed) in [
+        ("Matrix", false),
+        ("Vector (FP32, int)", true),
+        ("L2", true),
+        ("LDS", false),
+        ("HBM", true),
+    ] {
+        let u = unit(&record, name);
+        assert_eq!(u["verdict"], "pass", "{name}");
+        assert_eq!(
+            u["peak_unconfirmed"].as_bool().unwrap_or(false),
+            unconfirmed,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_recording_with_neither_a_compute_capability_nor_a_table_is_refused() {
+    let dir = scratch("neither");
+    let path = dir.join("r.json");
+    let mut v = json(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src/calibrate/testdata/mi300x_full.json"),
+    );
+    v.as_object_mut().unwrap().remove("table");
+    std::fs::write(&path, v.to_string()).unwrap();
+    let o = calibrate(path.to_str().unwrap(), &[]).output().unwrap();
+    assert_eq!(o.status.code(), Some(2), "{}", stdout(&o));
+    assert!(
+        stderr(&o).contains("the recording has no compute_capability"),
+        "{}",
+        stderr(&o)
+    );
+}
+
+#[test]
+fn the_hbm_record_carries_the_peaks_the_judge_compared() {
+    let dir = scratch("mi300x-hbm");
+    let mut v = json(&std::path::PathBuf::from(format!(
+        "{}/src/calibrate/testdata/mi300x_full.json",
+        env!("CARGO_MANIFEST_DIR")
+    )));
+    v["hbm_loads"][3]["counter_pct"] = 0.90.into();
+    let rec = dir.join("rec.json");
+    std::fs::write(&rec, v.to_string()).unwrap();
+    let out = dir.join("m.json");
+    let o = calibrate(rec.to_str().unwrap(), &["--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}{}", stdout(&o), stderr(&o));
+    let record = json(&out);
+    let hbm = record["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|u| u["name"] == "HBM")
+        .unwrap();
+    let peaks: Vec<f64> = hbm["loads"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["implied_peak_bytes_per_s"].as_f64().unwrap())
+        .collect();
+    let spread = (peaks.iter().cloned().fold(0.0, f64::max)
+        - peaks.iter().cloned().fold(f64::INFINITY, f64::min))
+        / peaks.iter().cloned().fold(0.0, f64::max);
+    assert!(spread < 0.001, "{peaks:?}");
+    assert!(hbm["checks"].as_array().unwrap().iter().any(|c| c
+        .as_str()
+        .unwrap()
+        .starts_with("HBM implied peak spread: 0.0")));
+}

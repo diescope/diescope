@@ -3,6 +3,7 @@ use crate::calibrate::judge::Verdict;
 
 const G: Geometry = Geometry {
     cc: (12, 0),
+    table: None,
     sms: 10,
     lanes: 128,
     alu_peak: Some(64),
@@ -98,6 +99,7 @@ fn the_peak_has_a_row_on_12_0_10_x_9_0_8_0_8_6_and_8_9_only() {
 fn a_row_with_no_peak_leaves_the_unit_inconclusive_naming_it_and_the_cc() {
     let g = Geometry {
         cc: (8, 6),
+        table: None,
         alu_peak: None,
         tensor: crate::calibrate::judge::FIRST_VERSION,
         ..G

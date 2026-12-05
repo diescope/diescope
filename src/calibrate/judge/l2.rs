@@ -5,8 +5,8 @@
 //! own elapsed cycles, which the SM's stamps don't see, so the spread has no clock.
 
 use super::{
-    ceiling, count_checks, count_problems, measured, silent_reads, spread, unusable, Geometry,
-    Judged, Point, IMPLIED_PEAK_SPREAD,
+    ceiling, count_checks, count_problems, silent_reads, spread, unusable, Geometry, Judged, Point,
+    IMPLIED_PEAK_SPREAD,
 };
 
 pub(in crate::calibrate) const UNIT: &str = "L2";
@@ -87,9 +87,9 @@ pub(in crate::calibrate) fn implied_peak(p: &Point, g: Geometry) -> Option<f64> 
 /// L2's elapsed cycles, and at full load DRAM's bytes, where the spill check reads them.
 fn missing(p: &Point, g: Geometry, full: bool) -> Vec<String> {
     let (sectors, peak) = sector_counts(g.cc);
-    let mut lines = count_problems(p, UNIT, [sectors, peak, CYCLES]);
+    let mut lines = count_problems(p, UNIT, g, [sectors, peak, CYCLES]);
     if full {
-        let dram = count_problems(p, UNIT, [DRAM_BYTES, peak, CYCLES]);
+        let dram = count_problems(p, UNIT, g, [DRAM_BYTES, peak, CYCLES]);
         lines.extend(dram.into_iter().filter(|l| l.contains(DRAM_BYTES)));
     }
     lines
@@ -125,11 +125,11 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
         Ok(min) => min,
         Err(missing) => return missing,
     };
-    let unconfirmed = measured(UNIT, g.cc).is_some_and(|m| m.peak_unconfirmed);
+    let unconfirmed = super::measured_on(UNIT, g.cc, g.table).is_some_and(|m| m.peak_unconfirmed);
     let full = points.first().and_then(|p| p.counter_pct);
     let blocked: Vec<String> = (points.iter().enumerate())
         .flat_map(|(i, p)| {
-            unusable(p, UNIT, None)
+            unusable(p, UNIT, g, None)
                 .into_iter()
                 .chain(missing(p, g, i == 0))
         })
@@ -143,9 +143,9 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
         return unjudged(reasons, full, unconfirmed);
     }
     let dram = count(&points[0], DRAM_BYTES).expect("missing() checked the DRAM count");
-    let mut all: Vec<(bool, String)> = silent_reads(points, UNIT);
+    let mut all: Vec<(bool, String)> = silent_reads(points, UNIT, g);
     if let Some(c) = full {
-        let copied = measured(UNIT, g.cc).and_then(|m| m.copied_from);
+        let copied = super::measured_on(UNIT, g.cc, g.table).and_then(|m| m.copied_from);
         let note = match (unconfirmed, copied) {
             (true, Some(from)) => format!(" (a starting value copied from {from}, not yet measured on this chip; peak unconfirmed)"),
             (true, None) => " (set from the run; peak unconfirmed)".to_string(),
@@ -154,7 +154,7 @@ pub(in crate::calibrate) fn judge(points: &[Point], g: Geometry) -> Judged {
         let line = format!("L2 ceiling: {c:.1}%; minimum: {min:.0}%{note}");
         all.push((c >= min, line));
     }
-    let counts = count_checks(points, UNIT, sector_counts(g.cc).0);
+    let counts = count_checks(points, UNIT, g, sector_counts(g.cc).0);
     let spill = spill_check(&points[0], dram);
     let mut peaks: Vec<f64> = points.iter().filter_map(|p| implied_peak(p, g)).collect();
     if peaks.len() >= 2 {

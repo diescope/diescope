@@ -114,18 +114,25 @@ pub(crate) fn run(opts: Options) -> Result<ExitCode> {
         let r = recording::load(&fake::recording())?;
         info.chip = r.chip.clone();
         let cc = r.cc();
-        let family = refuse::family(cc).map(str::to_string);
+        let family = match r.table() {
+            Some(table) => Some(table.to_string()),
+            None => refuse::family(cc).map(str::to_string),
+        };
         let architecture = (r.architecture.clone())
             .or(family)
             .or_else(|| id.architecture.clone());
         let arch = architecture.as_deref().unwrap_or("this architecture");
         let recorded = collect::Identity {
             index: id.index,
-            name: id.name.clone(),
+            name: if r.table().is_some() {
+                r.chip.clone()
+            } else {
+                id.name.clone()
+            },
             pci_bus_id: id.pci_bus_id.clone(),
             driver: id.driver.clone(),
             architecture: architecture.clone(),
-            compute_capability: Some((cc.0 as u32, cc.1 as u32)),
+            compute_capability: r.table().is_none().then_some((cc.0 as u32, cc.1 as u32)),
             memory_peak: id.memory_peak,
         };
         info.unit_table = refuse::unit_table(&recorded)?;

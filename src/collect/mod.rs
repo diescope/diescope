@@ -615,6 +615,9 @@ pub(crate) fn open_fake(index: u32) -> Result<Gpu> {
 /// The sample layout of a GPU, from its identity alone: the table for its architecture.
 /// Chosen before counters open, since opening them can fail and the layout must not.
 pub(crate) fn layout_for(id: &Identity) -> Layout {
+    if amd::units::has_table(id.architecture.as_deref(), &id.name) {
+        return amd::units::layout_for(id.architecture.as_deref(), &id.name);
+    }
     nvidia::units::layout_for(nvidia::units::key_for(
         id.architecture.as_deref(),
         id.compute_capability,

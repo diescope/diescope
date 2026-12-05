@@ -139,6 +139,7 @@ fn read_geometry(ctx: &Context, tensor: [&'static str; 2]) -> Result<(Geometry, 
     Ok((
         Geometry {
             cc: (major, minor),
+            table: None,
             sms,
             lanes,
             alu_peak,

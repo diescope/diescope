@@ -6,7 +6,7 @@ use anyhow::{bail, Context, Result};
 use nvml_wrapper::enum_wrappers::device::{Brand, GpuVirtualizationMode};
 use nvml_wrapper::error::NvmlError;
 
-const SUPPORTED: [&str; 4] = ["Ampere", "Ada", "Hopper", "Blackwell"];
+const SUPPORTED: [&str; 5] = ["Ampere", "Ada", "Hopper", "Blackwell", "gfx942"];
 
 /// What decides whether a GPU may be loaded, and the two flags that override part of it.
 pub(super) struct Facts {
