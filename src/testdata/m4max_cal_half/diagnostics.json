@@ -1,0 +1,739 @@
+{
+  "diagnostics_version": 1,
+  "capture": {
+    "record_command": "\"xcrun\" \"xctrace\" \"record\" \"--template\" \"/var/folders/px/3zj5mpf52_q9vhzgx6h7hdnr0000gn/T/diescope-xctrace-22996-1795096548676448000/counters.tracetemplate\" \"--instrument\" \"Metal GPU Counters\" \"--all-processes\" \"--no-prompt\" \"--time-limit\" \"10000ms\" \"--output\" \"/var/folders/px/3zj5mpf52_q9vhzgx6h7hdnr0000gn/T/diescope-xctrace-22996-1795096548676448000/capture.trace\"",
+    "limit_s": 10,
+    "start_pause_s": 1.7978584579999999,
+    "on_unix_ns": 1795096552907439000,
+    "off_unix_ns": 1795096565103804000,
+    "trace_start_unix_ns": 1795096552218851072,
+    "saved_during_run": false,
+    "exit_code": 0,
+    "signal": null,
+    "stop_save_after_run_s": 27.146153583,
+    "xctrace_cpu_s": 71.124462,
+    "limits": {
+      "start_s": 60,
+      "save_s": 180
+    },
+    "read": "store",
+    "read_s": 1.583399708,
+    "trace_bytes": 310493523,
+    "store_bytes": 103234200
+  },
+  "counters": {
+    "profile": 13,
+    "cache_key": "Apple M4 Max|40|27.2.1|xctrace version 27.2 (27B52)",
+    "xctrace_version": "xctrace version 27.2 (27B52)",
+    "count": 84,
+    "list": [
+      {
+        "id": 0,
+        "name": "RT Unit Active",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 1,
+        "name": "VS Occupancy",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 2,
+        "name": "FS Occupancy",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 3,
+        "name": "Kernel Occupancy",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 4,
+        "name": "Total Occupancy",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 5,
+        "name": "Occupancy Manager Target",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 6,
+        "name": "L1 Eviction Rate",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 7,
+        "name": "Instruction Throughput Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 8,
+        "name": "Instruction Throughput Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 9,
+        "name": "Vertex Shader Launch Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 10,
+        "name": "Fragment Shader Launch Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 11,
+        "name": "Compute Shader Launch Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 12,
+        "name": "ALU Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 13,
+        "name": "F32 Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 14,
+        "name": "F32 Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 15,
+        "name": "F16 Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 16,
+        "name": "F16 Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 17,
+        "name": "Integer and Conditional Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 18,
+        "name": "Integer and Conditional Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 19,
+        "name": "Control Flow Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 20,
+        "name": "Control Flow Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 21,
+        "name": "Integer and Complex Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 22,
+        "name": "Integer and Complex Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 23,
+        "name": "L1 Cache Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 24,
+        "name": "L1 Cache Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 25,
+        "name": "L1 Total Residency",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 26,
+        "name": "L1 Buffer Residency",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 27,
+        "name": "L1 Imageblock Residency",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 28,
+        "name": "L1 RT Scratch Residency",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 29,
+        "name": "L1 Register Residency",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 30,
+        "name": "L1 Threadgroup Residency",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 31,
+        "name": "L1 Other Residency",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 32,
+        "name": "Buffer L1 Read Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 33,
+        "name": "ThreadGroup L1 Read Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 34,
+        "name": "ImageBlock L1 Read Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 35,
+        "name": "Stack L1 Read Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 36,
+        "name": "Register L1 Read Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 37,
+        "name": "RT Scratch L1 Read Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 38,
+        "name": "Other L1 Read Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 39,
+        "name": "Buffer L1 Write Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 40,
+        "name": "ThreadGroup L1 Write Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 41,
+        "name": "ImageBlock L1 Write Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 42,
+        "name": "Stack L1 Write Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 43,
+        "name": "RT Scratch L1 Write Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 44,
+        "name": "Register L1 Write Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 45,
+        "name": "Other L1 Write Accesses",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 46,
+        "name": "Buffer L1 Miss Rate",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 47,
+        "name": "Vertex Shader Launch Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 48,
+        "name": "Fragment Shader Launch Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 49,
+        "name": "Compute Shader Launch Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 50,
+        "name": "Total SIMD Groups Inflight",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 51,
+        "name": "Vertex SIMD Groups Inflight",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 52,
+        "name": "Fragment SIMD Groups Inflight",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 53,
+        "name": "Compute SIMD Groups Inflight",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 54,
+        "name": "L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 55,
+        "name": "L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 56,
+        "name": "Threadgroup Memory L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 57,
+        "name": "Threadgroup Memory L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 58,
+        "name": "Imageblock L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 59,
+        "name": "Imageblock L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 60,
+        "name": "RT Scratch L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 61,
+        "name": "RT Scratch L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 62,
+        "name": "Unclassified L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 63,
+        "name": "Unclassified L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 64,
+        "name": "Register L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 65,
+        "name": "Register L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 66,
+        "name": "Stack L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 67,
+        "name": "Stack L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 68,
+        "name": "Buffer L1 Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 69,
+        "name": "Buffer L1 Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1673.5
+      },
+      {
+        "id": 70,
+        "name": "Texture Read Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1098.5
+      },
+      {
+        "id": 71,
+        "name": "Texture Read Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1098.5
+      },
+      {
+        "id": 72,
+        "name": "Texture Read Cache Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1098.5
+      },
+      {
+        "id": 73,
+        "name": "Texture Read Cache Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1098.5
+      },
+      {
+        "id": 74,
+        "name": "Texture Write Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1098.5
+      },
+      {
+        "id": 75,
+        "name": "Texture Write Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 1098.5
+      },
+      {
+        "id": 76,
+        "name": "GPU Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      },
+      {
+        "id": 77,
+        "name": "GPU Read Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      },
+      {
+        "id": 78,
+        "name": "GPU Write Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      },
+      {
+        "id": 79,
+        "name": "MMU Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      },
+      {
+        "id": 80,
+        "name": "MMU Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      },
+      {
+        "id": 81,
+        "name": "Last Level Cache Limiter",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      },
+      {
+        "id": 82,
+        "name": "Last Level Cache Utilization",
+        "kind": "Percentage",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      },
+      {
+        "id": 83,
+        "name": "Last Level Cache Bandwidth",
+        "kind": "Value",
+        "rings": 1,
+        "weighted": false,
+        "typical_rows": 834.0
+      }
+    ]
+  },
+  "rows": {
+    "value_rows": 13866262,
+    "accelerators": {
+      "4294968461": 13866262
+    },
+    "bins_with_rows": 106,
+    "skipped": 0,
+    "duplicate": 0,
+    "bad_ring": 0,
+    "reused_index": 0,
+    "missed_refs": 0
+  },
+  "probe": {
+    "from_cache": true,
+    "chosen": 13
+  },
+  "environment": {
+    "macos": "27.2.1",
+    "chip": "Apple M4 Max",
+    "cores": 40
+  },
+  "bins": {
+    "bin_ms": 100,
+    "kept": 71,
+    "outside": 6,
+    "partial": 29,
+    "never_sent": 0,
+    "incomplete": 0,
+    "missing": 0,
+    "no_ioreport": 0,
+    "window": [
+      1795096552907439000,
+      1795096565103803000
+    ]
+  }
+}

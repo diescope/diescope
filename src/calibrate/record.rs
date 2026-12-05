@@ -4,6 +4,8 @@ use super::judge::{self, Geometry, Point, Verdict};
 use super::kernels::WORKLOADS;
 use super::live::UnitRun;
 use super::rig::Steps;
+#[cfg(any(target_os = "macos", test))]
+use crate::collect::apple::calibrate::{self as apple, Done, Outcome, COPY_NAMES};
 use crate::collect::Layout;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
@@ -45,6 +47,9 @@ pub(super) struct Record {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) hotspot_limit: Option<String>,
     pub(super) units: Vec<UnitEntry>,
+    /// What the Mac known-load check adds to the record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    known_load: Option<Value>,
 }
 
 /// The GPU a record is for, as a report names it.
@@ -176,6 +181,7 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
         sampling: Some(steps),
         hotspot_limit: heat_limit,
         units,
+        known_load: None,
     }
 }
 
@@ -190,6 +196,86 @@ fn implied_of(unit: &str, geometry: Geometry) -> Option<Implied> {
     }
     let w = WORKLOADS.iter().find(|w| w.unit == unit)?;
     Some(Box::new(move |p| (w.implied)(p, geometry)))
+}
+
+#[cfg(any(target_os = "macos", test))]
+/// The record of a Mac known-load check: an FP32 entry and, where the chip's table has a
+/// memory unit, its entry, each passing when every verdict it rests on passed. The record
+/// never says a load reached the chip's peak.
+pub(super) fn build_apple(done: &Done, now_s: u64) -> Record {
+    let named = |name: &str| done.verdicts.iter().find(|v| v.name == name);
+    let step = |name: &str| named(name).and_then(|v| serde_json::to_value(v).ok());
+    let entry = |unit: &apple::UnitFacts, gated: &[&str], loads: &[&str], ceiling: Option<f64>| {
+        let judged: Vec<&apple::Verdict> = gated.iter().filter_map(|n| named(n)).collect();
+        let any = |o: Outcome| judged.iter().any(|v| v.result == o);
+        let verdict = match (any(Outcome::Fail), any(Outcome::CannotCheck)) {
+            (true, _) => Verdict::Fail,
+            (false, true) => Verdict::Inconclusive,
+            _ => Verdict::Pass,
+        };
+        let said = |pass: bool| -> Vec<String> {
+            (judged.iter())
+                .filter(|v| (v.result == Outcome::Pass) == pass)
+                .map(|v| format!("{}: {}", v.name, v.detail))
+                .collect()
+        };
+        UnitEntry {
+            name: unit.name.clone(),
+            key: unit.key.clone(),
+            recipe: Some(unit.recipe.clone()),
+            calibrated_recipe: None,
+            verdict,
+            ceiling_pct: ceiling,
+            peak_unconfirmed: true,
+            alu_peak_per_sm: None,
+            reasons: said(false),
+            checks: said(true),
+            loads: (loads.iter().filter_map(|n| step(n))).collect(),
+        }
+    };
+    let number = |name: &str, key: &str| named(name).and_then(|v| v.numbers.get(key).copied());
+    let mut units = vec![entry(
+        &done.unit,
+        &["fp32", "edge", "idle"],
+        &["fp32", "half_duty"],
+        number("fp32", "read_pct"),
+    )];
+    if let Some(memory) = &done.memory {
+        let loads = COPY_NAMES;
+        units.push(entry(
+            memory,
+            &["memory"],
+            &loads,
+            number("memory", "ceiling_pct"),
+        ));
+    }
+    Record {
+        kind: "calibration",
+        schema: SCHEMA,
+        method: crate::run::METHOD,
+        quick: false,
+        date: utc(now_s),
+        diescope: crate::VERSION,
+        commit: crate::COMMIT,
+        gpu: GpuInfo {
+            name: done.gpu.name.clone(),
+            driver: done.gpu.driver.clone(),
+            chip: done.gpu.chip.clone(),
+            unit_table: done.gpu.unit_table.clone(),
+        },
+        compute_capability: None,
+        sms: None,
+        fp32_lanes_per_sm: None,
+        sampling: None,
+        hotspot_limit: None,
+        units,
+        known_load: Some(serde_json::json!({
+            "swiftc_version": done.swiftc_version,
+            "establishes_peak": false,
+            "step": step("edge"),
+            "idle": step("idle"),
+        })),
+    }
 }
 
 /// "L2 peak unconfirmed": the units named, or `None` when no name is given.

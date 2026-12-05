@@ -7,6 +7,7 @@ use crate::collect::{self, ChipSource, ClockPower, DeviceSource, Identity, Layou
 use crate::collect::{MemoryTraffic, TrafficRow};
 use crate::collect::{UtilSource, UtilSpan};
 
+pub(crate) mod calibrate;
 #[cfg(target_os = "macos")]
 mod iokit;
 pub(crate) mod ioreport;

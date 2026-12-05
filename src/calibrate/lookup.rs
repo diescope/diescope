@@ -60,6 +60,8 @@ struct Want<'a> {
     table: String,
     /// Each compute and memory unit: display name, key and recipe, in table order.
     units: Vec<(&'a str, String, Option<Value>)>,
+    /// Unit names the source knows for this GPU; the table may lack some.
+    known: Vec<&'a str>,
 }
 
 /// What `run` reports of calibration: the note line and its parts as `report.json` has them.
@@ -105,8 +107,19 @@ fn found_in(dir: &Path, id: &Identity, layout: &Layout) -> Found {
         driver: id.driver.as_deref(),
         table,
         units: units.collect(),
+        known: known_names(id),
     };
     label(dir, &want)
+}
+
+#[cfg(not(any(target_os = "macos", test)))]
+fn known_names(_: &Identity) -> Vec<&'static str> {
+    Vec::new()
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn known_names(id: &Identity) -> Vec<&'static str> {
+    crate::collect::apple::units::known_unit_names(&id.name, id.architecture.as_deref())
 }
 
 fn label(dir: &Path, want: &Want) -> Found {
@@ -174,9 +187,11 @@ fn describe(f: &File, file: &str, want: &Want) -> Found {
             .find(|u| u.key == key)
             .map_or(Verdict::NotCalibrated, |u| u.verdict)
     };
+    let absent = (want.known.iter()).filter(|k| !want.units.iter().any(|(n, _, _)| n == *k));
     let given: Vec<(&str, Verdict)> = (want.units.iter())
         .filter(|(_, key, _)| *key != "l1" || verdict(key) != Verdict::NotCalibrated)
         .map(|(name, key, _)| (*name, verdict(key)))
+        .chain(absent.map(|k| (*k, Verdict::NotCalibrated)))
         .collect();
     let passed = given.iter().filter(|(_, v)| *v == Verdict::Pass).count();
     let flagged: Vec<&str> = (want.units.iter())

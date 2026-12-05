@@ -771,6 +771,21 @@ pub(crate) fn unit_table(id: &Identity) -> Option<String> {
     nvidia::units::key_for(id.architecture.as_deref(), id.compute_capability)
         .map(str::to_string)
         .or_else(|| amd::units::table_key(id.architecture.as_deref(), &id.name))
+        .or_else(|| apple_table(id))
+}
+
+#[cfg(not(any(target_os = "macos", test)))]
+fn apple_table(_: &Identity) -> Option<String> {
+    None
+}
+
+/// A Mac GPU's table: the checked chip's key, else "xctrace". The chip is the name
+/// without its "(N-core GPU)".
+#[cfg(any(target_os = "macos", test))]
+fn apple_table(id: &Identity) -> Option<String> {
+    let chip = apple::units::chip_of(&id.name)?;
+    let checked = apple::units::checked(id.architecture.as_deref(), Some(chip));
+    Some(checked.map_or("xctrace", |c| c.key).to_string())
 }
 
 /// Opens device `index` of `count`, and no other.
