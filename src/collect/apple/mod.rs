@@ -10,7 +10,15 @@ use crate::collect::{UtilSource, UtilSpan};
 #[cfg(target_os = "macos")]
 mod iokit;
 pub(crate) mod ioreport;
+#[allow(dead_code)]
+mod plist;
 pub(crate) mod units;
+#[allow(dead_code)]
+mod xctrace_parse;
+#[allow(dead_code)]
+mod xctrace_store;
+#[allow(dead_code)]
+mod xctrace_template;
 
 /// The `gpu_util_source` of a Mac run: GPU Stats / GPU Performance States / GPUPH.
 pub(crate) const UTIL_SOURCE: &str = "ioreport-gpuph";
