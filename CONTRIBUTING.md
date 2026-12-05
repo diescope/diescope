@@ -28,6 +28,8 @@ cargo test
 
 The repo pins the Rust toolchain in `rust-toolchain.toml`, so every machine runs the same Rust and clippy. To bump it, change `channel` there and fix any new lints in the same PR. The crate itself builds on Rust 1.88 and later.
 
+`scripts/check-commit-body.sh` also fails any commit message that names team process, such as batch or slice numbers, private branch names, review rounds or home paths.
+
 CI runs the same checks on every push and pull request, on x86_64 and ARM Linux, and runs the tests again on that oldest Rust.
 
 Tests run on recorded data, kept beside the tests that use it, and on a fake device that stands in for a GPU, so they run on any machine. Recorded CUPTI calls are described in `src/collect/nvidia/testdata/cupti/README.md`, and CUPTI's recorded answers about the unit tables in `cupti/README.md`.
