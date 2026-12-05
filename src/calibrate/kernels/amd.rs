@@ -4,6 +4,7 @@
 //! `src`, `dst`, `vecs`, `iters`, `stamps`. A kernel writes a block's stamps as
 //! `kernels::STAMP_BYTES` of words, with ticks of the 100 MHz `s_memrealtime` clock.
 
+pub(super) mod hip;
 pub(super) mod loader;
 
 use anyhow::{anyhow, Result};
@@ -53,6 +54,8 @@ pub(in crate::calibrate) struct AmdWorkload {
     pub(in crate::calibrate) unit: &'static str,
     pub(in crate::calibrate) entry: &'static str,
     pub(in crate::calibrate) counted: Counted,
+    /// Dynamic LDS a workgroup asks for.
+    pub(in crate::calibrate) shared: u32,
     /// The work one pass counts on `blocks` workgroups, given the `vecs` 16-byte
     /// vectors in each stream buffer.
     work_per_pass: fn(blocks: u64, vecs: u64) -> f64,
@@ -109,35 +112,40 @@ impl AmdWorkload {
 }
 
 /// The units calibrate has gfx942 workloads for. Nothing runs them yet.
-pub(in crate::calibrate) const AMD_WORKLOADS: [AmdWorkload; 5] = [
+pub(in crate::calibrate) static AMD_WORKLOADS: [AmdWorkload; 5] = [
     AmdWorkload {
         unit: "Matrix",
         entry: "matrix_mfma",
         counted: Counted::Flops,
+        shared: LDS_BYTES,
         work_per_pass: |b, _| (b * WAVES * MFMA_UNROLL * MFMA_CHAINS * MFMA_FLOPS) as f64,
     },
     AmdWorkload {
         unit: "Vector",
         entry: "vector_fma",
         counted: Counted::Flops,
+        shared: LDS_BYTES,
         work_per_pass: |b, _| (b * THREADS as u64 * UNROLL * CHAINS * 2) as f64,
     },
     AmdWorkload {
         unit: "L2",
         entry: "l2_read",
         counted: Counted::Bytes,
+        shared: LDS_BYTES,
         work_per_pass: |b, _| (b * THREADS as u64 * L2_UNROLL * 4 * SLOT_BYTES) as f64,
     },
     AmdWorkload {
         unit: "LDS",
         entry: "lds_read",
         counted: Counted::Bytes,
+        shared: LDS_BYTES,
         work_per_pass: |b, _| (b * THREADS as u64 * LDS_UNROLL * 4 * SLOT_BYTES) as f64,
     },
     AmdWorkload {
         unit: "HBM",
         entry: "hbm_copy",
         counted: Counted::Bytes,
+        shared: 0,
         work_per_pass: |_, vecs| (vecs * SLOT_BYTES * 2) as f64,
     },
 ];

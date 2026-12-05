@@ -95,8 +95,8 @@ pub(in crate::calibrate) fn load_object<R: Runtime>(rt: &R) -> Result<R::Module>
     rt.load().context("hipModuleLoadData")
 }
 
-type HipResult = c_int;
-type Handle = *mut c_void;
+pub(super) type HipResult = c_int;
+pub(super) type Handle = *mut c_void;
 
 /// `hipDeviceProp_tR0600` is 1472 bytes with 8-byte alignment (sizeof and alignof
 /// compiled against ROCm 10.2's hip_runtime_api.h).
@@ -129,6 +129,17 @@ macro_rules! sym {
 }
 
 impl Hip {
+    /// The runtime's index of the device.
+    pub(super) fn ordinal(&self) -> i32 {
+        self.device
+    }
+
+    /// The runtime's function `name`, as the signature `T` hip_runtime_api.h gives it.
+    pub(super) fn symbol<T: Copy>(&self, name: &str) -> Result<T> {
+        let sym = unsafe { self._lib.get::<T>(name.as_bytes()) };
+        Ok(*sym.with_context(|| format!("libamdhip64 lacks {name}"))?)
+    }
+
     /// Opens libamdhip64 and the GPU at `bus_id` (`0000:c1:00.0`).
     pub(in crate::calibrate) fn open(bus_id: &str) -> Result<Self> {
         let names = ["libamdhip64.so", "libamdhip64.so.7", "libamdhip64.so.6"];
@@ -160,7 +171,7 @@ impl Hip {
         Ok(hip)
     }
 
-    fn check(&self, rc: HipResult, what: &str) -> Result<()> {
+    pub(super) fn check(&self, rc: HipResult, what: &str) -> Result<()> {
         if rc == 0 {
             return Ok(());
         }
@@ -172,8 +183,16 @@ impl Hip {
 /// A loaded module, unloaded on drop.
 pub(in crate::calibrate) struct Module<'h> {
     hip: &'h Hip,
-    #[allow(dead_code)]
-    pub(in crate::calibrate) handle: Handle,
+    handle: Handle,
+}
+
+impl Module<'_> {
+    /// The module's handle, which stays loaded until the process ends.
+    pub(super) fn into_raw(self) -> Handle {
+        let handle = self.handle;
+        std::mem::forget(self);
+        handle
+    }
 }
 
 impl Drop for Module<'_> {

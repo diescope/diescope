@@ -8,6 +8,9 @@
 mod convert;
 mod device;
 mod hbm;
+// The calibrate rig reads the heat; nothing calls it yet.
+#[allow(dead_code)]
+pub(crate) mod heat;
 
 use super::sym;
 use anyhow::{bail, Result};
@@ -84,6 +87,7 @@ const _: () = {
 type InitFn = unsafe extern "C" fn(u64) -> Status;
 type ShutDownFn = unsafe extern "C" fn() -> Status;
 type VersionFn = unsafe extern "C" fn(*mut Version) -> Status;
+type TempFn = unsafe extern "C" fn(Handle, u32, u32, *mut i64) -> Status;
 type StatusTextFn = unsafe extern "C" fn(Status, *mut *const c_char) -> Status;
 type SocketsFn = unsafe extern "C" fn(*mut u32, *mut Handle) -> Status;
 type ProcessorsFn = unsafe extern "C" fn(Handle, *mut u32, *mut Handle) -> Status;
@@ -127,6 +131,8 @@ pub(crate) struct Smi {
     activity: ActivityFn,
     /// `amdsmi_get_gpu_metrics_info`, when the library has it.
     metrics: Option<MetricsFn>,
+    /// `amdsmi_get_temp_metric`, when the library has it.
+    temp: Option<TempFn>,
     /// The loaded library's version, for the report.
     lib_version: (u32, u32, u32),
     /// Held across every call into amd-smi, which doesn't document its calls as safe
@@ -263,6 +269,7 @@ impl Smi {
                 driver: sym(lookup, b"amdsmi_get_gpu_driver_info")?,
                 activity: sym(lookup, b"amdsmi_get_gpu_activity")?,
                 metrics: sym(lookup, b"amdsmi_get_gpu_metrics_info").ok(),
+                temp: sym(lookup, b"amdsmi_get_temp_metric").ok(),
                 lib_version,
                 _lib: None,
                 calls: Mutex::new(()),
