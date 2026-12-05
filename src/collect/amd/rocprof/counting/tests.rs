@@ -106,6 +106,7 @@ fn shared(replay: Replay, hbm: Result<f64, String>) -> Shared {
             })
             .collect(),
         cus: CUS,
+        counts: Vec::new(),
         hbm: Box::new(move || hbm.clone()),
         hbm_restart: Box::new(|| {}),
         state: Mutex::new(State::default()),

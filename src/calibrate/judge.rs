@@ -2,7 +2,7 @@
 //! unit are here, FP32's too; each other unit's verdict is in `judge/<unit>.rs`.
 //!
 
-pub(super) mod amd;
+pub(crate) mod amd;
 pub(super) mod dram;
 pub(super) mod hbm;
 pub(super) mod int;

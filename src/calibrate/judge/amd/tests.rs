@@ -188,3 +188,39 @@ fn a_pipe_load_without_its_counts_is_inconclusive_naming_the_count() {
         ]
     );
 }
+
+#[test]
+fn a_sample_from_the_calibrate_layout_gives_every_judge_a_verdict() {
+    use crate::collect::amd::rocprof::calibrate_layout;
+    use crate::collect::Recipe;
+    let layout = calibrate_layout(Some("gfx942"), "AMD Instinct MI300X");
+    let keys: Vec<&str> = (layout.counts.iter())
+        .filter_map(|c| match c.recipe {
+            Recipe::Count { metric, .. } => Some(metric),
+            _ => None,
+        })
+        .collect();
+    let carried = |mut p: Point| {
+        for k in &keys {
+            p.count_rates.insert((*k).to_string(), p.work / 2.0);
+        }
+        p
+    };
+    let loads = |peak: f64| {
+        CUS.map(|c| carried(point(c, peak * 0.976, peak, None)))
+            .to_vec()
+    };
+    let judged = [
+        judge_matrix(&loads(MATRIX_FLOPS_PER_CU_CLOCK), G),
+        judge_lds(&loads(LDS_BYTES_PER_CU_CLOCK), G),
+        judge_vector(&loads(1.63), G),
+        judge_l2(&loads(1.0), G),
+    ];
+    for j in judged {
+        assert!(
+            j.reasons.iter().all(|r| !r.contains("is missing")),
+            "{:?}",
+            j.reasons
+        );
+    }
+}
