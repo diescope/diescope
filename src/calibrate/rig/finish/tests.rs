@@ -447,3 +447,57 @@ fn a_recorded_load_with_spans_and_no_pair_is_refused_through_the_point_path() {
         "{e}"
     );
 }
+
+fn words(first: u64, last: u64) -> Vec<u64> {
+    vec![1_000, 1_000, 7, !first, last]
+}
+
+#[test]
+fn realtime_stamps_at_100_mhz_are_ten_nanoseconds_a_tick() {
+    let s = StampClock::Realtime.decode(&words(500, 1500))[0];
+    assert_eq!(s.cycles, 1_000);
+    assert_eq!(s.ns, 10_000);
+    assert_eq!(s.first_start_ns, Some(5_000));
+    assert_eq!(s.last_end_ns, Some(15_000));
+    assert_eq!(s.smid, 7);
+}
+
+#[test]
+fn global_timer_stamps_are_already_nanoseconds() {
+    let s = StampClock::GlobalTimer.decode(&words(500, 1500))[0];
+    assert_eq!(
+        (s.ns, s.first_start_ns, s.last_end_ns),
+        (1_000, Some(500), Some(1_500))
+    );
+}
+
+#[test]
+fn a_block_that_never_wrote_has_no_span() {
+    let s = StampClock::Realtime.decode(&[0, 0, 0, 0, 0])[0];
+    assert_eq!((s.first_start_ns, s.last_end_ns), (None, None));
+}
+
+#[test]
+fn realtime_stamps_through_finish_give_coverage_duration_and_clock() {
+    let (busy_ticks, window_ticks) = (9_950_000u64, 10_000_000u64);
+    let cycles = 189_050_000u64;
+    let mut w = Vec::new();
+    for b in 0..304u64 {
+        w.extend([cycles, busy_ticks, b, !1_000, 1_000 + window_ticks]);
+    }
+    let stamps = StampClock::Realtime.decode(&w);
+    let batches = Batches {
+        window: Some((10_000_000_000, 10_100_000_000)),
+        work: 1.0,
+        ..Batches::default()
+    };
+    let p = Point {
+        blocks: 304,
+        ..Point::default()
+    };
+    let p = finish(p, &batches, &stamps, Vec::new(), &layout(), 1);
+    assert!((p.coverage.unwrap() - 0.995).abs() < 1e-12);
+    assert_eq!(p.window_s, 0.1);
+    assert!((p.clock_mhz.unwrap() - 1900.0).abs() < 1e-9);
+    assert!(p.smids_distinct);
+}
