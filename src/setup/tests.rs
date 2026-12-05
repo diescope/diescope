@@ -191,3 +191,188 @@ fn a_multi_line_fix_is_indented_under_its_first_line() {
         "{out}"
     );
 }
+
+const DEVELOPER: &str = "/Applications/Xcode.app/Contents/Developer";
+const XCTRACE: &str = "xctrace version 27.0 (27A266a)";
+const ENABLED: &str = "Developer mode is currently enabled.";
+const DISABLED: &str = "Developer mode is currently disabled.";
+
+struct Recorded {
+    select: Result<&'static str, &'static str>,
+    version: Result<&'static str, &'static str>,
+    license: Result<i32, &'static str>,
+    mode: Result<&'static str, &'static str>,
+}
+
+fn mac() -> Recorded {
+    Recorded {
+        select: Ok(DEVELOPER),
+        version: Ok(XCTRACE),
+        license: Ok(0),
+        mode: Ok(ENABLED),
+    }
+}
+
+fn text(r: Result<&'static str, &'static str>) -> Result<String> {
+    r.map(String::from).map_err(|e| anyhow::anyhow!(e))
+}
+
+fn apple(r: Recorded) -> Vec<Line> {
+    use std::os::unix::process::ExitStatusExt;
+    let ran = std::cell::Cell::new(false);
+    let l = apple_lines(&apple_facts(
+        || text(r.select),
+        || text(r.version),
+        || {
+            ran.set(true);
+            r.license
+                .map(|c| std::process::ExitStatus::from_raw(c << 8))
+                .map_err(|e| anyhow::anyhow!(e))
+        },
+        || text(r.mode),
+    ));
+    let selected = r.select.is_ok();
+    assert_eq!(
+        ran.get(),
+        selected,
+        "the license check runs after xcode-select answers"
+    );
+    l
+}
+
+#[test]
+fn a_mac_with_xcode_and_developer_mode_passes() {
+    let l = apple(mac());
+    assert_eq!(
+        texts(&l),
+        [
+            (
+                true,
+                "Selected developer directory: /Applications/Xcode.app/Contents/Developer"
+            ),
+            (true, "xctrace: xctrace version 27.0 (27A266a)"),
+            (true, "Xcode license accepted"),
+            (true, "Developer Mode on"),
+        ]
+    );
+    assert_eq!(exit_code(&l), ExitCode::SUCCESS);
+}
+
+#[test]
+fn developer_mode_off_names_its_fix() {
+    let l = apple(Recorded {
+        mode: Ok(DISABLED),
+        ..mac()
+    });
+    assert_missing(
+        &l,
+        3,
+        "Developer Mode off",
+        &["sudo DevToolsSecurity -enable"],
+    );
+    assert_eq!(exit_code(&l), ExitCode::FAILURE);
+}
+
+#[test]
+fn developer_mode_with_no_usable_answer_cannot_be_verified() {
+    for mode in [
+        Ok(""),
+        Ok("usage: DevToolsSecurity"),
+        Err("exited with status 1"),
+    ] {
+        let l = apple(Recorded { mode, ..mac() });
+        assert_missing(
+            &l,
+            3,
+            "Developer Mode could not be verified (DevToolsSecurity -status gave no answer)",
+            &["sudo DevToolsSecurity -enable"],
+        );
+    }
+}
+
+#[test]
+fn a_license_exit_status_picks_its_line_and_fix() {
+    let cases = [
+        (
+            69,
+            "Xcode license not accepted",
+            "sudo xcodebuild -license accept",
+        ),
+        (1, "Xcode license check failed", "xcodebuild -license check"),
+    ];
+    for (code, line, fix) in cases {
+        let l = apple(Recorded {
+            license: Ok(code),
+            ..mac()
+        });
+        assert_missing(&l, 2, line, &[fix]);
+    }
+    let l = apple(Recorded {
+        license: Err("could not run xcodebuild"),
+        ..mac()
+    });
+    assert_missing(
+        &l,
+        2,
+        "Xcode license check failed",
+        &["xcodebuild -license check"],
+    );
+}
+
+#[test]
+fn xcode_selected_without_xctrace_still_checks_the_license() {
+    let l = apple(Recorded {
+        version: Err("exited with status 72"),
+        license: Ok(69),
+        ..mac()
+    });
+    assert_eq!(l.len(), 3);
+    assert_missing(
+        &l,
+        0,
+        "xctrace isn't available (xcode-select -p gives /Applications/Xcode.app/Contents/Developer): chip counters on Apple need full Xcode",
+        &["Install full Xcode"],
+    );
+    assert_missing(
+        &l,
+        1,
+        "Xcode license not accepted",
+        &["sudo xcodebuild -license accept"],
+    );
+}
+
+#[test]
+fn a_failed_xcode_select_leaves_the_license_unchecked() {
+    let l = apple(Recorded {
+        select: Err("exited with status 2"),
+        ..mac()
+    });
+    assert_missing(
+        &l,
+        0,
+        "couldn't run xcode-select: exited with status 2",
+        &["sudo xcode-select -s /Applications/Xcode.app"],
+    );
+    assert_missing(
+        &l,
+        1,
+        "Xcode license not checked: developer directory unavailable",
+        &["Install full Xcode"],
+    );
+}
+
+#[test]
+fn developer_mode_reads_both_recorded_answers() {
+    assert_eq!(developer_mode(ENABLED), Some(true));
+    assert_eq!(developer_mode(DISABLED), Some(false));
+    assert_eq!(developer_mode(""), None);
+}
+
+#[test]
+fn the_mac_report_has_its_own_title() {
+    let out = section("Apple GPU: counters through xctrace", &apple(mac()));
+    assert!(
+        out.starts_with("Apple GPU: counters through xctrace\n  ok       Selected"),
+        "{out}"
+    );
+}

@@ -13,6 +13,8 @@ pub(crate) mod ioreport;
 #[allow(dead_code)]
 mod plist;
 pub(crate) mod units;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) mod xctrace;
 #[allow(dead_code)]
 mod xctrace_parse;
 #[allow(dead_code)]
