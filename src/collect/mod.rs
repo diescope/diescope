@@ -3,6 +3,8 @@
 //! GPU-Util doesn't count, holders). The rest of Diescope works only with
 //! these traits and the types here, never with NVML or CUPTI directly.
 
+#[cfg(any(target_os = "macos", test))]
+pub(crate) mod apple;
 pub(crate) mod catalog;
 pub(crate) mod fake;
 pub(crate) mod nvidia;
@@ -479,6 +481,10 @@ pub(crate) struct ClockPower {
     pub(crate) clock_mhz: Option<f64>,
     /// Mean power over the window, W; `None` when the machine gives no GPU energy.
     pub(crate) power_w: Option<f64>,
+    /// The share of the window the power was read over, 0 to 1.
+    pub(crate) power_coverage: f64,
+    /// The share of the GPU's powered time the clock table covers, 0 to 1.
+    pub(crate) clock_coverage: f64,
 }
 
 /// Whole-run memory traffic as a source reads it: a diagnostic, never a unit.
@@ -558,9 +564,25 @@ pub(crate) fn open(index: u32) -> Result<Gpu> {
     if fake::requested() {
         return open_fake(index);
     }
+    #[cfg(target_os = "macos")]
+    if let Some(mut gpu) = apple_or_none(open_one(1, index, |_| apple::open_gpu()))? {
+        gpu.index = index;
+        return Ok(gpu);
+    }
     let mut gpu = nvidia::open(index)?.ok_or_else(|| anyhow::anyhow!(NO_GPU))?;
     gpu.index = index;
     Ok(gpu)
+}
+
+/// An Apple GPU that opened, or `None` on a Mac with no supported Apple GPU, where the
+/// NVIDIA path may still find one. Any other failure keeps its text.
+#[cfg(any(target_os = "macos", test))]
+fn apple_or_none(opened: Result<Gpu>) -> Result<Option<Gpu>> {
+    match opened {
+        Ok(gpu) => Ok(Some(gpu)),
+        Err(e) if e.is::<apple::NoAppleGpu>() => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 /// The fake GPU. One, so another index fails as a missing GPU does.
@@ -679,6 +701,18 @@ mod tests {
         assert_eq!(&v[..3], &[1.0, 2.0, 50.0]);
         assert!(v[3].is_nan(), "unavailable engine is NaN");
         assert_eq!(v[4], 9.0);
+    }
+
+    #[test]
+    fn only_a_missing_apple_gpu_falls_through_to_nvidia() {
+        let none = apple_or_none(Err(apple::NoAppleGpu.into()));
+        assert!(none.unwrap().is_none());
+        let lost = "couldn't subscribe to IOReport's GPU channels";
+        let e = apple_or_none(Err(anyhow::anyhow!(lost))).err().unwrap();
+        assert_eq!(e.to_string(), lost);
+        let bad = open_one(1, 3, |_| -> Result<Gpu> { unreachable!() });
+        let e = apple_or_none(bad).err().unwrap();
+        assert_eq!(e.to_string(), "no GPU 3 here; GPUs are numbered 0 to 0");
     }
 
     #[test]

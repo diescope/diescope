@@ -489,6 +489,8 @@ fn a_source_with_clock_power_and_traffic_adds_optional_fields() {
         clock_power: Some(collect::ClockPower {
             clock_mhz: Some(1000.0),
             power_w: Some(12.5),
+            power_coverage: 1.0,
+            clock_coverage: 1.0,
         }),
         memory_traffic: Some(collect::MemoryTraffic {
             gbs: 100.0,
@@ -527,6 +529,58 @@ fn a_source_without_counters_lists_its_units_unmeasured() {
         .as_array()
         .unwrap()
         .contains(&json!("chip counters: none")));
+    assert_eq!(j["measurement"]["gpu_util_source"], "ioreport-gpuph");
+}
+
+/// Power read over a tenth of the run is no run power: the report names the coverage
+/// and holds the watts back.
+#[test]
+fn power_under_the_coverage_minimum_is_withheld() {
+    let r = recorded();
+    let m = measured(&r);
+    let power = |coverage| {
+        let c = collect::ClockPower {
+            clock_mhz: Some(1000.0),
+            power_w: Some(20.0),
+            power_coverage: coverage,
+            clock_coverage: 1.0,
+        };
+        json_of(&Input {
+            clock_power: Some(c),
+            ..input(&r, &m)
+        })
+    };
+    let low = power(0.01);
+    assert!(low["results"]["gpu_power_w"].is_null());
+    assert_eq!(low["results"]["gpu_power_coverage"], 0.01);
+    let full = power(0.95);
+    assert_eq!(full["results"]["gpu_power_w"], 20.0);
+    assert_eq!(full["results"]["gpu_power_coverage"], 0.95);
+}
+
+/// A clock whose table covers few of the powered ticks is no run clock: the report names
+/// the coverage and holds the MHz back.
+#[test]
+fn a_clock_under_the_coverage_minimum_is_withheld() {
+    let r = recorded();
+    let m = measured(&r);
+    let clock = |coverage| {
+        let c = collect::ClockPower {
+            clock_mhz: Some(1000.0),
+            power_w: Some(20.0),
+            power_coverage: 1.0,
+            clock_coverage: coverage,
+        };
+        json_of(&Input {
+            clock_power: Some(c),
+            ..input(&r, &m)
+        })
+    };
+    let low = clock(0.5);
+    assert!(low["results"]["gpu_clock_mhz"].is_null());
+    assert_eq!(low["results"]["gpu_clock_coverage"], 0.5);
+    let full = clock(1.0);
+    assert_eq!(full["results"]["gpu_clock_mhz"], 1000.0);
 }
 
 /// A zero GPU energy over a powered run reports no power, and says why.
@@ -539,6 +593,8 @@ fn zero_energy_over_a_powered_run_reports_no_power() {
         clock_power: Some(collect::ClockPower {
             clock_mhz: Some(1000.0),
             power_w: Some(0.0),
+            power_coverage: 1.0,
+            clock_coverage: 1.0,
         }),
         spans: &spans,
         ..input(&r, &m)
@@ -605,6 +661,8 @@ fn powered_ticks_outside_the_table_are_kept_beside_the_covered_ones() {
             clock_power: Some(collect::ClockPower {
                 clock_mhz: None,
                 power_w: Some(0.0),
+                power_coverage: 1.0,
+                clock_coverage: 1.0,
             }),
             spans: span,
             util: &[],

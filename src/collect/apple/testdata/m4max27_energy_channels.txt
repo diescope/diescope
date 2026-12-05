@@ -1,0 +1,3 @@
+Energy Model		GPU	format=1	unit=mJ
+Energy Model		GPU SRAM	format=1	unit=mJ
+Energy Model		GPU Energy	format=1	unit=nJ
