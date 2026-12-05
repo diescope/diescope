@@ -127,7 +127,9 @@ fn units_json(layout: &Layout, s: Option<&metrics::Summary>) -> Vec<Value> {
                 "key": key,
                 "name": name,
                 "class": layout.class(i).name(),
-                "meaning": collect::catalog::kind_of(&key).map(|k| k.meaning),
+                "meaning": info
+                    .and_then(|u| u.meaning)
+                    .or_else(|| collect::catalog::kind_of(&key).map(|k| k.meaning)),
                 "pct": s.and_then(|s| s.units[i]),
                 "available": s.map(|s| s.available[i]),
                 "recipe": info.and_then(|u| u.recipe.as_ref().map(recipe_json)),

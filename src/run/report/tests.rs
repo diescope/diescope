@@ -752,3 +752,30 @@ fn misaligned_readings_and_spans_replay_the_headline_from_the_csv() {
     let span_only = cells(csv.lines().nth(2).unwrap());
     assert_eq!((span_only[2].as_str(), span_only[4].as_str()), ("", "1000"));
 }
+
+/// A source's own meaning for a unit replaces the catalog's for its key; a unit with none
+/// keeps the catalog's, so every NVIDIA report reads as before.
+#[test]
+fn a_units_own_meaning_replaces_the_catalogs_text_for_its_key() {
+    let meaning_of = |layout: &Layout, key: &str| {
+        let rows = units_json(layout, None);
+        let row = rows.iter().find(|u| u["key"] == key).unwrap().clone();
+        row["meaning"].as_str().unwrap().to_string()
+    };
+    let amd = crate::collect::amd::units::layout_for(Some("gfx942"), "AMD Instinct MI300X");
+    let matrix = meaning_of(&amd, "tensor");
+    assert!(
+        matrix.contains("MFMA") && !matrix.contains("Tensor Cores"),
+        "{matrix}"
+    );
+    assert_eq!(
+        meaning_of(&amd, "l2"),
+        collect::catalog::L2.meaning,
+        "units without their own keep the catalog's"
+    );
+    let nvidia = crate::collect::nvidia::units::layout();
+    assert_eq!(
+        meaning_of(&nvidia, "tensor"),
+        collect::catalog::TENSOR.meaning
+    );
+}
