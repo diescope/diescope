@@ -1,6 +1,6 @@
 [package]
 name = "diescope"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2021"
 # The oldest stable that builds and passes cargo test, checked on 1.88. libloading needs
 # 1.88, and the tests need 1.87, for `std::io::pipe`.
