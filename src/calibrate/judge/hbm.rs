@@ -22,6 +22,18 @@ fn reading(p: &Point, g: Geometry) -> Result<f64, String> {
     };
     let before = valid("mem_acc_before", before)?;
     let after = valid("mem_acc_after", after)?;
+    if let Some(window) = p.counter_window_s {
+        let span = after.1.saturating_sub(before.1);
+        let room = window * 1000.0 + 1.0;
+        if span as f64 > room {
+            let over = (span as f64 - room).ceil();
+            return Err(format!(
+                "{here}: endpoints span {span} ms, the window {:.0} ms ({over} ms over): \
+                 the final read came after the load",
+                window * 1000.0
+            ));
+        }
+    }
     accumulated(before, after).map_err(|miss| match miss {
         HbmMiss::NoTick => format!("{here}: no tick between the endpoints"),
         _ => format!("{here}: the accumulator reads over 100%"),

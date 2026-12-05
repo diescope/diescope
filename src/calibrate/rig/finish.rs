@@ -13,8 +13,6 @@ use anyhow::Result;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::calibrate) enum StampClock {
     GlobalTimer,
-    // Read by the gfx942 calibrate path, which is not wired yet.
-    #[allow(dead_code)]
     Realtime,
 }
 

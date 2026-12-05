@@ -31,10 +31,18 @@ pub(super) fn family(cc: (i32, i32)) -> Option<&'static str> {
     }
 }
 
+/// Whether `arch` names an AMD GPU target.
+pub(super) fn is_amd(arch: &str) -> bool {
+    arch.starts_with("gfx")
+}
+
 /// The unit table for the GPU, once its architecture is one calibrate has workloads for.
 /// The architecture is judged first, so a chip with no table is refused by name.
 pub(super) fn unit_table(id: &Identity) -> Result<String> {
     let arch = id.architecture.as_deref().unwrap_or("this architecture");
+    if !SUPPORTED.contains(&arch) && is_amd(arch) {
+        bail!("calibrate has no workloads for {arch}; on AMD it runs on gfx942");
+    }
     if !SUPPORTED.contains(&arch) {
         bail!(
             "calibrate has no workloads for {arch}; it runs on Ampere, Ada, Hopper and Blackwell"

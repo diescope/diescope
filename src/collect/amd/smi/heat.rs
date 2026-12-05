@@ -3,6 +3,7 @@
 //! read: their structs are not checked for `libamd_smi` 25 and 26.
 
 use super::{Handle, Smi, TempFn, SUCCESS};
+use crate::calibrate::thermal::{self, START_MARGIN_C};
 use anyhow::{bail, Context, Result};
 use std::time::Duration;
 
@@ -11,12 +12,6 @@ use std::time::Duration;
 const HOTSPOT: u32 = 1;
 const CURRENT: u32 = 0;
 const CRITICAL: u32 = 5;
-
-/// Before a load starts, the GPU must be this far under its limit.
-const START_MARGIN_C: u32 = 10;
-const COOL_WAIT: Duration = Duration::from_secs(60);
-/// A load stops when the GPU comes this close to its limit.
-const STOP_MARGIN_C: u32 = 5;
 
 /// Readings amd-smi reports for a missing sensor are 0 or huge; none is a die at these.
 const PLAUSIBLE_C: std::ops::RangeInclusive<i64> = 1..=200;
@@ -123,49 +118,20 @@ impl<T: Thermal> AmdHeat<T> {
 
     /// Why a load must stop now, if it must. An unreadable temperature is an error.
     pub(crate) fn stop_reason(&self) -> Result<Option<String>> {
-        Ok(stop_reason(self.temperature()?, self.limit_c))
+        Ok(thermal::near_limit(
+            Some(self.temperature()?),
+            Some(self.limit_c),
+            "limit",
+        ))
     }
 
-    /// Waits, up to `COOL_WAIT`, until the GPU may start a load: the reason when it
+    /// Waits, up to `thermal::COOL_WAIT`, until the GPU may start a load: the reason when it
     /// still may not. An unreadable temperature is an error.
     pub(crate) fn wait_cool(&self) -> Result<Option<String>> {
         let second = Duration::from_secs(1);
-        let temp = || self.temperature();
-        cool_down(temp, self.limit_c, || std::thread::sleep(second))
+        let temp = || self.temperature().map(Some);
+        thermal::cool_down(temp, self.limit_c, || std::thread::sleep(second))
     }
-}
-
-fn cool_down(
-    mut temp: impl FnMut() -> Result<u32>,
-    limit_c: u32,
-    mut pause: impl FnMut(),
-) -> Result<Option<String>> {
-    for _ in 0..COOL_WAIT.as_secs() {
-        if cool_enough(temp()?, limit_c) {
-            return Ok(None);
-        }
-        pause();
-    }
-    Ok(still_hot(temp()?, limit_c))
-}
-
-fn stop_reason(temp_c: u32, limit_c: u32) -> Option<String> {
-    (temp_c + STOP_MARGIN_C >= limit_c)
-        .then(|| format!("the GPU reached {temp_c} °C, near its {limit_c} °C limit"))
-}
-
-fn cool_enough(temp_c: u32, limit_c: u32) -> bool {
-    temp_c + START_MARGIN_C <= limit_c
-}
-
-fn still_hot(temp_c: u32, limit_c: u32) -> Option<String> {
-    (!cool_enough(temp_c, limit_c)).then(|| {
-        format!(
-            "GPU at {temp_c} °C after {} s; needed {} °C or less",
-            COOL_WAIT.as_secs(),
-            limit_c - START_MARGIN_C
-        )
-    })
 }
 
 #[cfg(test)]

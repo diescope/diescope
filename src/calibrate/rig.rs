@@ -20,7 +20,7 @@ use crate::collect::{ChipSource, Layout, Sample};
 use crate::time::now_ns;
 use anyhow::Result;
 use batches::{Batches, Drain};
-use finish::{conclude_load, Concluded, StampClock};
+use finish::{conclude_load, Concluded};
 use stage::{run_batches, Live, Pace};
 use std::collections::VecDeque;
 pub(super) use timing::Timing;
@@ -61,13 +61,13 @@ pub(super) const QUICK: Steps = Steps {
 };
 
 /// A workload on a loaded module: how many passes a batch makes.
-struct Loop<'a, 'f, B: Backend> {
+struct Loop<'a, 'f, B: Backend + 'f> {
     f: &'a B::Function<'f>,
     pass: &'a dyn Pass<B>,
     passes: u32,
 }
 
-impl<B: Backend> Loop<'_, '_, B> {
+impl<'f, B: Backend + 'f> Loop<'_, 'f, B> {
     /// Queues one batch on `blocks` SMs and returns the work it launched.
     fn queue(&self, blocks: u32, shared: u32, stamps: &B::Buffer<'_>) -> Result<f64> {
         let (pass, passes) = (self.pass, self.passes);
@@ -109,6 +109,11 @@ pub(super) struct Rig<'a, B: Backend = Context> {
     pub(super) steps: Steps,
     pub(super) settle_stamps: &'a B::Buffer<'a>,
     pub(super) steady_stamps: &'a B::Buffer<'a>,
+    /// Called as each batch is reaped, with whether it is a measured one and whether more
+    /// are still queued behind it: the moments that bound the counter window (the last
+    /// settling batch's and the last measured batch's), for a source that reads something
+    /// else at them.
+    pub(super) on_reap: Option<&'a mut dyn FnMut(bool, bool)>,
 }
 
 /// The loads measured, and why measuring stopped if it did.
@@ -205,7 +210,7 @@ impl<'a, B: Backend> Rig<'a, B> {
         for j in 0..used {
             let mut words = vec![0u64; blocks as usize * kernels::STAMP_WORDS];
             self.steady_buffer(&pool, j).read_u64s(&mut words)?;
-            per_batch.push(StampClock::GlobalTimer.decode(&words));
+            per_batch.push(B::STAMPS.decode(&words));
         }
         let passes = (batches.work / work.pass.work_per_pass(blocks)).round() as u64;
         let mut p = conclude_load(Concluded {
@@ -246,7 +251,7 @@ impl<'a, B: Backend> Rig<'a, B> {
             let after = now_ns();
             let mut words = [0u64; kernels::STAMP_WORDS];
             stamps.read_u64s(&mut words)?;
-            pair_of(before, after, &StampClock::GlobalTimer.decode(&words)[0])
+            pair_of(before, after, &B::STAMPS.decode(&words)[0])
         };
         match read() {
             Ok(pair) => pairs.push(pair),

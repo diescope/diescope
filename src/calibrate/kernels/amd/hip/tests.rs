@@ -1,5 +1,6 @@
 use super::*;
 use crate::calibrate::kernels::amd::AMD_WORKLOADS;
+use crate::calibrate::kernels::STAMP_WORDS;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -12,12 +13,12 @@ struct World {
     misplaced: Cell<u32>,
 }
 
-struct Fake {
+pub(in crate::calibrate) struct Fake {
     id: u32,
     world: Rc<World>,
-    mem: RefCell<HashMap<u64, Vec<u8>>>,
+    pub(in crate::calibrate) mem: RefCell<HashMap<u64, Vec<u8>>>,
     next: Cell<u64>,
-    launches: RefCell<Vec<(u64, Shape, Args)>>,
+    pub(in crate::calibrate) launches: RefCell<Vec<(u64, Shape, Args)>>,
     log: RefCell<Vec<String>>,
     calls: RefCell<HashMap<&'static str, usize>>,
     fail: RefCell<HashMap<&'static str, usize>>,
@@ -41,12 +42,12 @@ impl Fake {
         }
     }
 
-    fn new() -> Fake {
+    pub(in crate::calibrate) fn new() -> Fake {
         Fake::on(1, &Rc::new(World::default()))
     }
 
     /// A fake whose `nth` call (counting from 1) of `op` fails.
-    fn failing(op: &'static str, nth: usize) -> Fake {
+    pub(in crate::calibrate) fn failing(op: &'static str, nth: usize) -> Fake {
         let f = Fake::new();
         f.fail.borrow_mut().insert(op, nth);
         f
@@ -98,6 +99,11 @@ impl Gpu for Fake {
         self.step("hipSetDevice")?;
         self.world.current.set(self.id);
         Ok(())
+    }
+
+    fn compute_units(&self) -> Result<u32> {
+        self.step("hipGetDeviceProperties")?;
+        Ok(304)
     }
 
     fn alloc(&self, bytes: usize) -> Result<u64> {
@@ -275,7 +281,9 @@ fn stamps_read_back_in_nanoseconds_from_100_mhz_ticks() {
     let f = module.function(workload("Vector")).unwrap();
     let s = set(&ctx, 0, 0, 4);
     f.launch(4, 0, 3, &s.bufs()).unwrap();
-    let read = s.stamps.read_stamps(4).unwrap();
+    let mut words = vec![0u64; 4 * STAMP_WORDS];
+    s.stamps.read_u64s(&mut words).unwrap();
+    let read = StampClock::Realtime.decode(&words);
     assert_eq!(read.len(), 4);
     let two = read[2];
     assert_eq!((two.smid, two.cycles), (2, 3000));
@@ -354,7 +362,7 @@ fn every_runtime_call_that_fails_returns_its_text() {
         ("hipMalloc", |c| c.alloc(8).map(|_| ())),
         ("hipMemset", |c| c.alloc(8).map(|_| ())),
         ("hipMemcpy", |c| c.alloc(8)?.read_u64s(&mut [0; 1])),
-        ("hipDeviceSynchronize", |c| c.synchronize()),
+        ("hipDeviceSynchronize", |c| c.alloc(8)?.close()),
         ("hipModuleLoadData", |c| c.load().map(|_| ())),
         ("hipModuleGetFunction", |c| {
             c.load()?.function(workload("LDS")).map(|_| ())
@@ -410,14 +418,6 @@ fn closing_reports_a_failed_sync_free_unload_or_event_destroy() {
         "hipModuleUnload: injected (HIP error 2)"
     );
     assert_eq!(gpu.count("unload"), 1);
-    let gpu = Fake::new();
-    let t = Context::new(&gpu).timer().unwrap();
-    gpu.fail.borrow_mut().insert("hipEventDestroy", 1);
-    assert_eq!(
-        t.close().unwrap_err().to_string(),
-        "hipEventDestroy: injected (HIP error 2)"
-    );
-    assert_eq!(gpu.count("drop"), 2);
 }
 
 #[test]
@@ -426,11 +426,7 @@ fn a_clean_close_releases_once_and_drop_adds_nothing() {
     let ctx = Context::new(&gpu);
     ctx.alloc(8).unwrap().close().unwrap();
     ctx.load().unwrap().close().unwrap();
-    ctx.timer().unwrap().close().unwrap();
-    assert_eq!(
-        (gpu.count("free"), gpu.count("unload"), gpu.count("drop")),
-        (1, 1, 2)
-    );
+    assert_eq!((gpu.count("free"), gpu.count("unload")), (1, 1));
 }
 
 #[test]
@@ -467,21 +463,6 @@ fn drops_do_no_device_work_when_their_device_cannot_be_selected() {
     for op in ["free", "unload", "drop"] {
         assert_eq!(a.count(op), 0, "{op}");
     }
-}
-
-#[test]
-fn stamps_for_more_workgroups_than_the_buffer_holds_are_refused_before_reading() {
-    let gpu = Fake::new();
-    let ctx = Context::new(&gpu);
-    let buf = ctx.alloc(STAMP_BYTES).unwrap();
-    let why = buf.read_stamps(u32::MAX).unwrap_err();
-    let want = u64::from(u32::MAX) * STAMP_BYTES as u64;
-    let have = STAMP_BYTES;
-    assert_eq!(
-        why.to_string(),
-        format!("reading {want} bytes from a {have}-byte buffer")
-    );
-    assert_eq!(gpu.calls.borrow().get("hipMemcpy"), None);
 }
 
 fn bound<'m, 'g>(module: &'m Module<'g, Fake>, w: &'static AmdWorkload) -> Function<'m, 'g, Fake> {
@@ -569,7 +550,6 @@ fn a_real_runtime_allocates_zeroes_reads_and_times() {
     assert_eq!(words, [0; 8]);
     assert!(ms >= 0.0);
     buf.close().unwrap();
-    timer.close().unwrap();
 }
 
 #[test]
@@ -585,10 +565,6 @@ fn a_close_whose_select_fails_reports_it_and_still_cleans_up_on_drop() {
     gpu.fail_next("hipSetDevice");
     assert!(m.close().is_err());
     assert_eq!(gpu.count("unload"), 1);
-    let t = ctx.timer().unwrap();
-    gpu.fail_next("hipSetDevice");
-    assert!(t.close().is_err());
-    assert_eq!(gpu.count("drop"), 2);
 }
 
 #[test]
