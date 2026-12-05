@@ -109,10 +109,10 @@ const fn calibrate_count(
 }
 
 /// What the calibrate pass adds beside a table (`UnitTable::calibrate_counts`): the `.sum`
-/// count and the `.sum.peak_sustained_elapsed` of Load/store, L2 and Tensor, and the
+/// count and the `.sum.peak_sustained_elapsed` of Load/store, L1, L2 and Tensor, and the
 /// elapsed cycles of the SMs and the L2 slices, so a record says what peak each counter
 /// was a share of. The Tensor pair is the second version's on Ada.
-const fn calibrate_counts_with(tensor: [&'static str; 2]) -> [Count; 8] {
+const fn calibrate_counts_with(tensor: [&'static str; 2]) -> [Count; 10] {
     [
         calibrate_count(
             "load_store",
@@ -124,6 +124,12 @@ const fn calibrate_counts_with(tensor: [&'static str; 2]) -> [Count; 8] {
             "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
             "warp instructions",
         ),
+        calibrate_count("l1", "l1tex__data_pipe_lsu_wavefronts.sum", "wavefronts"),
+        calibrate_count(
+            "l1",
+            "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
+            "wavefronts",
+        ),
         calibrate_count("l2", "lts__t_sectors.sum", "sectors"),
         calibrate_count("l2", "lts__t_sectors.sum.peak_sustained_elapsed", "sectors"),
         calibrate_count("tensor", tensor[0], "cycles"),
@@ -133,13 +139,13 @@ const fn calibrate_counts_with(tensor: [&'static str; 2]) -> [Count; 8] {
     ]
 }
 
-const CALIBRATE_COUNTS: [Count; 8] = calibrate_counts_with([
+const CALIBRATE_COUNTS: [Count; 10] = calibrate_counts_with([
     "sm__pipe_tensor_cycles_active_realtime.sum",
     "sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed",
 ]);
 /// GA100's and GH100's: L2's sectors are the SMs' (`L2_GA100`, `L2_GH100`), with
 /// the plain count beside them, so a record shows what crossed between partitions.
-const CALIBRATE_COUNTS_GA100: [Count; 9] = [
+const CALIBRATE_COUNTS_GA100: [Count; 11] = [
     calibrate_count(
         "load_store",
         "sm__inst_executed_pipe_lsu.sum",
@@ -149,6 +155,12 @@ const CALIBRATE_COUNTS_GA100: [Count; 9] = [
         "load_store",
         "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
         "warp instructions",
+    ),
+    calibrate_count("l1", "l1tex__data_pipe_lsu_wavefronts.sum", "wavefronts"),
+    calibrate_count(
+        "l1",
+        "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
+        "wavefronts",
     ),
     calibrate_count("l2", "lts__t_sectors_srcunit_tex.sum", "sectors"),
     calibrate_count(
@@ -170,7 +182,7 @@ const CALIBRATE_COUNTS_GA100: [Count; 9] = [
     calibrate_count("sm", "sm__cycles_elapsed.sum", "cycles"),
     calibrate_count("lts", "lts__cycles_elapsed.sum", "cycles"),
 ];
-const CALIBRATE_COUNTS_ADA: [Count; 8] = calibrate_counts_with([
+const CALIBRATE_COUNTS_ADA: [Count; 10] = calibrate_counts_with([
     "sm__pipe_tensor_cycles_active_realtime_v2.sum",
     "sm__pipe_tensor_cycles_active_realtime_v2.sum.peak_sustained_elapsed",
 ]);

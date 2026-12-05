@@ -4,6 +4,7 @@
 
 pub(super) mod dram;
 pub(super) mod int;
+pub(super) mod l1;
 pub(super) mod l2;
 pub(super) mod lsu;
 pub(super) mod tensor;
