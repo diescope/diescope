@@ -48,6 +48,14 @@ pub(super) type Ended = Option<std::process::ExitStatus>;
 
 /// Removes the report folder again if this run made it and ends up writing nothing into
 /// it. Only succeeds while empty, so nothing that appeared there is lost.
+/// Tells the source its records weren't stored; a failure to keep them is said beside
+/// whatever failed the run.
+pub(super) fn release_records(counters: &mut Counters) {
+    if let Err(e) = counters.keep_records(false) {
+        collect::say(format!("diescope: {e:#}"));
+    }
+}
+
 pub(super) fn remove_created_dir(opts: &Options, created_dir: bool) {
     if let (true, Some(dir)) = (created_dir, &opts.report) {
         let _ = std::fs::remove_dir(dir);
@@ -79,6 +87,7 @@ impl<'a> Live<'a> {
         counters.read_engines(now_ns(), device.engines_now());
         if opts.capture_at.is_none() {
             if let Err(e) = counters.set(true, &mut samples) {
+                release_records(&mut counters);
                 remove_created_dir(opts, created_dir);
                 return Err(e);
             }
@@ -92,6 +101,7 @@ impl<'a> Live<'a> {
             Ok(child) => child,
             Err(e) => {
                 counters.abort();
+                release_records(&mut counters);
                 remove_created_dir(opts, created_dir);
                 return Err(e).with_context(|| format!("could not run '{}'", opts.command[0]));
             }
@@ -180,7 +190,7 @@ impl<'a> Live<'a> {
             }
             signals::forward(self.child.id(), sig);
             self.handled = count;
-            self.cut_by_signal(self.samples.len(), true);
+            self.cut_by_signal(true);
             if self.stop_at.is_none() {
                 eprintln!(
                     "diescope: stopping; waiting up to {} s for the command to end, then it gets SIGTERM (a second signal stops waiting)",
@@ -248,14 +258,14 @@ impl<'a> Live<'a> {
     }
 
     /// A signal during an xctrace capture may have cut it short, so it gives no chip
-    /// numbers: the samples taken since `kept` go, the capture is aborted, and the run
-    /// keeps its report. False when the run had no signal or no capture.
-    fn cut_by_signal(&mut self, kept: usize, signalled: bool) -> bool {
+    /// numbers: its samples go, the capture is aborted, and the run keeps its report.
+    /// False when the run had no signal or no capture.
+    fn cut_by_signal(&mut self, signalled: bool) -> bool {
         let cut = signalled
             && self.counters.experimental()
             && !matches!(self.chip_stop, Some(ChipStop::Died(_)));
         if cut {
-            self.samples.truncate(kept);
+            self.samples.clear();
             self.chip_stop = Some(ChipStop::Died(capture::XCTRACE_CUT_BY_STOP.into()));
             self.counters.abort();
         }
@@ -287,13 +297,12 @@ impl<'a> Live<'a> {
         let ended = Instant::now();
         // Counters fully off the moment the command ends, before anything is rendered or
         // written, so their cost stops with the work they measured.
-        self.cut_by_signal(self.samples.len(), signalled());
+        self.cut_by_signal(signalled());
         if self.chip_stop.is_none() {
             self.counters
                 .read_engines(now_ns(), self.device.engines_now());
-            let kept = self.samples.len();
             let result = self.counters.set(false, &mut self.samples);
-            if !self.cut_by_signal(kept, signalled()) {
+            if !self.cut_by_signal(signalled()) {
                 if let Err(e) = result {
                     self.chip_stop = Some(ChipStop::from(e));
                 }

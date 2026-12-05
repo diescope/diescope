@@ -1,6 +1,6 @@
 //! What happens once the command has ended: the checks, the summary, the report.
 
-use super::live::{remove_created_dir, Ended, Live};
+use super::live::{release_records, remove_created_dir, Ended, Live};
 use super::*;
 use crate::calibrate::lookup::Found;
 use crate::collect::UtilSource;
@@ -90,7 +90,6 @@ impl Live<'_> {
                 diagnostics: &self.counters.diagnostics(),
             };
             if let Err(e) = report::write(dir, &input) {
-                let _ = self.counters.keep_records(false);
                 return Ok(self.failed(exit, format!("{e:#}")));
             }
             eprintln!("  Report: {}", dir.display());
@@ -116,6 +115,7 @@ impl Live<'_> {
     /// The run's exit when the command's end couldn't be observed.
     fn abandoned(&mut self, count: u32, signalled: Option<u8>) -> ExitCode {
         self.counters.abort();
+        release_records(&mut self.counters);
         remove_created_dir(self.opts, self.created_dir);
         if count >= 2 {
             eprintln!(
@@ -128,7 +128,8 @@ impl Live<'_> {
     }
 
     /// Anything that fails after the command ran still reports how the command ended.
-    fn failed(&self, exit: Exit, why: String) -> ExitCode {
+    fn failed(&mut self, exit: Exit, why: String) -> ExitCode {
+        release_records(&mut self.counters);
         eprintln!("diescope: {why}");
         eprintln!("diescope: the command {}", exit.describe());
         remove_created_dir(self.opts, self.created_dir);

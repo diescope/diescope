@@ -26,7 +26,7 @@ fn bin(start_ns: u64) -> Sample {
 
 /// Every note is the feature's text with the run's own numbers: the window from the kept
 /// bins' ends against the capture's start, the bins by reason with their sum, the start
-/// against the run's, the pause, the save, and the cost line.
+/// against the run's, the pause and the save.
 #[test]
 fn each_note_is_the_features_text_with_the_runs_numbers() {
     let f = facts();
@@ -42,9 +42,19 @@ fn each_note_is_the_features_text_with_the_runs_numbers() {
             "Capture bins left out: 36 of 100 ms; outside the run: 30; counter from fewer ring buffers than the chip has: 2; counter under 95% of its rows: 3; IOReport missing: 1",
             "Capture start: requested 2 s; actual 4.3 s; capture limit: 10 s. Clock and power sampling pause: 2.3 s",
             "Trace stop and save after run: 97.2 s",
-            "Measurement slowdown: unmeasured; control run: none",
         ]
     );
+}
+
+/// A capture that started before the command says by how much, not 0.0 s.
+#[test]
+fn a_capture_that_started_before_the_run_reports_a_negative_start() {
+    let f = CaptureFacts {
+        capture_start_ns: 8 * S,
+        ..facts()
+    };
+    let n = notes(&f, &[], 10 * S, 2.0);
+    assert!(n[2].contains("actual -2.0 s"), "{}", n[2]);
 }
 
 /// Other numbers give other words, so no note is copied text: a different limit, start,
@@ -143,6 +153,7 @@ mod runs {
     /// when it is turned off.
     struct Fake {
         bins: Vec<(u64, u64)>,
+        on_bins: Vec<(u64, u64)>,
         units: usize,
         len: usize,
         on: u64,
@@ -157,6 +168,39 @@ mod runs {
         rows: Vec<crate::collect::CounterRow>,
     }
 
+    impl Fake {
+        /// A capture of `layout` that starts at once, gives `bins` when turned off and
+        /// keeps its records.
+        fn new(layout: &crate::collect::Layout, bins: &[(u64, u64)]) -> Fake {
+            Fake {
+                bins: bins.to_vec(),
+                on_bins: Vec::new(),
+                units: layout.chip_units.len(),
+                len: layout.len() - layout.engines.len(),
+                on: 0,
+                facts: None,
+                start: Ok(0),
+                off_called: Arc::default(),
+                aborted: Arc::default(),
+                keep: Ok(()),
+                files: Vec::new(),
+                stored: Arc::default(),
+                scratch: None,
+                rows: Vec::new(),
+            }
+        }
+
+        fn sample(&self, a: u64, b: u64) -> Sample {
+            Sample {
+                start_ns: self.on + a * MS,
+                end_ns: self.on + b * MS,
+                values: (0..self.len)
+                    .map(|i| if i < self.units { 50.0 } else { f64::NAN })
+                    .collect(),
+            }
+        }
+    }
+
     impl ChipSource for Fake {
         fn label(&self) -> &'static str {
             CHIP_LABEL
@@ -169,18 +213,16 @@ mod runs {
                 let wait = self.start.map_err(anyhow::Error::msg)?;
                 std::thread::sleep(std::time::Duration::from_millis(wait));
                 self.on = crate::time::now_ns();
+                let early: Vec<_> = self
+                    .on_bins
+                    .iter()
+                    .map(|&(a, b)| self.sample(a, b))
+                    .collect();
+                out.extend(early);
                 return Ok(());
             }
             self.off_called.store(true, Ordering::SeqCst);
-            out.extend(self.bins.iter().map(|&(a, b)| {
-                Sample {
-                    start_ns: self.on + a * MS,
-                    end_ns: self.on + b * MS,
-                    values: (0..self.len)
-                        .map(|i| if i < self.units { 50.0 } else { f64::NAN })
-                        .collect(),
-                }
-            }));
+            out.extend(self.bins.iter().map(|&(a, b)| self.sample(a, b)));
             self.facts = Some(CaptureFacts {
                 capture_start_ns: self.on,
                 ..facts()
@@ -234,7 +276,7 @@ mod runs {
 
     /// A run of `command` with the capture above, its report read back.
     fn run(command: &str, bins: &[(u64, u64)], signalled: &dyn Fn() -> bool) -> Done {
-        run_with(command, bins, signalled, Vec::new(), Vec::new())
+        run_with(command, bins, signalled, Vec::new(), Vec::new(), &[])
     }
 
     fn run_with(
@@ -243,6 +285,7 @@ mod runs {
         signalled: &dyn Fn() -> bool,
         rows: Vec<crate::collect::CounterRow>,
         files: Vec<(&'static str, Vec<u8>)>,
+        on_bins: &[(u64, u64)],
     ) -> Done {
         let gpu = fake::open();
         let layout = gpu.layout.clone();
@@ -259,19 +302,12 @@ mod runs {
         let opts = crate::parse_args::<crate::run::Options>(&args).unwrap();
         let (off_called, aborted) = (Arc::default(), Arc::default());
         let chip = Fake {
-            bins: bins.to_vec(),
-            units: layout.chip_units.len(),
-            len: layout.len() - layout.engines.len(),
-            on: 0,
-            facts: None,
-            start: Ok(0),
             off_called: Arc::clone(&off_called),
             aborted: Arc::clone(&aborted),
-            keep: Ok(()),
             files,
-            stored: Arc::default(),
-            scratch: None,
             rows,
+            on_bins: on_bins.to_vec(),
+            ..Fake::new(&layout, bins)
         };
         let mut live = Live::begin(&opts, gpu, layout, Box::new(chip)).unwrap();
         let ended = live.wait();
@@ -324,19 +360,11 @@ mod runs {
         let opts = crate::parse_args::<crate::run::Options>(&args).unwrap();
         let stored = Arc::default();
         let chip = Fake {
-            bins: vec![(0, 100)],
-            units: layout.chip_units.len(),
-            len: layout.len() - layout.engines.len(),
-            on: 0,
-            facts: None,
-            start: Ok(0),
-            off_called: Arc::default(),
-            aborted: Arc::default(),
             keep,
             files,
             stored: Arc::clone(&stored),
             scratch: scratch.clone(),
-            rows: Vec::new(),
+            ..Fake::new(&layout, &[(0, 100)])
         };
         let mut live = Live::begin(&opts, gpu, layout, Box::new(chip)).unwrap();
         let ended = live.wait();
@@ -438,7 +466,7 @@ mod runs {
             "{n}"
         );
         assert!(n.contains("outside the run: 32"), "{n}");
-        assert!(n.contains("Measurement slowdown: unmeasured"), "{n}");
+        assert!(!n.contains("slowdown"), "{n}");
         assert!(d.off_called && !d.aborted);
     }
 
@@ -466,7 +494,7 @@ mod runs {
             row(200, 300, None),
         ];
         let files = vec![("diagnostics.json", b"{\"bins\":3}".to_vec())];
-        let d = run_with("sleep 0.5", &bins, &|| false, rows, files);
+        let d = run_with("sleep 0.5", &bins, &|| false, rows, files, &[]);
         assert_eq!(d.folder["diagnostics.json"], "{\"bins\":3}");
         assert!(d.folder.contains_key("gpu_util.csv"));
         let csv = &d.folder["counters.csv"];
@@ -551,6 +579,15 @@ mod runs {
         assert!(d.aborted && !d.off_called);
     }
 
+    /// A signal after the capture has already given samples leaves none of them, so the
+    /// report has no DIE-Util from a bin a cut capture may have half filled.
+    #[test]
+    fn a_signal_after_a_nonempty_drain_reports_no_die_util() {
+        let d = run_with("true", &[], &|| true, Vec::new(), Vec::new(), &[(0, 100)]);
+        assert!(d.report["results"]["die_util_pct"].is_null());
+        assert!(notes(&d.report).contains(XCTRACE_CUT_BY_STOP));
+    }
+
     /// A signal that comes during the save: the samples that save gave are taken back.
     #[test]
     fn a_signal_during_the_save_takes_back_the_samples() {
@@ -574,25 +611,58 @@ mod runs {
         all.extend(args);
         let opts = crate::parse_args::<crate::run::Options>(&all).unwrap();
         let chip = Fake {
-            bins: Vec::new(),
-            units: layout.chip_units.len(),
-            len: layout.len() - layout.engines.len(),
-            on: 0,
-            facts: None,
             start,
-            off_called: Arc::default(),
-            aborted: Arc::default(),
-            keep: Ok(()),
-            files: Vec::new(),
-            stored: Arc::default(),
-            scratch: None,
-            rows: Vec::new(),
+            ..Fake::new(&layout, &[])
         };
         let mut live = Live::begin(&opts, gpu, layout, Box::new(chip)).unwrap();
         let ended = live.wait();
         let t_end = live.stop_with(&|| false);
         check(&live);
         assert!(ended.is_some() && t_end > 0);
+    }
+
+    /// What a run that fails after the counters opened left with the source: whether it
+    /// was told its records weren't stored, and what was said about keeping them.
+    fn failed_run(
+        args: &[&str],
+        start: Result<u64, &'static str>,
+        keep: Result<(), &'static str>,
+    ) -> (Option<bool>, Vec<String>) {
+        let gpu = fake::open();
+        let layout = gpu.layout.clone();
+        let mut all = vec!["--counters", "xctrace"];
+        all.extend(args);
+        let opts = crate::parse_args::<crate::run::Options>(&all).unwrap();
+        let stored = Arc::default();
+        let chip = Fake {
+            start,
+            keep,
+            stored: Arc::clone(&stored),
+            ..Fake::new(&layout, &[])
+        };
+        if let Ok(mut live) = Live::begin(&opts, gpu, layout, Box::new(chip)) {
+            let ended = live.wait();
+            let t_end = live.stop_with(&|| false);
+            live.conclude(ended, t_end).unwrap();
+        }
+        let said = crate::collect::SAID.with(|s| s.borrow().clone());
+        let stored = *stored.lock().unwrap();
+        (stored, said)
+    }
+
+    #[test]
+    fn a_run_that_fails_after_the_counters_opened_releases_the_records() {
+        let lost = "retention failed: the files are in /x";
+        let runs: [(&str, &[&str], Result<u64, &str>); 3] = [
+            ("startup", &["true"], Err("xctrace said no")),
+            ("spawn", &["/no/such/command"], Ok(0)),
+            ("measurement", &["--capture-at", "5", "true"], Ok(0)),
+        ];
+        for (why, args, start) in runs {
+            let (stored, said) = failed_run(args, start, Err(lost));
+            assert_eq!(stored, Some(false), "{why}");
+            assert!(said.iter().any(|m| m.contains(lost)), "{why}: {said:?}");
+        }
     }
 
     /// A command that ends while xctrace is still starting is told apart from one that

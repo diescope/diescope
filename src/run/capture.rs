@@ -78,7 +78,7 @@ pub(super) fn notes(
         ),
         format!(
             "Capture start: requested {requested_s} s; actual {:.1} s; capture limit: {} s. Clock and power sampling pause: {:.1} s",
-            s(f.capture_start_ns.saturating_sub(t_start)),
+            (i128::from(f.capture_start_ns) - i128::from(t_start)) as f64 / 1e9,
             f.limit_s,
             f.pause.as_secs_f64()
         ),
@@ -86,7 +86,6 @@ pub(super) fn notes(
             "Trace stop and save after run: {:.1} s",
             f.trace_stop_save.as_secs_f64()
         ),
-        "Measurement slowdown: unmeasured; control run: none".to_string(),
     ]
 }
 
