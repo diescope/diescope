@@ -490,6 +490,7 @@ fn a_simulated_mi300x_replays_all_five_workloads_to_a_verdict() {
             steps: FAST,
             geometry: live.geometry,
             runs: live.runs,
+            heat_limit: None,
         },
         0,
     );

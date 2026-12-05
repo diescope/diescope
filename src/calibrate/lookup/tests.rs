@@ -274,6 +274,7 @@ fn label_of_recording(name: &str, key: &str) -> String {
         steps: crate::calibrate::rig::FULL,
         geometry: r.geometry(tensor),
         runs: r.runs(key, tensor).unwrap(),
+        heat_limit: None,
     };
     let record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
     let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
@@ -389,6 +390,7 @@ fn mi300x_note(edit: impl FnOnce(&mut Value)) -> String {
         steps: crate::calibrate::rig::FULL,
         geometry: r.geometry(tensor),
         runs: r.runs("gfx942", tensor).unwrap(),
+        heat_limit: None,
     };
     let mut record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
     edit(&mut record);

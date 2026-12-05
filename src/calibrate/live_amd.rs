@@ -366,6 +366,7 @@ pub(super) fn calibrate<G: HipRuntime, A: Accumulator>(s: Sources<'_, G, A>) -> 
         chip: chip.chip().to_string(),
         geometry,
         runs,
+        heat_limit: None,
     })
 }
 
@@ -389,7 +390,9 @@ pub(super) fn run(gpu: &Gpu, steps: Steps, quick: bool) -> Result<Live> {
         hold_ms: (steps.full_s * 1000.0).ceil() as u64,
     };
     let (mut chip, layout) = collect::amd::calibrate_chip(gpu, cadence, hip_cus)?;
-    let heat = AmdThermal(AmdHeat::new(s, id.index)?);
+    let amd_heat = AmdHeat::new(s, id.index, table)?;
+    let limit = amd_heat.cite();
+    let heat = AmdThermal(amd_heat);
     let acc = smi::hbm_reader(s, id.index)
         .with_context(|| format!("amd-smi gives no HBM reading for GPU {}", id.index))?;
     collect::say(format!(
@@ -399,7 +402,7 @@ pub(super) fn run(gpu: &Gpu, steps: Steps, quick: bool) -> Result<Live> {
         chip.chip(),
         if quick { ", quick" } else { "" }
     ));
-    calibrate(Sources {
+    let mut live = calibrate(Sources {
         hip: &hip,
         heat: &heat,
         acc: &acc,
@@ -408,7 +411,9 @@ pub(super) fn run(gpu: &Gpu, steps: Steps, quick: bool) -> Result<Live> {
         table,
         steps,
         hbm_vecs: HBM_VECS,
-    })
+    })?;
+    live.heat_limit = Some(limit);
+    Ok(live)
 }
 
 #[cfg(test)]

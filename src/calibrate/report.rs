@@ -20,6 +20,9 @@ pub(super) fn render(record: &Record) -> String {
         let _ = write!(out, "; {q}");
     }
     out.push('\n');
+    if let Some(limit) = &record.hotspot_limit {
+        let _ = writeln!(out, "{limit}");
+    }
     for u in &record.units {
         let _ = write!(out, "{}: {}", u.name, u.verdict.label());
         let row = judge::measured_on(&u.name, record.cc(), record.table());
