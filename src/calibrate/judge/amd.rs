@@ -8,6 +8,7 @@ use super::{
     hbm, judge_counted, judge_pipe, measured_on, read_problems, Counted, Geometry, Judged, Point,
 };
 use crate::calibrate::kernels::amd::{AmdWorkload, AMD_WORKLOADS};
+use crate::collect::catalog;
 
 pub(in crate::calibrate) const MATRIX: &str = "Matrix";
 pub(in crate::calibrate) const VECTOR: &str = "Vector (FP32, int)";
@@ -74,6 +75,15 @@ fn judge_carried(unit: &str, counts: &[&str], points: &[Point], g: Geometry) -> 
     let full = points.first().and_then(|p| p.counter_pct);
     (!lines.is_empty()).then(|| Judged::unjudged(lines, full))
 }
+
+/// The counts the gfx942 judges require, by the slug of the unit they judge: what a
+/// calibrate sample must carry for any of these to reach a verdict.
+pub(crate) const REQUIRED_COUNTS: [(&str, &[&str]); 4] = [
+    (catalog::FP32.slug, VECTOR_COUNTED.counts),
+    (catalog::L2.slug, L2_COUNTED.counts),
+    (catalog::TENSOR.slug, &MATRIX_COUNTS),
+    (catalog::LDS.slug, &LDS_COUNTS),
+];
 
 pub(in crate::calibrate) fn judge_matrix(points: &[Point], g: Geometry) -> Judged {
     let judged = judge_carried(MATRIX, &MATRIX_COUNTS, points, g)

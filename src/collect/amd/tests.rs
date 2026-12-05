@@ -61,7 +61,8 @@ fn a_gpu_with_no_hbm_reading_is_refused() {
 #[test]
 fn the_calib_copy_counters_alone_give_its_die_util_and_unit_means() {
     let layout = units::layout_for(Some("gfx942"), "AMD Instinct MI300X");
-    let samples = rocprof::tests::recorded_samples(include_str!("testdata/calib-copy.csv"), 0.0);
+    let samples =
+        rocprof::tests::recorded_samples(include_str!("testdata/calib-copy.csv"), 0.0, &[]);
     let (start, end) = (
         samples.iter().map(|s| s.start_ns).min().unwrap(),
         samples.iter().map(|s| s.end_ns).max().unwrap(),

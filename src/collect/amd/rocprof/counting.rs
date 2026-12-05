@@ -172,6 +172,8 @@ pub(super) struct Shared {
     pub(super) slots: Vec<Slot>,
     /// The GPU's CUs, which the per-CU peaks multiply.
     pub(super) cus: f64,
+    /// Positions in `COUNTERS` whose increase each sample carries after its values.
+    pub(super) counts: Vec<usize>,
     /// amd-smi's HBM activity now: the memory unit, read with every sample.
     pub(super) hbm: Box<dyn Fn() -> Result<f64, String> + Send + Sync>,
     /// Starts HBM's next reading afresh, called as each epoch begins.
@@ -311,7 +313,10 @@ impl Shared {
                 let reads: Vec<&HbmRead> = prev.iter().chain([&hbm]).collect();
                 let over = hbm_over(&reads, last.mid_ns, r.mid_ns);
                 let value = over.as_ref().and_then(|o| o.as_ref().ok().copied());
-                match (over, sample_between(self.cus, last, &r, value)) {
+                match (
+                    over,
+                    sample_counted(self.cus, last, &r, value, &self.counts),
+                ) {
                     (Some(Err(why)), Some(_)) => *st.unread.entry(why).or_default() += 1,
                     (None, Some(_)) => {
                         *st.unread
@@ -334,10 +339,24 @@ impl Shared {
 /// The sample between two cumulative reads: each counter's increase, through the
 /// evaluator, with amd-smi's HBM reading as the memory unit (`sample_values`). `None` for
 /// a glitch sample.
+#[cfg(test)]
 pub(super) fn sample_between(cus: f64, a: &Read, b: &Read, hbm: Option<f64>) -> Option<Sample> {
+    sample_counted(cus, a, b, hbm, &[])
+}
+
+/// `sample_between`, with the increase of each counter in `counts` (positions in
+/// `COUNTERS`) appended to the values, in that order.
+pub(super) fn sample_counted(
+    cus: f64,
+    a: &Read,
+    b: &Read,
+    hbm: Option<f64>,
+    counts: &[usize],
+) -> Option<Sample> {
     let raw: Vec<f64> = b.totals.iter().zip(&a.totals).map(|(y, x)| y - x).collect();
     let span = b.mono_ns.saturating_sub(a.mono_ns);
-    let values = sample_values(values_over(&raw, cus, span), hbm)?;
+    let mut values = sample_values(values_over(&raw, cus, span), hbm)?;
+    values.extend(counts.iter().map(|i| raw[*i]));
     Some(Sample {
         start_ns: a.mid_ns,
         end_ns: b.mid_ns,

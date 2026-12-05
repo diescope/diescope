@@ -146,7 +146,7 @@ fn the_source_says_its_label_chip_values_and_notes() {
 
 /// The samples a recording gives over its work window, as `tick` would book them with
 /// `hbm` as the memory unit: each pair of cumulative reads makes one.
-pub(crate) fn recorded_samples(csv: &str, hbm: f64) -> Vec<Sample> {
+pub(crate) fn recorded_samples(csv: &str, hbm: f64, counts: &[usize]) -> Vec<Sample> {
     let window: Vec<f64> = (csv.lines())
         .find_map(|l| l.strip_prefix("# window: "))
         .map(|w| w.split(' ').map(|v| v.parse().unwrap()).collect())
@@ -163,13 +163,13 @@ pub(crate) fn recorded_samples(csv: &str, hbm: f64) -> Vec<Sample> {
         .collect();
     reads
         .windows(2)
-        .filter_map(|w| counting::sample_between(304.0, &w[0], &w[1], Some(hbm)))
+        .filter_map(|w| counting::sample_counted(304.0, &w[0], &w[1], Some(hbm), counts))
         .collect()
 }
 
 #[test]
 fn a_recording_gives_samples_over_its_work_window() {
-    let samples = recorded_samples(include_str!("../testdata/calib-copy.csv"), 70.0);
+    let samples = recorded_samples(include_str!("../testdata/calib-copy.csv"), 70.0, &[]);
     assert!(samples.len() > 10);
     assert!(samples
         .iter()
