@@ -71,6 +71,10 @@ pub(crate) enum Recipe {
     /// The mean of two counters, each a percent of its own equal peak: a unit split in
     /// two halves of the same size, read together (FP32 on Ampere and Ada).
     MeanOf(&'static str, &'static str),
+    /// The sum of two counters, each a percent of the same peak: work that shares one
+    /// budget, read together (FP32 and FP16 on Apple G13X).
+    #[allow(dead_code)]
+    SumOf(&'static str, &'static str),
     /// One counter, a percent of a peak its unit can't reach, times `factor`: the share of
     /// what the unit does reach. L1 on Turing, whose data path tops out at half the
     /// counter's peak.
@@ -81,6 +85,15 @@ pub(crate) enum Recipe {
     BytesOverPeak {
         read: &'static str,
         write: &'static str,
+    },
+    /// A bandwidth counter in GiB/s as a percent of a peak in GB/s: 100 x GiB/s x
+    /// 1.073741824 / `peak_gbs` (Apple GPUs' external memory); `plus` is a second counter
+    /// summed to the first (the M1 Ultra's read and write).
+    #[allow(dead_code)]
+    GibPerSecOverPeak {
+        counter: &'static str,
+        plus: Option<&'static str>,
+        peak_gbs: f64,
     },
     /// A field the device tool reports, already a percent: `tool` names the tool ("nvml")
     /// and `field` its field ("`encoder_utilization`").
@@ -343,12 +356,69 @@ pub(crate) trait ChipSource {
         None
     }
 
+    /// What `run` says about a capture's window, once the capture has ended: Apple's
+    /// xctrace capture. `None` for a source without one.
+    fn capture_facts(&self) -> Option<CaptureFacts> {
+        None
+    }
+
+    /// Every counter's mean in every bin of the capture, kept or not, for counters.csv.
+    fn counter_rows(&self) -> Vec<CounterRow> {
+        Vec::new()
+    }
+
+    /// Called once after the run: moves what the source kept to the folder the user asked
+    /// for, and deletes it only when `stored` says the run's records were written and
+    /// read back. An `Err` says where the files stayed.
+    fn keep_records(&mut self, _stored: bool) -> Result<()> {
+        Ok(())
+    }
+
+    /// The run's bounds, once it has ended: the source's records say which of its bins
+    /// the run left out.
+    fn clip_to_run(&mut self, _start_ns: u64, _end_ns: u64) {}
+
+    /// Files a source keeps about its run, as (name, bytes), for the report folder.
+    fn diagnostics(&self) -> Vec<(&'static str, Vec<u8>)> {
+        Vec::new()
+    }
+
+    /// Whether its results are experimental (Apple's xctrace capture): reports say so.
+    fn experimental(&self) -> bool {
+        false
+    }
+
     /// Turns the counters off for a run that's given up on them (the counters failed, or
     /// the command couldn't be waited for): no samples are wanted. By default, disabled,
     /// with the samples dropped.
     fn abort(&mut self) {
         let _ = self.set(false, true, &mut Vec::new());
     }
+}
+
+/// One counter's mean over one bin of a capture: a row of counters.csv.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct CounterRow {
+    /// The bin, Unix ns on the run's clock, like `Sample::start_ns`.
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    pub(crate) id: u32,
+    pub(crate) name: String,
+    pub(crate) samples: u64,
+    pub(crate) incomplete: u64,
+    pub(crate) rows: u64,
+    pub(crate) mean: Option<f64>,
+    pub(crate) left_out: Option<&'static str>,
+}
+
+/// A capture's window and the bins it left out, in plain numbers.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct CaptureFacts {
+    pub(crate) capture_start_ns: u64,
+    pub(crate) pause: std::time::Duration,
+    pub(crate) limit_s: u64,
+    pub(crate) bin_ms: u64,
+    pub(crate) trace_stop_save: std::time::Duration,
 }
 
 /// Device-level readings.
@@ -532,6 +602,48 @@ pub(crate) struct Cadence {
 /// Opens chip counters for a cadence.
 pub(crate) type ChipOpener = Box<dyn Fn(Cadence) -> Result<Box<dyn ChipSource>>>;
 
+/// The name of Apple's opt-in xctrace capture: `run --counters xctrace`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) const XCTRACE: &str = "xctrace";
+
+/// Checks DIR before any capture: a new folder or an empty one, which the check proves
+/// writable by writing in it (a new one is made).
+pub(crate) fn check_keep_dir(dir: &std::path::Path) -> Result<()> {
+    use anyhow::{bail, Context};
+    let name = dir.display();
+    match std::fs::read_dir(dir) {
+        Ok(mut entries) => {
+            if entries.next().is_some() {
+                bail!("--keep-capture {name}: the folder isn't empty");
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::fs::create_dir_all(dir)
+            .with_context(|| format!("--keep-capture {name}: can't create the folder"))?,
+        Err(e) => bail!("--keep-capture {name}: not an empty folder or a new one ({e})"),
+    }
+    let probe = dir.join(".diescope-write-test");
+    std::fs::write(&probe, b"")
+        .and_then(|()| std::fs::remove_file(&probe))
+        .with_context(|| format!("--keep-capture {name}: can't write to the folder"))
+}
+
+/// What a source says before the folder where it kept its records.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) const RECORDS_STAY: &str = "diescope: xctrace's records stay in";
+
+/// What an opt-in capture is asked for: its longest length, and the folder that keeps
+/// its trace, if one was asked for.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) struct Capture {
+    pub(crate) limit: std::time::Duration,
+    pub(crate) keep: Option<std::path::PathBuf>,
+}
+
+/// Opens an opt-in chip source for a cadence and a capture: the layout its samples
+/// follow, which its chip decides, and the source.
+pub(crate) type OptInOpener =
+    Box<dyn Fn(Cadence, Capture) -> Result<(Layout, Box<dyn ChipSource>)>>;
+
 /// A GPU on this machine, with the sources it supports.
 pub(crate) struct Gpu {
     /// The GPU's number: the one `--device` takes, and nvidia-smi shows.
@@ -539,6 +651,7 @@ pub(crate) struct Gpu {
     pub(crate) device: Box<dyn DeviceSource>,
     pub(crate) layout: Layout,
     open_chip: ChipOpener,
+    opt_in: Option<(&'static str, OptInOpener)>,
 }
 
 impl Gpu {
@@ -552,6 +665,29 @@ impl Gpu {
             device,
             layout,
             open_chip,
+            opt_in: None,
+        }
+    }
+
+    /// The GPU with a chip source `run` uses only when asked by `name` (`--counters
+    /// NAME`): Apple's xctrace capture.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub(crate) fn with_opt_in(mut self, name: &'static str, opener: OptInOpener) -> Self {
+        self.opt_in = Some((name, opener));
+        self
+    }
+
+    /// Opens the opt-in chip source `name` for `cadence`, capturing at most `capture`:
+    /// the layout its samples follow, and the source.
+    pub(crate) fn open_opt_in(
+        &self,
+        name: &str,
+        cadence: Cadence,
+        capture: Capture,
+    ) -> Result<(Layout, Box<dyn ChipSource>)> {
+        match &self.opt_in {
+            Some((n, open)) if *n == name => open(cadence, capture),
+            _ => anyhow::bail!("this GPU has no '{name}' chip source"),
         }
     }
 
@@ -727,6 +863,51 @@ mod tests {
         assert_eq!(&v[..3], &[1.0, 2.0, 50.0]);
         assert!(v[3].is_nan(), "unavailable engine is NaN");
         assert_eq!(v[4], 9.0);
+    }
+
+    #[test]
+    fn an_opt_in_source_that_fails_to_open_or_is_unknown_says_why() {
+        let cadence = Cadence {
+            interval_ms: 10,
+            drain_ms: 1000,
+            hold_ms: 1000,
+        };
+        let capture = || Capture {
+            limit: std::time::Duration::from_secs(1),
+            keep: None,
+        };
+        let failing: OptInOpener = Box::new(|_, _| anyhow::bail!("xctrace is not installed"));
+        let gpu = open_fake(0).unwrap().with_opt_in(XCTRACE, failing);
+        let e = gpu.open_opt_in(XCTRACE, cadence, capture()).err().unwrap();
+        assert_eq!(e.to_string(), "xctrace is not installed");
+        let e = gpu.open_opt_in("other", cadence, capture()).err().unwrap();
+        assert_eq!(e.to_string(), "this GPU has no 'other' chip source");
+        let e = open_fake(0)
+            .unwrap()
+            .open_opt_in(XCTRACE, cadence, capture());
+        assert_eq!(
+            e.err().unwrap().to_string(),
+            "this GPU has no 'xctrace' chip source"
+        );
+    }
+
+    #[test]
+    fn the_keep_folder_is_new_or_empty_and_writable() {
+        let base = std::env::temp_dir().join(format!("diescope-keep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let fresh = base.join("a/b");
+        check_keep_dir(&fresh).unwrap();
+        assert!(fresh.is_dir());
+        check_keep_dir(&fresh).unwrap();
+        assert_eq!(std::fs::read_dir(&fresh).unwrap().count(), 0);
+        std::fs::write(fresh.join("x"), "1").unwrap();
+        let e = check_keep_dir(&fresh).unwrap_err().to_string();
+        assert!(e.ends_with("the folder isn't empty"), "{e}");
+        let file = base.join("file");
+        std::fs::write(&file, "1").unwrap();
+        let e = check_keep_dir(&file).unwrap_err().to_string();
+        assert!(e.contains("not an empty folder or a new one"), "{e}");
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

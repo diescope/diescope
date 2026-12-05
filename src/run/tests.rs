@@ -243,7 +243,8 @@ fn counterless_run(error: Option<&'static str>) -> (String, std::path::PathBuf) 
     let opener = Box::new(|_| Ok(Box::new(NoChip) as Box<dyn collect::ChipSource>));
     let gpu = collect::Gpu::new(Box::new(device), collect::Layout::empty(), opener);
     let chip = gpu.open_chip(cadence(opts.interval_ms)).unwrap();
-    let mut live = Live::begin(&opts, gpu, chip).unwrap();
+    let layout = gpu.layout.clone();
+    let mut live = Live::begin(&opts, gpu, layout, chip).unwrap();
     let status = live.wait();
     let t_end = live.stop();
     let code = live.conclude(status, t_end).unwrap();
@@ -273,4 +274,39 @@ fn a_counterless_run_reports_gpu_util_over_the_whole_run() {
     assert!(row.split(',').nth(2).is_some_and(|v| v == "40"), "{chart}");
     assert_eq!(read("samples.csv").lines().count(), 1);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn refused(args: &[&str]) -> String {
+    parse(args).unwrap().validate().unwrap_err().to_string()
+}
+
+#[test]
+fn the_capture_options_need_the_xctrace_counters() {
+    for flag in [
+        ["--capture-s", "5"],
+        ["--capture-at", "2"],
+        ["--keep-capture", "/x"],
+    ] {
+        let e = refused(&[flag[0], flag[1], "true"]);
+        assert_eq!(e, format!("{} needs --counters xctrace", flag[0]));
+    }
+}
+
+#[test]
+fn the_capture_length_and_start_have_limits() {
+    let e = refused(&["--counters", "xctrace", "--capture-s", "0", "true"]);
+    assert_eq!(e, "--capture-s takes 1 to 20, got 0");
+    let e = refused(&["--counters", "xctrace", "--capture-s", "21", "true"]);
+    assert_eq!(e, "--capture-s takes 1 to 20, got 21");
+    for at in ["0", "-1", "NaN"] {
+        let e = refused(&["--counters", "xctrace", "--capture-at", at, "true"]);
+        assert!(e.starts_with("--capture-at takes seconds above 0"), "{e}");
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn xctrace_is_refused_off_macos_naming_the_platform() {
+    let e = refused(&["--counters", "xctrace", "true"]);
+    assert_eq!(e, "--counters xctrace reads Apple GPUs on macOS only");
 }

@@ -21,6 +21,8 @@ pub(super) struct Live<'a> {
     // behind: a counter error stops sampling but not the wait, and a signal is passed on
     // to the command.
     pub(super) chip_stop: Option<ChipStop>,
+    /// Samples a signal took back with `cut_by_signal`.
+    pub(super) cut: Vec<Sample>,
     handled: u32,
     /// When the first signal arrived, and whether the command was sent SIGTERM for
     /// outlasting `STOP_GRACE` after it, and SIGKILL after another.
@@ -32,6 +34,14 @@ pub(super) struct Live<'a> {
     ours: [u32; 2],
     pub(super) others: Others,
     others_read: Option<Instant>,
+    started: Instant,
+    /// When `--capture-at` started the capture: Unix ns.
+    pub(super) capture_from: Option<u64>,
+    /// How long that start took, with the clock and power readings paused.
+    pub(super) capture_pause: Duration,
+    /// Set for the pass right after the capture started, so a command that ends in it
+    /// is told apart from one that ended long after.
+    just_started: bool,
 }
 
 /// The command's end as the wait saw it: `None` when it couldn't be observed, because
@@ -40,6 +50,14 @@ pub(super) type Ended = Option<std::process::ExitStatus>;
 
 /// Removes the report folder again if this run made it and ends up writing nothing into
 /// it. Only succeeds while empty, so nothing that appeared there is lost.
+/// Tells the source its records weren't stored; a failure to keep them is said beside
+/// whatever failed the run.
+pub(super) fn release_records(counters: &mut Counters) {
+    if let Err(e) = counters.keep_records(false) {
+        collect::say(format!("diescope: {e:#}"));
+    }
+}
+
 pub(super) fn remove_created_dir(opts: &Options, created_dir: bool) {
     if let (true, Some(dir)) = (created_dir, &opts.report) {
         let _ = std::fs::remove_dir(dir);
@@ -51,16 +69,21 @@ impl<'a> Live<'a> {
     pub(super) fn begin(
         opts: &'a Options,
         gpu: Gpu,
+        layout: collect::Layout,
         chip: Box<dyn collect::ChipSource>,
     ) -> Result<Self> {
-        let Gpu {
-            mut device, layout, ..
-        } = gpu;
+        let Gpu { mut device, .. } = gpu;
         let mut counters = Counters::new(chip, layout);
 
         // The report folder is made ready before the command runs.
         let created_dir = match &opts.report {
-            Some(dir) => report::prepare_dir(dir)?,
+            Some(dir) => match report::prepare_dir(dir) {
+                Ok(created) => created,
+                Err(e) => {
+                    release_records(&mut counters);
+                    return Err(e);
+                }
+            },
             None => false,
         };
 
@@ -70,9 +93,12 @@ impl<'a> Live<'a> {
         // first span inside the run has a known start.
         device.read_util(now_ns(), &mut util);
         counters.read_engines(now_ns(), device.engines_now());
-        if let Err(e) = counters.set(true, &mut samples) {
-            remove_created_dir(opts, created_dir);
-            return Err(e);
+        if opts.capture_at.is_none() {
+            if let Err(e) = counters.set(true, &mut samples) {
+                release_records(&mut counters);
+                remove_created_dir(opts, created_dir);
+                return Err(e);
+            }
         }
         signals::install();
         let t_start = now_ns();
@@ -83,6 +109,7 @@ impl<'a> Live<'a> {
             Ok(child) => child,
             Err(e) => {
                 counters.abort();
+                release_records(&mut counters);
                 remove_created_dir(opts, created_dir);
                 return Err(e).with_context(|| format!("could not run '{}'", opts.command[0]));
             }
@@ -98,6 +125,7 @@ impl<'a> Live<'a> {
             t_start,
             child,
             chip_stop: None,
+            cut: Vec::new(),
             handled: 0,
             stop_at: None,
             termed: false,
@@ -106,6 +134,10 @@ impl<'a> Live<'a> {
             ours,
             others: Others::default(),
             others_read: None,
+            started: Instant::now(),
+            capture_from: None,
+            capture_pause: Duration::ZERO,
+            just_started: false,
         })
     }
 
@@ -115,6 +147,7 @@ impl<'a> Live<'a> {
             if let Some(ended) = self.check_ended() {
                 return ended;
             }
+            self.just_started = false;
             if let Some(ended) = self.pass_signals() {
                 return ended;
             }
@@ -122,6 +155,9 @@ impl<'a> Live<'a> {
             self.device.read_util(now_ns(), &mut self.util);
             if self.chip_stop.is_none() {
                 self.drive_counters();
+                if self.just_started {
+                    continue;
+                }
             }
             self.read_others();
             std::thread::sleep(Duration::from_millis(POLL_MS));
@@ -131,7 +167,17 @@ impl<'a> Live<'a> {
     /// `Some` when the command has ended, with how it ended.
     fn check_ended(&mut self) -> Option<Ended> {
         match self.child.try_wait() {
-            Ok(Some(status)) => Some(Some(status)),
+            Ok(Some(status)) => {
+                if std::mem::take(&mut self.just_started) && self.chip_stop.is_none() {
+                    let seen = span_ns(self.t_start, now_ns());
+                    self.chip_stop = Some(ChipStop::Failed(capture::ended_while_starting(
+                        seen,
+                        self.capture_pause,
+                    )));
+                    self.counters.abort();
+                }
+                Some(Some(status))
+            }
             Ok(None) => None,
             Err(_) => Some(self.child.wait().ok()),
         }
@@ -153,6 +199,7 @@ impl<'a> Live<'a> {
             }
             signals::forward(self.child.id(), sig);
             self.handled = count;
+            self.cut_by_signal(true);
             if self.stop_at.is_none() {
                 eprintln!(
                     "diescope: stopping; waiting up to {} s for the command to end, then it gets SIGTERM (a second signal stops waiting)",
@@ -194,12 +241,44 @@ impl<'a> Live<'a> {
         // Only while samples can still come to take them.
         self.counters
             .read_engines(now_ns(), self.device.engines_now());
+        let due = capture::capture_due(
+            self.opts.capture_at,
+            self.capture_from.is_some(),
+            self.started.elapsed(),
+        );
+        if due {
+            let asked = Instant::now();
+            let started = self.counters.set(true, &mut self.samples);
+            self.capture_pause = asked.elapsed();
+            self.capture_from = Some(now_ns());
+            self.just_started = started.is_ok();
+            if let Err(e) = started {
+                self.chip_stop = Some(ChipStop::from(e));
+                self.counters.abort();
+                return;
+            }
+        }
         if self.drains.due(Instant::now()) {
             if let Err(e) = self.counters.drain(&mut self.samples) {
                 self.chip_stop = Some(ChipStop::from(e));
                 self.counters.abort();
             }
         }
+    }
+
+    /// A signal during an xctrace capture may have cut it short, so it gives no chip
+    /// numbers: its samples go, the capture is aborted, and the run keeps its report.
+    /// False when the run had no signal or no capture.
+    fn cut_by_signal(&mut self, signalled: bool) -> bool {
+        let cut = signalled
+            && self.counters.experimental()
+            && !matches!(self.chip_stop, Some(ChipStop::Died(_)));
+        if cut {
+            self.cut.append(&mut self.samples);
+            self.chip_stop = Some(ChipStop::Died(capture::XCTRACE_CUT_BY_STOP.into()));
+            self.counters.abort();
+        }
+        cut
     }
 
     /// Who else holds the GPU, about once a second.
@@ -217,15 +296,25 @@ impl<'a> Live<'a> {
     /// Turns the counters off the moment the command ends and waits out GPU-Util's last
     /// sample. Returns the end of the run, Unix ns.
     pub(super) fn stop(&mut self) -> u64 {
+        self.stop_with(&|| signals::received().1 > 0)
+    }
+
+    /// `stop`, with how a signal is told, so a signal during the stop can be told apart
+    /// from one before it.
+    pub(super) fn stop_with(&mut self, signalled: &dyn Fn() -> bool) -> u64 {
         let t_end = now_ns();
         let ended = Instant::now();
         // Counters fully off the moment the command ends, before anything is rendered or
         // written, so their cost stops with the work they measured.
+        self.cut_by_signal(signalled());
         if self.chip_stop.is_none() {
             self.counters
                 .read_engines(now_ns(), self.device.engines_now());
-            if let Err(e) = self.counters.set(false, &mut self.samples) {
-                self.chip_stop = Some(ChipStop::from(e));
+            let result = self.counters.set(false, &mut self.samples);
+            if !self.cut_by_signal(signalled()) {
+                if let Err(e) = result {
+                    self.chip_stop = Some(ChipStop::from(e));
+                }
             }
         }
         self.wait_for_util(t_end, ended);

@@ -547,7 +547,11 @@ fn metric(r: &Recipe) -> Option<&'static str> {
         Recipe::Metric(m) | Recipe::Scaled { metric: m, .. } | Recipe::Count { metric: m, .. } => {
             Some(m)
         }
-        Recipe::MeanOf(..) | Recipe::BytesOverPeak { .. } | Recipe::Device { .. } => None,
+        Recipe::MeanOf(..)
+        | Recipe::SumOf(..)
+        | Recipe::BytesOverPeak { .. }
+        | Recipe::GibPerSecOverPeak { .. }
+        | Recipe::Device { .. } => None,
     }
 }
 

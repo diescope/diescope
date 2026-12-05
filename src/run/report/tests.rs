@@ -109,6 +109,7 @@ fn input<'a>(r: &'a Recorded, measured: &'a Measured<'a>) -> Input<'a> {
         t_start: r.start,
         t_end: r.end,
         samples: &r.samples,
+        discarded: &[],
         util: &r.util,
         util_label: &|source| match source {
             UtilSource::Samples => "nvml-samples",
@@ -119,6 +120,8 @@ fn input<'a>(r: &'a Recorded, measured: &'a Measured<'a>) -> Input<'a> {
         memory_traffic: None,
         traffic_rows: &[],
         spans: &[],
+        counter_rows: &[],
+        diagnostics: &[],
     }
 }
 
@@ -778,4 +781,85 @@ fn a_units_own_meaning_replaces_the_catalogs_text_for_its_key() {
         meaning_of(&nvidia, "tensor"),
         collect::catalog::TENSOR.meaning
     );
+}
+
+/// A counter bin is kept exactly when the samples the report summarized hold it; a bin
+/// with no mean or a mean that is not finite says so and its mean cell is empty, never NaN,
+/// and a bin the run dropped says why: the signal, the run's bounds, or neither.
+#[test]
+fn a_counter_row_is_kept_when_the_summary_has_its_sample() {
+    use crate::collect::CounterRow;
+    let r = recorded();
+    let ms = 100_000_000;
+    let row = |at: u64, mean, left_out| CounterRow {
+        start_ns: r.start + at * ms,
+        end_ns: r.start + (at + 1) * ms,
+        id: 1,
+        name: "FP32 active".into(),
+        samples: 4,
+        incomplete: 0,
+        rows: 4,
+        mean,
+        left_out,
+    };
+    let rows = [
+        row(0, Some(50.0), None),
+        row(1, None, None),
+        row(2, Some(f64::NAN), None),
+        row(3, Some(f64::INFINITY), None),
+        row(4, Some(50.0), Some("incomplete_rings")),
+        row(5, Some(50.0), None),
+    ];
+    let layout = &r.layout;
+    let sample = |at: u64| Sample {
+        start_ns: r.start + at * ms,
+        end_ns: r.start + (at + 1) * ms,
+        values: (0..layout.len())
+            .map(|i| {
+                if i < layout.chip_units.len() {
+                    50.0
+                } else {
+                    f64::NAN
+                }
+            })
+            .collect(),
+    };
+    let measured = measured(&r);
+    let table = |stopped: Option<i32>, t_end| {
+        use super::super::capture::eligible;
+        let (mut kept, cut) = match stopped {
+            Some(_) => (Vec::new(), vec![sample(0), sample(5)]),
+            None => (vec![sample(0)], Vec::new()),
+        };
+        let discarded = eligible(&r.layout, &mut kept, &cut, &rows, (r.start, t_end));
+        let csv = counters_csv(&Input {
+            counter_rows: &rows,
+            samples: &kept,
+            stopped,
+            discarded: &discarded,
+            t_end,
+            ..input(&r, &measured)
+        });
+        assert!(!csv.contains("NaN") && !csv.contains("inf"), "{csv}");
+        csv.lines()
+            .skip(1)
+            .map(|l| {
+                let c: Vec<_> = l.split(',').collect();
+                format!("{}|{}|{}", c[6], c[7], c[8])
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        table(None, r.end),
+        [
+            "50|true|",
+            "|false|no_samples",
+            "|false|mean_not_finite",
+            "|false|mean_not_finite",
+            "50|false|incomplete_rings",
+            "50|false|not_summarized",
+        ]
+    );
+    assert_eq!(table(Some(2), r.end)[5], "50|false|cut_by_signal");
+    assert_eq!(table(None, r.start + 5 * ms)[5], "50|false|outside_run");
 }
