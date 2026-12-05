@@ -119,6 +119,8 @@ fn input<'a>(r: &'a Recorded, measured: &'a Measured<'a>) -> Input<'a> {
         memory_traffic: None,
         traffic_rows: &[],
         spans: &[],
+        counter_rows: &[],
+        diagnostics: &[],
     }
 }
 

@@ -1,5 +1,6 @@
 //! `diescope run`: measure one command, then print GPU-Util next to DIE-Util.
 
+mod capture;
 mod counters;
 mod finish;
 mod live;
@@ -35,12 +36,32 @@ pub(crate) struct Options {
         hide_default_value = true
     )]
     interval_ms: u64,
+    /// Read the chip counters with xctrace: an experimental capture of a window of the run
+    /// (Apple GPUs, macOS only)
+    #[arg(long, value_name = "SOURCE")]
+    counters: Option<CounterSource>,
+    /// With --counters xctrace, capture for S seconds, 1 to 20 (5 by default)
+    #[arg(long, value_name = "S", allow_negative_numbers = true)]
+    capture_s: Option<i64>,
+    /// With --counters xctrace, start capture S seconds into the run (S > 0; starts before the command if omitted)
+    #[arg(long, value_name = "S", allow_negative_numbers = true)]
+    capture_at: Option<f64>,
+    /// With --counters xctrace, keep the trace, its template and its log in DIR, which
+    /// must be new or empty (a trace is large)
+    #[arg(long, value_name = "DIR")]
+    keep_capture: Option<PathBuf>,
     /// Write report.json, samples.csv, gpu_util.csv and chart.csv to DIR, which must be new or empty
     #[arg(long, value_name = "DIR")]
     report: Option<PathBuf>,
     /// The command to measure, with its arguments
     #[arg(trailing_var_arg = true, value_name = "COMMAND")]
     command: Vec<String>,
+}
+
+/// What `--counters` takes.
+#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq)]
+pub(crate) enum CounterSource {
+    Xctrace,
 }
 
 /// What `run --help` says before its options.
@@ -62,6 +83,7 @@ impl Options {
         if self.command.is_empty() {
             bail!("no command given\n\nUsage: diescope run [options] -- <command> [args...]");
         }
+        self.validate_capture()?;
         // The counters refuse 0, but only after a GPU call, and the driver words it as an
         // invalid parameter.
         if self.interval_ms == 0 {
@@ -81,13 +103,55 @@ impl Options {
     }
 }
 
+impl Options {
+    /// Refuses wrong uses of `--counters xctrace` and its three options.
+    fn validate_capture(&self) -> Result<()> {
+        if self.counters.is_none() {
+            if self.capture_s.is_some() {
+                bail!("--capture-s needs --counters xctrace");
+            }
+            if self.capture_at.is_some() {
+                bail!("--capture-at needs --counters xctrace");
+            }
+            if self.keep_capture.is_some() {
+                bail!("--keep-capture needs --counters xctrace");
+            }
+            return Ok(());
+        }
+        if let Some(s) = self
+            .capture_s
+            .filter(|s| !(1..=capture::MAX_CAPTURE_S).contains(s))
+        {
+            bail!("--capture-s takes 1 to {}, got {s}", capture::MAX_CAPTURE_S);
+        }
+        if let Some(s) = self.capture_at.filter(|s| !(s.is_finite() && *s > 0.0)) {
+            bail!("--capture-at takes seconds above 0, got {s}");
+        }
+        if !cfg!(target_os = "macos") {
+            bail!("--counters xctrace reads Apple GPUs on macOS only");
+        }
+        match &self.keep_capture {
+            Some(dir) => collect::check_keep_dir(dir),
+            None => Ok(()),
+        }
+    }
+}
+
 pub(crate) fn run(opts: Options) -> Result<ExitCode> {
     opts.validate()?;
     let gpu = collect::open(opts.device)?;
     // Opened before the command starts, so a GPU whose counters can't be read stops the run
     // with the reason, not after the command has run.
-    let chip = gpu.open_chip(cadence(opts.interval_ms))?;
-    let mut live = Live::begin(&opts, gpu, chip)?;
+    let cadence = cadence(opts.interval_ms);
+    let (layout, chip) = match opts.counters {
+        Some(CounterSource::Xctrace) => {
+            let limit = Duration::from_secs(opts.capture_s.map_or(5, |s| s as u64));
+            let keep = opts.keep_capture.clone();
+            gpu.open_opt_in(collect::XCTRACE, cadence, collect::Capture { limit, keep })?
+        }
+        None => (gpu.layout.clone(), gpu.open_chip(cadence)?),
+    };
+    let mut live = Live::begin(&opts, gpu, layout, chip)?;
     let status = live.wait();
     let t_end = live.stop();
     live.conclude(status, t_end)
