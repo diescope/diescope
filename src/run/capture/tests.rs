@@ -198,6 +198,7 @@ mod runs {
         counters: Vec<(u64, Vec<(&'static str, f64)>)>,
         unit_values: Vec<(u64, Vec<f64>)>,
         releases: Arc<std::sync::atomic::AtomicU32>,
+        settled: Option<String>,
     }
 
     impl Fake {
@@ -229,6 +230,7 @@ mod runs {
                 counters: Vec::new(),
                 unit_values: Vec::new(),
                 releases: Arc::default(),
+                settled: None,
             }
         }
 
@@ -353,6 +355,9 @@ mod runs {
         fn clip_to_run(&mut self, start_ns: u64, end_ns: u64) {
             self.run = Some((start_ns, end_ns));
         }
+        fn settled(&mut self, kept: &[Sample], left_out: &[(&'static str, u64)]) {
+            self.settled = Some(format!("{} kept; {left_out:?}", kept.len()));
+        }
         fn experimental(&self) -> bool {
             true
         }
@@ -367,7 +372,8 @@ mod runs {
             let start = (i128::from(self.on) - i128::from(at)) as f64 / 1e9;
             let f = self.fixture;
             let text = format!(
-                "{{\"bin_ms\":100,\"limit_s\":{},\"pause_ms\":{},\"trace_stop_save_ms\":{},\"capture_start_s\":{start},\"bins\":{}}}",
+                "{{\"settled\":{:?},\"bin_ms\":100,\"limit_s\":{},\"pause_ms\":{},\"trace_stop_save_ms\":{},\"capture_start_s\":{start},\"bins\":{}}}",
+                self.settled.clone().unwrap_or_default(),
                 f.limit_s,
                 f.pause_ms,
                 f.save_ms,
@@ -1046,6 +1052,11 @@ mod runs {
             ..f
         });
         let csv = &d.folder["counters.csv"];
+        let diag: Value = serde_json::from_str(&d.folder["diagnostics.json"]).unwrap();
+        assert_eq!(
+            diag["settled"],
+            "1 kept; [(\"mean_not_finite\", 1), (\"no_samples\", 1)]"
+        );
         assert_eq!(csv.matches(",true,").count(), 1, "{csv}");
         assert_eq!(csv.matches(",false,no_samples,").count(), 1, "{csv}");
         assert_eq!(csv.matches(",false,mean_not_finite,").count(), 1, "{csv}");
@@ -1055,6 +1066,162 @@ mod runs {
             left.contains("counter with no mean: 1; counter mean not finite: 1;"),
             "{left}"
         );
+    }
+
+    /// A run of `true` whose source is the real xctrace chip source over the recorded
+    /// m4max_full run, its counter rows edited as `edit` says; the run is the recorded
+    /// one, ended `cut_ns` before the last bin's end. Returns the counters.csv and diagnostics.json it wrote.
+    fn recorded_run(
+        edit: fn(&mut Vec<crate::collect::CounterRow>),
+        cut_ns: u64,
+    ) -> (String, Value, u64) {
+        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = NEXT.fetch_add(1, Ordering::SeqCst);
+        let tmp =
+            std::env::temp_dir().join(format!("diescope-recorded-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (scratch, out) = (tmp.join("scratch"), tmp.join("report"));
+        std::fs::create_dir_all(&scratch).unwrap();
+        let c = crate::fixtures::m4max_full();
+        let (chip_layout, found) = c.replay();
+        let base = fake::open().layout;
+        let engines = base.chip_units.len()..base.n_units();
+        let mut layout = crate::collect::Layout {
+            chip_units: chip_layout.chip_units.clone(),
+            unit_slugs: chip_layout.unit_slugs.clone(),
+            unit_info: chip_layout.unit_info.clone(),
+            ..base.clone()
+        };
+        layout.unit_slugs.extend(&base.unit_slugs[engines.clone()]);
+        layout.unit_info.extend(&base.unit_info[engines]);
+        let chip = crate::collect::apple::xctrace_chip::replayed(
+            &layout,
+            (found.samples, found.rows),
+            edit,
+            &scratch,
+        );
+        let args = [
+            "--counters",
+            "xctrace",
+            "--report",
+            out.to_str().unwrap(),
+            "true",
+        ];
+        let opts = crate::parse_args::<crate::run::Options>(&args).unwrap();
+        let mut live = Live::begin(&opts, fake::open(), layout, chip).unwrap();
+        let ended = live.wait();
+        live.stop_with(&|| false);
+        live.t_start = c.t_start();
+        let last = live.samples.iter().map(|s| s.end_ns).max().unwrap();
+        live.conclude(ended, last - cut_ns).unwrap();
+        let csv = std::fs::read_to_string(out.join("counters.csv")).unwrap();
+        let diag = std::fs::read_to_string(out.join("diagnostics.json")).unwrap();
+        std::fs::remove_dir_all(&tmp).unwrap();
+        (csv, serde_json::from_str(&diag).unwrap(), c.t_start())
+    }
+
+    /// counters.csv and the bins block of diagnostics.json say the same: the kept bins,
+    /// every reason's bins and the window; and kept plus left out is every bin named.
+    fn files_agree(csv: &str, diag: &Value, t_start: u64) {
+        let b = &diag["bins"];
+        let mut all = std::collections::BTreeSet::new();
+        let mut kept = std::collections::BTreeSet::new();
+        let mut why: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> =
+            Default::default();
+        let at = |secs: &str| {
+            let s: f64 = secs.parse().unwrap();
+            (i128::from(t_start) + (s * 1e9).round() as i128) as u64
+        };
+        let (mut first, mut last) = (u64::MAX, u64::MIN);
+        for line in csv.lines().skip(1) {
+            let f: Vec<&str> = line.split(',').collect();
+            all.insert(f[0].to_string());
+            if f[7] == "true" {
+                kept.insert(f[0].to_string());
+                first = first.min(at(f[0]));
+                last = last.max(at(f[1]));
+            }
+            for r in f[8].split(';').filter(|r| !r.is_empty()) {
+                why.entry(r.to_string())
+                    .or_default()
+                    .insert(f[0].to_string());
+            }
+        }
+        assert_eq!(b["kept"].as_u64().unwrap() as usize, kept.len());
+        let said: std::collections::BTreeMap<String, u64> = b["left_out"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| (k.clone(), v.as_u64().unwrap()))
+            .collect();
+        let wrote: std::collections::BTreeMap<String, u64> = why
+            .iter()
+            .map(|(k, v)| (k.clone(), v.len() as u64))
+            .collect();
+        assert_eq!(said, wrote);
+        let out: u64 = said.values().sum();
+        assert_eq!(b["left_out_total"].as_u64().unwrap(), out);
+        assert_eq!(kept.len() as u64 + out, all.len() as u64);
+        assert_eq!(b["window"], serde_json::json!([first, last]));
+    }
+
+    fn count(d: &Value, k: &str) -> u64 {
+        d["bins"]["left_out"][k].as_u64().unwrap_or(0)
+    }
+
+    fn edge(d: &Value, end: usize) -> u64 {
+        d["bins"]["window"][end].as_u64().unwrap()
+    }
+
+    /// A counter row with no mean, inside the run, leaves its bin out as no_samples:
+    /// the record the run settles and the file it writes both say so.
+    #[test]
+    fn an_interior_bin_with_no_mean_is_one_kept_bin_fewer_in_both_files() {
+        let (csv, base, t0) = recorded_run(|_| {}, 0);
+        files_agree(&csv, &base, t0);
+        let (csv, cut, t0) = recorded_run(
+            |rows| {
+                let mut starts: Vec<u64> = (rows.iter())
+                    .filter(|r| r.left_out.is_none())
+                    .map(|r| r.start_ns)
+                    .collect();
+                starts.sort_unstable();
+                starts.dedup();
+                let mid = starts[starts.len() / 2];
+                let hit =
+                    |r: &&mut crate::collect::CounterRow| r.start_ns == mid && r.left_out.is_none();
+                rows.iter_mut().find(hit).unwrap().mean = None;
+            },
+            0,
+        );
+        files_agree(&csv, &cut, t0);
+        let kept = |d: &Value| d["bins"]["kept"].as_u64().unwrap();
+        assert_eq!(kept(&cut), kept(&base) - 1);
+        assert_eq!(
+            (count(&cut, "no_samples"), count(&base, "no_samples")),
+            (1, 0)
+        );
+        assert_eq!(
+            (edge(&cut, 0), edge(&cut, 1)),
+            (edge(&base, 0), edge(&base, 1))
+        );
+    }
+
+    /// A run that ends half a bin before the last bin's end leaves that bin out as
+    /// outside_run: kept drops by one, the window ends at the bin before, and the csv's
+    /// last row says outside_run. The run's end is set, not timed.
+    #[test]
+    fn a_run_that_ends_inside_the_last_bin_moves_the_window_in_both_files() {
+        let (_, base, _) = recorded_run(|_| {}, 0);
+        let (csv, cut, t0) = recorded_run(|_| {}, 50_000_000);
+        files_agree(&csv, &cut, t0);
+        let kept = |d: &Value| d["bins"]["kept"].as_u64().unwrap();
+        assert_eq!(kept(&cut), kept(&base) - 1);
+        assert_eq!(count(&cut, "outside_run"), count(&base, "outside_run") + 1);
+        assert_eq!(edge(&cut, 0), edge(&base, 0));
+        assert_eq!(edge(&cut, 1) + 100_000_000, edge(&base, 1));
+        let last = csv.lines().last().unwrap();
+        assert!(last.contains(",false,outside_run,"), "{last}");
     }
 
     /// Two counters' rows for one bin give it the same reason in either order: the

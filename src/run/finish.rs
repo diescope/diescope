@@ -204,6 +204,8 @@ impl Live<'_> {
         let summary = metrics::summarize(layout, &self.samples, t_start, t_end);
         let reads = self.counters.reads();
         let gpu_util = gpu_util_window(reads, layout, &self.util, &self.samples, (t_start, t_end));
+        self.counters
+            .settled(&self.samples, &capture::by_reason(&discarded));
         let mut notes = self.counters.take_notes();
         let at = self.opts.capture_at.unwrap_or(0.0);
         match &facts {

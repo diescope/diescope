@@ -1367,3 +1367,74 @@ fn a_window_with_no_whole_grid_bin_counts_no_gap() {
     let (_, d, _) = samples(&bins, &c, &slots, 1, 0, 100 * MS, &powered, run);
     assert_eq!(d.never_sent, 0);
 }
+
+fn fp32_reading(c: &crate::fixtures::MacCapture) -> (Layout, Vec<Sample>, f64) {
+    let (layout, a) = c.replay();
+    let at = layout.units().position(|n| n == "FP32").unwrap();
+    let mean = a.samples.iter().map(|s| s.values[at]).sum::<f64>() / a.samples.len() as f64;
+    (layout, a.samples, mean)
+}
+
+fn die_util(c: &crate::fixtures::MacCapture, layout: &Layout, samples: &[Sample]) -> f64 {
+    let summary = crate::metrics::summarize(layout, samples, c.t_start(), c.t_end());
+    summary.unwrap().die_util
+}
+
+#[test]
+fn full_duty_reads_the_same_bins_and_89_15() {
+    let c = crate::fixtures::m4max_full();
+    let (layout, samples, mean) = fp32_reading(&c);
+    let kept = c.kept(&layout);
+    assert_eq!((samples.len(), kept.len()), (98, 98));
+    for (got, was) in samples.iter().zip(&kept) {
+        assert_eq!((got.start_ns, got.end_ns), (was.start_ns, was.end_ns));
+    }
+    assert!((mean - 89.1537486).abs() < 1e-6, "{mean}");
+    let die = die_util(&c, &layout, &samples);
+    assert!((die - 89.1537486).abs() < 1e-6, "{die}");
+}
+
+#[test]
+fn the_generate_capture_reads_69_02_over_its_kept_bins() {
+    let c = crate::fixtures::m4max_generate();
+    let (layout, samples, fp32) = fp32_reading(&c);
+    assert_eq!(samples.len(), 89);
+    assert!((fp32 - 17.5461439).abs() < 1e-6, "{fp32}");
+    let die = die_util(&c, &layout, &samples);
+    assert!((die - 69.0185986).abs() < 1e-6, "{die}");
+    let at = layout.units().position(|n| n == "External memory").unwrap();
+    let memory = samples.iter().map(|s| s.values[at]).sum::<f64>() / samples.len() as f64;
+    assert!((memory - die).abs() < 1e-6, "{memory} vs {die}");
+}
+
+#[test]
+fn the_generate_capture_keeps_the_bins_it_kept() {
+    let c = crate::fixtures::m4max_generate();
+    let (layout, a) = c.replay();
+    let kept = c.kept(&layout);
+    assert_eq!((a.samples.len(), kept.len()), (89, 89));
+    for (got, was) in a.samples.iter().zip(&kept) {
+        assert_eq!((got.start_ns, got.end_ns), (was.start_ns, was.end_ns));
+    }
+}
+
+#[test]
+fn the_replayed_bins_carry_the_powered_weight_the_report_used() {
+    for c in [
+        crate::fixtures::m4max_full(),
+        crate::fixtures::m4max_generate(),
+    ] {
+        let (layout, a) = c.replay();
+        let kept = c.kept(&layout);
+        for (got, was) in a.samples.iter().zip(&kept) {
+            for (g, w) in got
+                .values
+                .iter()
+                .zip(&was.values)
+                .filter(|(_, w)| !w.is_nan())
+            {
+                assert!((g - w).abs() < 1e-6, "{g} vs {w} in {}", got.start_ns);
+            }
+        }
+    }
+}

@@ -60,6 +60,7 @@ allow=(
     $'src/collect/apple/testdata/m4max_counter_info.xml\tprivate memory accesses\tApple counter description text'
     $'src/collect/apple/xctrace.rs\tthread::Builder\tstd API, not a team seat'
     $'src/collect/apple/xctrace/tests.rs\t\\$1\tshell positional parameter in a test script, not a price'
+    $'src/collect/apple/xctrace_chip/tests.rs\t\\$[1-3]\tshell positional parameters in the fake xctrace scripts'
     $'scripts/blocked-words.sh\t^ +\'[^\']*\'$\tthe word list is the pattern data itself'
     $'scripts/check-commit-body.sh\t^ +\'[^\']*\'$\tthe word list of the commit-message check is its pattern data'
     $'scripts/check-commit-body.sh\tprivate branch names|handoff files\tusage text naming what the check rejects'
