@@ -422,6 +422,73 @@ fn the_recorded_seven_unit_gb205_run_passes_every_unit_and_exits_0() {
 }
 
 #[test]
+fn the_recorded_b300_run_judges_each_unit_by_its_measured_row() {
+    let record = scratch("gb110-b300").join("cal.json");
+    let o = calibrate("gb110_b300", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(1), "{out}{}", stderr(&o));
+    for name in ["FP32", "Int/logic", "Load/store"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(
+        out.lines()
+            .any(|l| l == "L2: pass 57.1% (ceiling 55, set from the run; peak unconfirmed)"),
+        "{out}"
+    );
+    assert!(out.lines().any(|l| l == "Tensor: fail"), "{out}");
+    assert!(
+        out.contains("Tensor counted over launched at 148 SMs: 1.33; tolerance: 1%"),
+        "{out}"
+    );
+    assert!(
+        out.contains("Tensor peak: 4.00 active cycles per SM per cycle"),
+        "{out}"
+    );
+    assert!(out.lines().any(|l| l == "DRAM: fail"), "{out}");
+    assert!(out.contains("DRAM ceiling: 71.9%; minimum: 80%"), "{out}");
+    assert!(
+        out.contains(
+            "L1: not calibrated
+"
+        ),
+        "{out}"
+    );
+    assert!(!out.contains("copied from Hopper"), "{out}");
+    let r = json(&record);
+    assert_eq!(unit(&r, "L1")["verdict"], "not_calibrated");
+    assert_eq!(unit(&r, "Tensor")["verdict"], "fail");
+}
+
+#[test]
+fn the_recorded_a10_run_with_no_l1_loads_passes_six_units_and_exits_0() {
+    let record = scratch("ga10x-a10-l1").join("cal.json");
+    let o = calibrate("ga10x_a10_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(out.lines().any(|l| l.starts_with("L2: pass")), "{out}");
+    assert!(
+        out.contains(
+            "L1: not calibrated
+"
+        ),
+        "{out}"
+    );
+    let r = json(&record);
+    assert_eq!(unit(&r, "L1")["verdict"], "not_calibrated");
+    let passes = (r["units"].as_array().unwrap().iter())
+        .filter(|u| u["verdict"] == "pass")
+        .count();
+    assert_eq!(passes, 6);
+}
+
+#[test]
 fn recordings_with_no_l1_loads_leave_l1_not_calibrated_and_say_nothing_more() {
     for name in [
         "gb205_full",
