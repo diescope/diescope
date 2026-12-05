@@ -12,6 +12,26 @@ use std::time::Duration;
 const HOTSPOT: u32 = 1;
 const CURRENT: u32 = 0;
 const CRITICAL: u32 = 5;
+const EMERGENCY: u32 = 7;
+const MAX: u32 = 1;
+
+/// Limit metrics in the order they are tried, with the name the record gives them.
+const LIMITS: [(u32, &str); 3] = [
+    (CRITICAL, "critical"),
+    (EMERGENCY, "emergency"),
+    (MAX, "max"),
+];
+
+/// SLOWDOWN_HOTSPOT_TEMPERATURE in AMD SMI virt's `static --limit` sample (110 shutdown).
+const GFX942_LIMIT_C: Option<u32> = Some(100);
+
+/// Hotspot throttle limit of the unit table `table`, in °C, with its source.
+fn table_limit(table: &str) -> Option<u32> {
+    match table {
+        "gfx942" => GFX942_LIMIT_C,
+        _ => None,
+    }
+}
 
 /// Readings amd-smi reports for a missing sensor are 0 or huge; none is a die at these.
 const PLAUSIBLE_C: std::ops::RangeInclusive<i64> = 1..=200;
@@ -44,11 +64,29 @@ impl Raw for AmdRaw {
     }
 }
 
+/// Where a limit came from: an amd-smi metric by name, or the unit table.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Source {
+    Smi(&'static str),
+    Table,
+}
+
+impl Source {
+    /// Where the limit came from, as every message citing it says it.
+    pub(crate) fn from(&self) -> String {
+        match self {
+            Source::Smi(m) => format!("from amd-smi {}", m.to_uppercase()),
+            Source::Table => "from table; amd-smi reports none on this VF".to_string(),
+        }
+    }
+}
+
 /// The temperature and limit of the GPU, in degrees Celsius, each an error naming the
-/// input when it cannot be read.
+/// input when it cannot be read. A limit amd-smi does not give is an error naming every
+/// metric tried.
 pub(crate) trait Thermal {
     fn current(&self) -> Result<u32>;
-    fn limit(&self) -> Result<u32>;
+    fn limit(&self) -> Result<(u32, Source)>;
 }
 
 /// The hotspot sensor: amd-smi's readings, kept to what a die can read.
@@ -75,8 +113,18 @@ impl<R: Raw> Thermal for Sensor<R> {
         self.read(CURRENT, "hotspot temperature")
     }
 
-    fn limit(&self) -> Result<u32> {
-        self.read(CRITICAL, "hotspot critical limit")
+    fn limit(&self) -> Result<(u32, Source)> {
+        let mut tried = Vec::new();
+        for (metric, name) in LIMITS {
+            match self.read(metric, name) {
+                Ok(c) => return Ok((c, Source::Smi(name))),
+                Err(e) => tried.push(format!("{e:#}")),
+            }
+        }
+        bail!(
+            "hotspot limit not found in amd-smi; tried {}",
+            tried.join("; ")
+        )
     }
 }
 
@@ -84,32 +132,48 @@ impl<R: Raw> Thermal for Sensor<R> {
 pub(crate) struct AmdHeat<T = Sensor> {
     sensor: T,
     limit_c: u32,
+    source: Source,
 }
 
 impl AmdHeat {
-    /// The heat of the GPU at amd-smi index `index`. A GPU whose limit amd-smi does not
-    /// give is refused: a load there would have no stop point.
-    pub(crate) fn new(smi: &'static Smi, index: u32) -> Result<Self> {
+    /// The heat of the GPU at amd-smi index `index`, whose unit table is `table`. A GPU
+    /// whose limit neither amd-smi nor the table gives is refused: a load there would
+    /// have no stop point.
+    pub(crate) fn new(smi: &'static Smi, index: u32, table: &str) -> Result<Self> {
         let Some(&(_, h)) = smi.gpus.get(index as usize) else {
             bail!("no AMD GPU {index}: amd-smi lists {}", smi.gpus.len());
         };
         let f = smi
             .temp
             .context("libamd_smi has no amdsmi_get_temp_metric")?;
-        Self::with(Sensor::new(AmdRaw { smi, f, h }))
+        Self::with(Sensor::new(AmdRaw { smi, f, h }), table)
     }
 }
 
 impl<T: Thermal> AmdHeat<T> {
-    pub(crate) fn with(sensor: T) -> Result<Self> {
-        let limit_c = sensor.limit()?;
+    pub(crate) fn with(sensor: T, table: &str) -> Result<Self> {
+        let (limit_c, source) = match (sensor.limit(), table_limit(table)) {
+            (Ok(found), _) => found,
+            (Err(_), Some(c)) => (c, Source::Table),
+            (Err(e), None) => bail!("no hotspot limit from amd-smi or the table: {e:#}"),
+        };
         if limit_c <= START_MARGIN_C {
             bail!(
-                "hotspot critical limit: amd-smi read {limit_c} °C, which leaves no room \
-                 for the {START_MARGIN_C} °C start margin"
+                "hotspot limit {limit_c} °C {} leaves no room for the {START_MARGIN_C} °C \
+                 start margin",
+                source.from()
             );
         }
-        Ok(AmdHeat { sensor, limit_c })
+        Ok(AmdHeat {
+            sensor,
+            limit_c,
+            source,
+        })
+    }
+
+    /// The limit and its source in one line, for the record and every refusal.
+    pub(crate) fn cite(&self) -> String {
+        format!("hotspot limit {} °C {}", self.limit_c, self.source.from())
     }
 
     pub(crate) fn temperature(&self) -> Result<u32> {
@@ -121,16 +185,20 @@ impl<T: Thermal> AmdHeat<T> {
         Ok(thermal::near_limit(
             Some(self.temperature()?),
             Some(self.limit_c),
-            "limit",
+            &format!("hotspot limit {}", self.source.from()),
         ))
     }
 
     /// Waits, up to `thermal::COOL_WAIT`, until the GPU may start a load: the reason when it
     /// still may not. An unreadable temperature is an error.
     pub(crate) fn wait_cool(&self) -> Result<Option<String>> {
-        let second = Duration::from_secs(1);
+        self.wait_cool_by(|| std::thread::sleep(Duration::from_secs(1)))
+    }
+
+    fn wait_cool_by(&self, pause: impl FnMut()) -> Result<Option<String>> {
         let temp = || self.temperature().map(Some);
-        thermal::cool_down(temp, self.limit_c, || std::thread::sleep(second))
+        let still = thermal::cool_down(temp, self.limit_c, pause)?;
+        Ok(still.map(|why| format!("{why}; {}", self.cite())))
     }
 }
 

@@ -42,6 +42,8 @@ pub(super) struct Record {
     fp32_lanes_per_sm: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sampling: Option<Steps>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) hotspot_limit: Option<String>,
     pub(super) units: Vec<UnitEntry>,
 }
 
@@ -97,6 +99,7 @@ pub(super) struct Input<'a> {
     pub(super) steps: Steps,
     pub(super) geometry: Geometry,
     pub(super) runs: Vec<UnitRun>,
+    pub(super) heat_limit: Option<String>,
 }
 
 /// The record: each unit with a workload with its verdict and loads, every other unit not
@@ -109,6 +112,7 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
         steps,
         geometry,
         runs,
+        heat_limit,
     } = input;
     let units = layout
         .chip_units
@@ -170,6 +174,7 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
         sms: Some(geometry.sms),
         fp32_lanes_per_sm: geometry.table.is_none().then_some(geometry.lanes),
         sampling: Some(steps),
+        hotspot_limit: heat_limit,
         units,
     }
 }

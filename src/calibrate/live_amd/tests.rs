@@ -1,7 +1,7 @@
 use super::*;
 use crate::calibrate::kernels::amd::hip::tests::Fake;
 use crate::calibrate::kernels::amd::L2_BLOCK_BYTES;
-use crate::collect::amd::smi::heat::Thermal as Sensing;
+use crate::collect::amd::smi::heat::{Source, Thermal as Sensing};
 
 fn workload(unit: &str) -> &'static AmdWorkload {
     AMD_WORKLOADS.iter().find(|w| w.unit == unit).unwrap()
@@ -110,13 +110,13 @@ impl Sensing for Reads {
     fn current(&self) -> Result<u32> {
         self.now.map_err(|e| anyhow::anyhow!(e))
     }
-    fn limit(&self) -> Result<u32> {
-        Ok(105)
+    fn limit(&self) -> Result<(u32, Source)> {
+        Ok((105, Source::Smi("critical")))
     }
 }
 
 fn thermal(now: Result<u32, &'static str>) -> AmdThermal<Reads> {
-    AmdThermal(AmdHeat::with(Reads { now }).unwrap())
+    AmdThermal(AmdHeat::with(Reads { now }, "gfx942").unwrap())
 }
 
 #[test]

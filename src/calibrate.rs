@@ -114,6 +114,7 @@ pub(crate) fn run(opts: Options) -> Result<ExitCode> {
     let path = record::path(opts.out.as_deref(), &info)?;
     let steps = if opts.quick { rig::QUICK } else { rig::FULL };
     let mut replayed = None;
+    let mut heat_limit = None;
     let (geometry, runs) = if replay {
         let r = recording::load(&fake::recording())?;
         info.chip = r.chip.clone();
@@ -151,6 +152,7 @@ pub(crate) fn run(opts: Options) -> Result<ExitCode> {
             live::run(&gpu, steps, opts.quick)?
         };
         info.chip = live.chip;
+        heat_limit = live.heat_limit;
         (live.geometry, live.runs)
     };
     let input = record::Input {
@@ -160,6 +162,7 @@ pub(crate) fn run(opts: Options) -> Result<ExitCode> {
         steps,
         geometry,
         runs,
+        heat_limit,
     };
     let record = record::build(input, crate::time::now_ns() / 1_000_000_000);
     print!("{}", report::render(&record));
