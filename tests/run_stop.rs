@@ -335,8 +335,7 @@ fn a_second_stop_signal_exits_at_once_with_no_report() {
     let took = second.elapsed();
     // `sleep` ignores SIGINT and is left running. End it before any assert, so a failure
     // doesn't leave it. By its group, not by name: a name match would also end the `sleep`
-    // of another test run on this machine (a second `cargo test`, another builder's
-    // gates), and `run` would then see its command end by itself and write a report.
+    // of another test run here, and `run` would see its command end and report.
     kill_group_leftovers(pgid);
     assert_eq!(
         status.code(),

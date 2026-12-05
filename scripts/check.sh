@@ -11,7 +11,8 @@ rust-version in Cargo.toml.
 With BASE (a commit or branch), only the changes since BASE are considered:
 a change under src/, tests/, Cargo.*, or rust-toolchain.toml runs the Rust
 checks, and a text-only change skips them. HEAD at BASE with a clean tree
-runs them. Scripts named scripts/check-*.sh, if present, run as well.
+runs them. Scripts named scripts/check-*.sh, if present, run as well; scripts/check-tree.sh
+always scans the whole tree and is not given BASE.
 
 The last line is "check: pass" or "check: fail".
 USAGE
@@ -77,5 +78,5 @@ fi
 
 for s in scripts/check-*.sh; do
     [[ -e $s ]] || continue
-    run bash "$s" ${base:+"$base"}
+    if [[ $s == scripts/check-tree.sh ]]; then run bash "$s"; else run bash "$s" ${base:+"$base"}; fi
 done
