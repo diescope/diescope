@@ -10,6 +10,7 @@
 //! fake device (`DIESCOPE_TEST=fake-device`) a recording of a real run's loads
 //! (`recording.rs`) is judged in place of launching kernels.
 
+mod backend;
 mod device;
 pub(crate) mod judge;
 mod kernels;
@@ -21,6 +22,7 @@ mod recording;
 mod refuse;
 mod report;
 mod rig;
+mod thermal;
 
 use crate::collect::nvidia::units;
 use crate::collect::{self, fake};

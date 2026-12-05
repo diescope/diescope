@@ -2,7 +2,8 @@
 
 use super::batches::{BatchLog, Batches, Drain};
 use super::timing::us_since;
-use super::{Buffer, Loop, Rig, Timer, BATCH_MS};
+use super::{Loop, Rig, BATCH_MS};
+use crate::calibrate::backend::{Backend, DeviceTimer};
 use crate::calibrate::judge::Point;
 use crate::collect::Sample;
 use crate::time::now_ns;
@@ -44,16 +45,16 @@ pub(super) trait Stage {
 }
 
 /// The real GPU and counters behind a `Stage`.
-pub(super) struct Live<'r, 'a, 'w> {
-    pub(super) rig: &'r mut Rig<'a>,
-    pub(super) work: &'r mut Loop<'w>,
+pub(super) struct Live<'r, 'a, 'w, 'f, B: Backend> {
+    pub(super) rig: &'r mut Rig<'a, B>,
+    pub(super) work: &'r mut Loop<'w, 'f, B>,
     pub(super) blocks: u32,
-    pub(super) pool: &'r [Buffer<'a>],
+    pub(super) pool: &'r [B::Buffer<'a>],
     pub(super) samples: &'r mut Vec<Sample>,
-    pub(super) timers: VecDeque<Timer<'a>>,
+    pub(super) timers: VecDeque<B::Timer<'a>>,
 }
 
-impl Stage for Live<'_, '_, '_> {
+impl<B: Backend> Stage for Live<'_, '_, '_, '_, B> {
     fn now_ns(&self) -> u64 {
         now_ns()
     }

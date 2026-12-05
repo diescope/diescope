@@ -8,6 +8,7 @@
 //! the GPU it runs on, so no CUDA toolkit is needed at run time. PTX 7.0 for `sm_75`
 //! loads on R450 drivers and later.
 
+use super::backend::Backend;
 use super::judge::{self, Geometry, Judged, Point};
 use super::launch::{Buffer, Context, Function};
 use anyhow::Result;
@@ -25,16 +26,16 @@ pub(super) mod tensor;
 
 /// What a workload gives the rig: how it queues `passes` of itself and what they count.
 /// A pass is the unit of sizing: the rig picks how many make a batch of about 20 ms.
-pub(super) trait Pass {
+pub(super) trait Pass<B: Backend = Context> {
     /// Queues `passes` on `blocks` SMs, on the default stream. Buffers stay allocated until
     /// the work finishes, since a buffer waits for the context before it is freed.
     fn queue(
         &self,
-        f: &Function<'_>,
+        f: &B::Function<'_>,
         blocks: u32,
         shared: u32,
         passes: u32,
-        stamps: &Buffer<'_>,
+        stamps: &B::Buffer<'_>,
     ) -> Result<()>;
     /// The work `passes` count on `blocks` SMs: FLOPs for FP32, bytes for DRAM.
     fn work(&self, blocks: u32, passes: u32) -> f64 {
