@@ -2,6 +2,7 @@
 
 use super::live::{remove_created_dir, Ended, Live};
 use super::*;
+use crate::calibrate::lookup::Found;
 use crate::collect::UtilSource;
 use crate::metrics::{self, Summary, UtilWindow};
 use std::ops::ControlFlow;
@@ -12,6 +13,7 @@ struct Measure {
     gpu_util: UtilWindow,
     util_note: Option<String>,
     notes: Vec<String>,
+    calibration: Found,
     sampler_cpu_s: Option<f64>,
 }
 
@@ -67,6 +69,7 @@ impl Live<'_> {
                 samples: &self.samples,
                 util: &self.util,
                 util_label: &|s| self.device.util_label(s),
+                calibration: &m.calibration,
             };
             if let Err(e) = report::write(dir, &input) {
                 return Ok(self.failed(exit, format!("{e:#}")));
@@ -164,6 +167,9 @@ impl Live<'_> {
             self.device.util_label(UtilSource::Samples),
             gpu_util.coverage,
         );
+        let calibration =
+            crate::calibrate::lookup::found(self.device.identity(), self.counters.layout());
+        notes.push(calibration.note.clone());
         // The counters' process ends here, so its CPU time is known.
         let sampler_cpu_s = self.counters.finish().map(|d| d.as_secs_f64());
         Measure {
@@ -171,6 +177,7 @@ impl Live<'_> {
             gpu_util,
             util_note,
             notes,
+            calibration,
             sampler_cpu_s,
         }
     }

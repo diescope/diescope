@@ -8,7 +8,7 @@ pub(crate) mod render;
 mod report;
 mod signals;
 
-pub(crate) use report::SCHEMA;
+pub(crate) use report::{recipe_json, METHOD, SCHEMA};
 
 use counters::{cadence, Counters, DrainGate};
 use live::Live;
