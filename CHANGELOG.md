@@ -4,6 +4,7 @@ Release numbers move at milestones. `diescope --version` prints the release numb
 
 ## Unreleased
 
+- NVIDIA chip counters: a unit reading from -1% up to 0% is clamped to 0 and its sample is kept, where the whole sample was discarded. Below -1% and over 200% a sample is still discarded. On chips whose FP32 reading idles a hair below zero (GB205 under integer or tensor loads), samples that were discarded now count, so a run's averages and `calibrate`'s sample coverage can move. Readings of every recorded run are unchanged.
 - `report.json` is schema 2 (was 1) and gains `method` (1) and a `calibration` block: `label`, `record` and `method`, the calibration record's label (validated, partial or unvalidated, as `calibrate` describes it, such as `validated, L2 peak unconfirmed`), file name and method. `run` adds the label as a note, so `view` shows it. `view` reads schema 2 only. L1 stays out of the label until a chip has an L1 calibration.
 - `diescope calibrate` accepts compute capability 10.0 and 10.3 (B200, B300, GB300) on the `Blackwell GB100` table. Its starting rows for Int/logic, Load/store, Tensor and L2 are Hopper's values, stated as placeholders; the first run on each chip sets them. No other chip, reading or record changes.
 - `diescope calibrate` is back: it checks the chip counters against work Diescope counts itself, per unit (FP32, DRAM, Int/logic, Load/store, Tensor, L2), and writes a calibration record, schema 7. It refuses compute 10.x and 7.5 GPUs. `DIESCOPE_CALIBRATE_RECORDING` replays a recorded run on the fake device.
