@@ -217,8 +217,16 @@ fn report_json(r: &Input) -> Result<String> {
         "rates": summary.map(|_| rates_json(r, layout)),
     });
     if let Some(c) = r.clock_power {
-        results["gpu_clock_mhz"] = json!(c.clock_mhz);
-        results["gpu_power_w"] = json!(c.power_w.filter(|_| !zero));
+        let covered = c.time_coverage >= metrics::MIN_GPU_UTIL_COVERAGE;
+        let known = c.clock_coverage >= metrics::MIN_GPU_UTIL_COVERAGE && covered;
+        results["gpu_clock_mhz"] = json!(c.clock_mhz.filter(|_| known));
+        if c.clock_mhz.is_some() {
+            results["gpu_clock_coverage"] = json!(c.clock_coverage);
+        }
+        results["gpu_power_w"] = json!(c.power_w.filter(|_| !zero && covered));
+        if c.power_w.is_some() {
+            results["gpu_power_coverage"] = json!(c.time_coverage);
+        }
     }
     if let Some(t) = r.memory_traffic {
         results["memory_traffic_gbs"] = json!(t.gbs);

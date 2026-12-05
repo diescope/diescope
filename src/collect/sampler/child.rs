@@ -173,7 +173,10 @@ fn raise_sigfpe() {
     // for the decoder's.
     // SAFETY: prctl is variadic; PR_SET_DUMPABLE reads one unsigned long, 0 or 1, and no
     // pointers.
-    unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0 as std::ffi::c_ulong) };
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::prctl(libc::PR_SET_DUMPABLE, 0 as std::ffi::c_ulong)
+    };
     // SAFETY: raise has no preconditions; it delivers SIGFPE to this process, which is
     // the point.
     unsafe { libc::raise(libc::SIGFPE) };
@@ -269,7 +272,10 @@ fn become_child() -> Result<std::fs::File> {
     // process: `run` spawns from its main thread, which lives as long.
     // SAFETY: prctl is variadic; PR_SET_PDEATHSIG reads one unsigned long, a signal
     // number, and no pointers.
-    unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as std::ffi::c_ulong) };
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as std::ffi::c_ulong)
+    };
     // The child has its own process group, which the terminal treats as background:
     // with `stty tostop`, a write to it would stop the child with SIGTTOU. Blocked, the
     // write goes through. Threads CUDA and CUPTI start later inherit the mask.
