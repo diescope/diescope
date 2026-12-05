@@ -207,7 +207,7 @@ fn l1_rows_off_gb205_are_starting_values_copied_from_blackwell() {
     };
     let gb205 = l1((12, 0));
     assert_eq!(gb205.copied_from, None);
-    for cc in [(8, 6), (8, 0), (9, 0), (8, 9), (10, 0), (10, 3)] {
+    for cc in [(8, 6), (9, 0), (10, 0)] {
         let m = l1(cc);
         assert_eq!(m.copied_from, Some("Blackwell"), "{cc:?}");
         assert_eq!(
@@ -221,4 +221,34 @@ fn l1_rows_off_gb205_are_starting_values_copied_from_blackwell() {
             "{cc:?}"
         );
     }
+}
+
+#[test]
+fn the_b300_l1_row_is_measured_and_keeps_the_starting_ceiling() {
+    let m = MEASURED
+        .iter()
+        .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(10, 3)))
+        .unwrap();
+    assert_eq!((m.copied_from, m.ceiling_pct), (None, 90.0));
+    assert!(m.set_by.contains("B300 SXM6"), "{}", m.set_by);
+}
+
+#[test]
+fn the_l40s_l1_row_is_measured_and_keeps_the_starting_ceiling() {
+    let m = MEASURED
+        .iter()
+        .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(8, 9)))
+        .unwrap();
+    assert_eq!((m.copied_from, m.ceiling_pct), (None, 90.0));
+    assert!(m.set_by.contains("L40S"), "{}", m.set_by);
+}
+
+#[test]
+fn the_a100_l1_row_is_measured_and_keeps_the_starting_ceiling() {
+    let m = MEASURED
+        .iter()
+        .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(8, 0)))
+        .unwrap();
+    assert_eq!((m.copied_from, m.ceiling_pct), (None, 90.0));
+    assert!(m.set_by.contains("A100"), "{}", m.set_by);
 }

@@ -462,6 +462,85 @@ fn the_recorded_b300_run_judges_each_unit_by_its_measured_row() {
 }
 
 #[test]
+fn the_recorded_b300_l1_run_passes_l1_on_its_measured_row() {
+    let record = scratch("gb110-b300-l1").join("cal.json");
+    let o = calibrate("gb110_b300_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(1), "{out}{}", stderr(&o));
+    for name in ["FP32", "Int/logic", "Load/store", "L1"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(
+        out.lines()
+            .any(|l| l.starts_with("L2: pass 57.1% (ceiling 55")),
+        "{out}"
+    );
+    assert!(out.lines().any(|l| l == "Tensor: fail"), "{out}");
+    assert!(out.lines().any(|l| l == "DRAM: fail"), "{out}");
+    assert!(
+        out.contains("L1 peak: 1.00 wavefronts per SM per cycle"),
+        "{out}"
+    );
+    assert!(!out.contains("copied from"), "{out}");
+    let l1 = unit(&json(&record), "L1").clone();
+    assert_eq!(l1["verdict"], "pass");
+    assert_eq!(l1["loads"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn the_recorded_l40s_l1_run_passes_all_seven_units_and_exits_0() {
+    let record = scratch("ad10x-l1").join("cal.json");
+    let o = calibrate("ad10x_full_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(out.lines().any(|l| l.starts_with("L2: pass")), "{out}");
+    assert!(
+        out.contains("L1 peak: 1.00 wavefronts per SM per cycle"),
+        "{out}"
+    );
+    assert!(!out.contains("copied from"), "{out}");
+    let r = json(&record);
+    assert_eq!(unit(&r, "L1")["loads"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn the_recorded_a100_l1_run_passes_all_seven_units_and_exits_0() {
+    let record = scratch("ga100-l1").join("cal.json");
+    let o = calibrate("ga100_full_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(
+        out.lines()
+            .any(|l| l == "L2: pass 43.6% (ceiling 40, set from the run; peak unconfirmed)"),
+        "{out}"
+    );
+    assert!(
+        out.contains("L1 peak: 1.00 wavefronts per SM per cycle"),
+        "{out}"
+    );
+    assert!(!out.contains("copied from"), "{out}");
+    assert_eq!(
+        unit(&json(&record), "L1")["loads"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+}
+
+#[test]
 fn the_recorded_a10_run_with_no_l1_loads_passes_six_units_and_exits_0() {
     let record = scratch("ga10x-a10-l1").join("cal.json");
     let o = calibrate("ga10x_a10_l1", &["--out", record.to_str().unwrap()])
