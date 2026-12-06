@@ -54,4 +54,8 @@ pub(super) trait Thermal {
     /// Waits until the GPU may start a load: the reason when it still may not. A
     /// reading that fails is an error, never leave to start.
     fn wait_cool(&self) -> Result<Option<String>>;
+    /// What the heat source noted about the load since the last `wait_cool`.
+    fn take_notes(&self) -> Vec<String> {
+        Vec::new()
+    }
 }

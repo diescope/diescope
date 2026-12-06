@@ -171,3 +171,68 @@ fn a_heat_reading_that_fails_before_a_load_stops_the_measurement_with_its_text()
     assert!(measured.points.is_empty());
     assert_eq!(measured.error.as_deref(), Some("amd-smi: injected"));
 }
+
+/// A heat source that stops the first load at once and has notes for it.
+struct Noted;
+
+impl Thermal for Noted {
+    fn temperature(&self) -> Option<u32> {
+        None
+    }
+    fn memory_clock(&self) -> Option<u32> {
+        None
+    }
+    fn stop_reason(&self) -> Option<String> {
+        Some("hot".into())
+    }
+    fn wait_cool(&self) -> Result<Option<String>> {
+        Ok(None)
+    }
+    fn take_notes(&self) -> Vec<String> {
+        vec!["heat note".into()]
+    }
+}
+
+/// A counter source that takes any load and reads nothing.
+struct QuietChip;
+
+impl ChipSource for QuietChip {
+    fn label(&self) -> &'static str {
+        "none"
+    }
+    fn chip(&self) -> &str {
+        "none"
+    }
+    fn set(&mut self, _: bool, _: bool, _: &mut Vec<Sample>) -> Result<()> {
+        Ok(())
+    }
+    fn drain(&mut self, _: &mut Vec<Sample>) -> Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_stopped_loads_point_carries_the_heat_sources_notes() {
+    let layout = Layout::empty();
+    let mut chip = QuietChip;
+    let (backend, buffer) = (Fake { ms: 4.0 }, FakeBuffer);
+    let mut rig = Rig {
+        ctx: &backend,
+        heat: &Noted,
+        chip: &mut chip,
+        layout: &layout,
+        unit: "FP32",
+        unit_index: 0,
+        sms: 8,
+        shared: 0,
+        steps: QUICK,
+        settle_stamps: &buffer,
+        steady_stamps: &buffer,
+        on_reap: None,
+    };
+    let measured = rig.measure(&(), &Count);
+    assert_eq!(measured.error, None);
+    assert_eq!(measured.points.len(), 1);
+    assert_eq!(measured.points[0].stopped.as_deref(), Some("hot"));
+    assert!(measured.points[0].notes.contains(&"heat note".to_string()));
+}
