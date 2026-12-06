@@ -121,22 +121,25 @@ that tree did not record a fact, the entry says so.
   Metal buffer-copy load on an M4 Max, at full and at half duty. Recorded 2026-11-19 in
   the same session as the DCS recordings above, under `diescope run --counters xctrace`;
   that session's DCS recordings name macOS 27.2.1, and these files did not record a
-  version of their own. The capture command line and the load's arguments were not
-  recorded beyond the folder names `e5-copy16-1` and `e5-copy16-05` (a 16-buffer copy,
-  duty 1 and 0.5).
+  version of their own. Not kept: the capture command line, and the load's copy arguments
+  beyond the folder names `e5-copy16-1` and `e5-copy16-05` (a 16-buffer copy, duty 1 and
+  0.5). Not re-recorded.
 - `m4max_generate_bins.csv`, `m4max_load_bins.csv`: the kept bins of the FP32 counter (id
   14) and the GPU Bandwidth counter (id 76) from a `llama-bench` generate run and an FMA
-  load run on an M4 Max, recorded 2026-11-19 under `diescope run --counters xctrace`. Which
-  of the generate session's captures the bins come from was not recorded, nor the macOS
-  version.
+  load run on an M4 Max, recorded 2026-11-19 under `diescope run --counters xctrace`. Each
+  file is a cut of a run's counters, and no tool in this repository writes that cut. Not
+  kept: which of the generate session's captures the bins come from, the cut tool, and
+  the macOS version. Not re-recorded.
 - `src/testdata/m4max_step_counters.csv`: the `counters.csv` of an M4 Max step run
   (2026-10-15): per-bin FP32 counter sample counts, with whether each bin was kept
   under the rule of that day. The macOS version and the command were not recorded.
 - `m1ultra_window_bins.csv`, `m4max_window_bins.csv`: per-bin counter means
   (`start_ns`, counter id, mean, samples, incomplete samples, rows) of one capture
-  window on each chip. `m1ultra_sat_bins.csv`: F32 and F16 Utilization means of M1 Ultra
-  saturation cases (`case`, `f32_mean`, `f16_mean`, `powered`). For these three, the
-  capture command, versions and workload were not recorded.
+  window on each chip. For these two, the capture command, versions and workload were
+  not recorded.
+- `m1ultra_sat_bins.csv`: F32 and F16 Utilization means of M1 Ultra saturation cases
+  (`case`, `f32_mean`, `f16_mean`, `powered`). Not kept: the capture command, the
+  versions and the workload. Not re-recorded.
 - `m4max_counter_info.xml`: the `gpu-counter-info` export of an M4 Max capture;
   `m4max_limiter_values.xml`: a `gpu-counter-value` export of an M4 Max capture that
   includes the Limiter counters. Command, versions and workload were not recorded.

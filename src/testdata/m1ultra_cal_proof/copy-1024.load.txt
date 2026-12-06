@@ -1,0 +1,19 @@
+start_epoch=1796518558.496
+second=0 gbps=738.734
+second=1 gbps=743.029
+second=2 gbps=738.734
+second=3 gbps=734.439
+second=4 gbps=736.587
+second=5 gbps=736.587
+second=6 gbps=736.587
+second=7 gbps=736.587
+second=8 gbps=734.439
+second=9 gbps=734.439
+second=10 gbps=736.587
+second=11 gbps=736.587
+second=12 gbps=736.587
+second=13 gbps=736.587
+second=14 gbps=736.587
+second=15 gbps=738.734
+second=16 gbps=6.442
+mode=copy dispatches=5494 wall_s=16.008 gpu_s=15.706 gbps_wall=737.0 gbps_gpu=751.2

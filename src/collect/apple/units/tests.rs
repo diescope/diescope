@@ -1438,3 +1438,20 @@ fn the_replayed_bins_carry_the_powered_weight_the_report_used() {
         }
     }
 }
+
+#[test]
+fn the_m1_ultra_capture_keeps_the_bins_it_kept_and_reads_the_unit_it_reported() {
+    let c = crate::fixtures::m1ultra_full();
+    let (layout, a) = c.analysis("Apple M1 Ultra", Some(48));
+    let kept = c.kept(&layout);
+    assert_eq!(a.samples.len(), kept.len());
+    for (got, was) in a.samples.iter().zip(&kept) {
+        assert_eq!((got.start_ns, got.end_ns), (was.start_ns, was.end_ns));
+    }
+    assert_eq!(layout.units().next(), Some("FP32+FP16"));
+    let summary = crate::metrics::summarize(&layout, &a.samples, c.t_start(), c.t_end());
+    let die = summary.unwrap().die_util;
+    let reported = c.report["results"]["die_util_pct"].as_f64().unwrap();
+    assert!((die - reported).abs() < 1e-6, "{die} against {reported}");
+    assert_eq!(c.report["results"]["limiting_unit"], "FP32+FP16");
+}

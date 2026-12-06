@@ -1,18 +1,18 @@
-start_epoch=1796512007.571
+start_epoch=1796516512.986
 second=0 tflops=4.810
-second=1 tflops=4.724
-second=2 tflops=4.467
+second=1 tflops=4.810
+second=2 tflops=4.724
 second=3 tflops=4.724
-second=4 tflops=4.553
-second=5 tflops=4.553
-second=6 tflops=4.724
-second=7 tflops=4.553
-second=8 tflops=4.553
-second=9 tflops=4.553
-second=10 tflops=4.724
-second=11 tflops=4.639
-second=12 tflops=4.639
-second=13 tflops=4.467
-second=14 tflops=4.724
-second=15 tflops=3.436
-mode=fma dispatches=848 wall_s=16.006 gpu_s=6.139 tflops_wall=4.551 tflops_gpu=11.866
+second=4 tflops=4.724
+second=5 tflops=4.639
+second=6 tflops=4.553
+second=7 tflops=4.639
+second=8 tflops=4.639
+second=9 tflops=4.639
+second=10 tflops=4.467
+second=11 tflops=4.553
+second=12 tflops=4.724
+second=13 tflops=4.553
+second=14 tflops=4.295
+second=15 tflops=4.123
+mode=fma dispatches=857 wall_s=16.006 gpu_s=6.168 tflops_wall=4.599 tflops_gpu=11.936

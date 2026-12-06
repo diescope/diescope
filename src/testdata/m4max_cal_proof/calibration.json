@@ -3,9 +3,8 @@
   "schema": 7,
   "method": 1,
   "quick": false,
-  "date": "2026-12-05T23:03:12Z",
+  "date": "2026-12-06T00:18:18Z",
   "diescope": "0.5.1",
-  "commit": "19619ac8d5463ca4a600eae054b064f095bfdfad",
   "gpu": {
     "name": "Apple M4 Max (40-core GPU)",
     "driver": "macOS 27.2.1",
@@ -20,48 +19,48 @@
         "metric": "F32 Utilization"
       },
       "verdict": "pass",
-      "ceiling_pct": 89.36346159800839,
+      "ceiling_pct": 89.36543757098248,
       "peak_unconfirmed": true,
       "reasons": [],
       "checks": [
-        "fp32: FP32 read 89.36%; the load's count is 89.30% (14.402 TFLOPS over load seconds 4 to 12, of 40 cores x 256 FLOPs x 1575 MHz). Off by +0.06 points; the bound is 4.46.",
-        "edge: Full-duty F32 samples per bin: 4819. Edge threshold: 2410. First bin start: 5.599 s. Step time: 5.561 s. Difference: +0.038 s. Bound: 0.1 s.",
-        "idle: Over 25 IOReport intervals (5.41 s) between the load's start and the step, the GPU was powered at most 0.40% of an interval; the bound is under 5%. FP32 read no counter bins before the step, so IOReport only was checked; the bound is under 0.1%, and no counter bin may be powered 100% of it."
+        "fp32: FP32 read 89.37%; the load's count is 89.30% (14.393 TFLOPS over load seconds 4 to 12, of 40 cores x 256 FLOPs x 1574 MHz). Off by +0.06 points; the bound is 4.47.",
+        "edge: Full-duty F32 samples per bin: 4819. Edge threshold: 2410. First bin start: 5.558 s. Step time: 5.564 s. Difference: -0.006 s. Bound: 0.1 s.",
+        "idle: Over 25 IOReport intervals (5.30 s) between the load's start and the step, the GPU was powered at most 0.41% of an interval; the bound is under 5%. FP32 read no counter bins before the step, so IOReport only was checked; the bound is under 0.1%, and no counter bin may be powered 100% of it."
       ],
       "loads": [
         {
           "name": "fp32",
           "result": "pass",
-          "measured": "89.36%",
+          "measured": "89.37%",
           "expected": "89.30%",
           "difference": "+0.06 points",
-          "bound": "4.46 points",
-          "detail": "FP32 read 89.36%; the load's count is 89.30% (14.402 TFLOPS over load seconds 4 to 12, of 40 cores x 256 FLOPs x 1575 MHz). Off by +0.06 points; the bound is 4.46.",
+          "bound": "4.47 points",
+          "detail": "FP32 read 89.37%; the load's count is 89.30% (14.393 TFLOPS over load seconds 4 to 12, of 40 cores x 256 FLOPs x 1574 MHz). Off by +0.06 points; the bound is 4.47.",
           "numbers": {
-            "bound_points": 4.464950083766176,
-            "clock_mhz": 1575.020815682862,
-            "diff_points": 0.06445992268486123,
-            "expected_pct": 89.29900167532352,
-            "read_pct": 89.36346159800839,
-            "tflops": 14.402333333333331
+            "bound_points": 4.46517823452234,
+            "clock_mhz": 1573.8954091397748,
+            "diff_points": 0.06187288053568807,
+            "expected_pct": 89.30356469044679,
+            "read_pct": 89.36543757098248,
+            "tflops": 14.392777777777777
           },
           "gated": true
         },
         {
           "name": "half_duty",
           "result": "reported",
-          "measured": "37.71%",
-          "expected": "35.11%",
-          "difference": "+2.60 points",
+          "measured": "37.76%",
+          "expected": "35.15%",
+          "difference": "+2.61 points",
           "bound": "1.76 points",
-          "detail": "FP32 read 37.71%; the load's count is 35.11% (4.617 TFLOPS over load seconds 5 to 12, of 40 cores x 256 FLOPs x 1284 MHz). Off by +2.60 points; the bound is 1.76.",
+          "detail": "FP32 read 37.76%; the load's count is 35.15% (4.620 TFLOPS over load seconds 4 to 12, of 40 cores x 256 FLOPs x 1283 MHz). Off by +2.61 points; the bound is 1.76.",
           "numbers": {
-            "bound_points": 1.7555645668408149,
-            "clock_mhz": 1284.2117254733407,
-            "diff_points": 2.6017320144572125,
-            "expected_pct": 35.11129133681629,
-            "read_pct": 37.713023351273506,
-            "tflops": 4.617250000000001
+            "bound_points": 1.7576573516105976,
+            "clock_mhz": 1283.354012382656,
+            "diff_points": 2.607998598846578,
+            "expected_pct": 35.15314703221195,
+            "read_pct": 37.761145631058525,
+            "tflops": 4.619666666666666
           },
           "gated": false
         }
@@ -78,44 +77,44 @@
         }
       },
       "verdict": "pass",
-      "ceiling_pct": 83.60414511113137,
+      "ceiling_pct": 83.58076697628084,
       "peak_unconfirmed": true,
       "reasons": [],
       "checks": [
-        "memory: Implied peak spread: 0.1%; maximum: 3%; lowest share: 83.1%; minimum: 80%."
+        "memory: Implied peak spread: 0.0%; maximum: 3%; lowest share: 83.2%; minimum: 80%."
       ],
       "loads": [
         {
           "name": "copy_2048",
           "result": "reported",
-          "measured": "456.5 GB/s, 83.6% of 546",
-          "expected": "455.8 GB/s",
-          "difference": "+0.1%",
-          "detail": "External memory: 456.5 GB/s; published peak: 546 GB/s; share: 83.6%; load: 455.8 GB/s; load seconds: 5 to 12; implied peak: 545.2 GB/s.",
+          "measured": "456.4 GB/s, 83.6% of 546",
+          "expected": "455.3 GB/s",
+          "difference": "+0.2%",
+          "detail": "External memory: 456.4 GB/s; published peak: 546 GB/s; share: 83.6%; load: 455.3 GB/s; load seconds: 5 to 12; implied peak: 544.7 GB/s.",
           "numbers": {
-            "counter_gbs": 456.47863230677734,
-            "counter_pct": 83.60414511113137,
-            "diff_pct": 0.14803676400894886,
-            "implied_peak_gbs": 545.1929140524308,
+            "counter_gbs": 456.3509876904934,
+            "counter_pct": 83.58076697628084,
+            "diff_pct": 0.23809933302731645,
+            "implied_peak_gbs": 544.7030656337467,
             "peak_gbs": 546.0,
-            "wall_gbs": 455.80387499999995
+            "wall_gbs": 455.26699999999994
           },
           "gated": false
         },
         {
           "name": "copy_1024",
           "result": "reported",
-          "measured": "454.0 GB/s, 83.1% of 546",
-          "expected": "452.9 GB/s",
+          "measured": "454.0 GB/s, 83.2% of 546",
+          "expected": "453.1 GB/s",
           "difference": "+0.2%",
-          "detail": "External memory: 454.0 GB/s; published peak: 546 GB/s; share: 83.1%; load: 452.9 GB/s; load seconds: 5 to 13; implied peak: 544.7 GB/s.",
+          "detail": "External memory: 454.0 GB/s; published peak: 546 GB/s; share: 83.2%; load: 453.1 GB/s; load seconds: 5 to 13; implied peak: 544.9 GB/s.",
           "numbers": {
-            "counter_gbs": 453.95020442067164,
-            "counter_pct": 83.14106308070909,
-            "diff_pct": 0.23621244620960347,
-            "implied_peak_gbs": 544.7133193435491,
+            "counter_gbs": 454.010657418905,
+            "counter_pct": 83.15213505840751,
+            "diff_pct": 0.19675760433225192,
+            "implied_peak_gbs": 544.9278130896247,
             "peak_gbs": 546.0,
-            "wall_gbs": 452.8804444444445
+            "wall_gbs": 453.1191111111112
           },
           "gated": false
         }
@@ -128,33 +127,33 @@
     "step": {
       "name": "edge",
       "result": "pass",
-      "measured": "5.599 s",
-      "expected": "5.561 s",
-      "difference": "+0.038 s",
+      "measured": "5.558 s",
+      "expected": "5.564 s",
+      "difference": "-0.006 s",
       "bound": "0.1 s",
-      "detail": "Full-duty F32 samples per bin: 4819. Edge threshold: 2410. First bin start: 5.599 s. Step time: 5.561 s. Difference: +0.038 s. Bound: 0.1 s.",
+      "detail": "Full-duty F32 samples per bin: 4819. Edge threshold: 2410. First bin start: 5.558 s. Step time: 5.564 s. Difference: -0.006 s. Bound: 0.1 s.",
       "numbers": {
         "bound_s": 0.1,
-        "edge_bin_start_s": 5.599498928,
+        "edge_bin_start_s": 5.557624968,
         "level_samples": 4819.0,
-        "off_s": 0.03805488388684086,
-        "step_s": 5.561444044113159
+        "off_s": -0.006026355318481613,
+        "step_s": 5.5636513233184814
       },
       "gated": true
     },
     "idle": {
       "name": "idle",
       "result": "pass",
-      "measured": "max 0.40% powered, no counter bins before the step, so IOReport only was checked",
+      "measured": "max 0.41% powered, no counter bins before the step, so IOReport only was checked",
       "bound": "powered under 5%, FP32 under 0.1%",
-      "detail": "Over 25 IOReport intervals (5.41 s) between the load's start and the step, the GPU was powered at most 0.40% of an interval; the bound is under 5%. FP32 read no counter bins before the step, so IOReport only was checked; the bound is under 0.1%, and no counter bin may be powered 100% of it.",
+      "detail": "Over 25 IOReport intervals (5.30 s) between the load's start and the step, the GPU was powered at most 0.41% of an interval; the bound is under 5%. FP32 read no counter bins before the step, so IOReport only was checked; the bound is under 0.1%, and no counter bin may be powered 100% of it.",
       "numbers": {
         "counter_bins": 0.0,
         "fp32_bound_pct": 0.1,
         "intervals": 25.0,
-        "max_powered_pct": 0.4032073528378488,
+        "max_powered_pct": 0.4116178234523374,
         "powered_bound_pct": 5.0,
-        "seconds": 5.409753749999999
+        "seconds": 5.295472707999999
       },
       "gated": true
     }

@@ -63,7 +63,7 @@ allow=(
     $'src/collect/apple/xctrace_chip/tests.rs\t\\$[1-3]\tshell positional parameters in the fake xctrace scripts'
     $'src/collect/apple/calibrate.rs\t\\$[1-3]\tshell positional parameters in the recorded command'
     $'src/collect/apple/calibrate/tests.rs\t\\$[1-3]\tshell positional parameters in fake scripts'
-    $'src/testdata/m4max_cal_*/report.json\t\\$[1-3]\tshell positional parameters in the recorded command'
+    $'src/testdata/m*_cal_*/report.json\t\\$[1-3]\tshell positional parameters in the recorded command'
     $'src/collect/apple/load.swift\tstorageModePrivate\ta Metal API option name'
     $'scripts/blocked-words.sh\t^ +\'[^\']*\'$\tthe word list is the pattern data itself'
     $'scripts/check-commit-body.sh\t^ +\'[^\']*\'$\tthe word list of the commit-message check is its pattern data'
