@@ -603,6 +603,47 @@ fn the_recorded_a10_l1_run_passes_all_seven_units_and_exits_0() {
 }
 
 #[test]
+fn the_consumer_card_recordings_replay_their_recorded_verdicts() {
+    let cards = [
+        (
+            "ad102_rtx4090_full",
+            "Ada",
+            "L2: pass 80.7% (ceiling 70, set from the run; peak unconfirmed)",
+        ),
+        (
+            "gb202_rtx5090_full",
+            "Blackwell",
+            "L2: pass 77.7% (ceiling 75, set from the run; peak unconfirmed)",
+        ),
+    ];
+    for (name, table, l2) in cards {
+        let record = scratch(&format!("consumer-{name}")).join("cal.json");
+        let o = calibrate(name, &["--out", record.to_str().unwrap()])
+            .output()
+            .unwrap();
+        let out = stdout(&o);
+        assert_eq!(o.status.code(), Some(0), "{name}: {out}{}", stderr(&o));
+        let head = "Calibration mode: full; eligible for validation: true; L2 peak unconfirmed\n";
+        assert!(out.starts_with(head), "{name}\n{out}");
+        for unit_name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+            assert!(
+                out.lines().any(|l| l == format!("{unit_name}: pass")),
+                "{name} {unit_name}\n{out}"
+            );
+        }
+        assert!(out.lines().any(|l| l == l2), "{name}\n{out}");
+        let r = json(&record);
+        assert_eq!(r["gpu"]["unit_table"], table, "{name}");
+        assert_eq!(unit(&r, "L2")["peak_unconfirmed"], true, "{name}");
+        assert_eq!(
+            unit(&r, "L1")["loads"].as_array().unwrap().len(),
+            4,
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn the_recorded_a10_run_with_no_l1_loads_passes_six_units_and_exits_0() {
     let record = scratch("ga10x-a10-l1").join("cal.json");
     let o = calibrate("ga10x_a10_l1", &["--out", record.to_str().unwrap()])
@@ -1161,6 +1202,7 @@ fn a_gb100_replay_says_its_starting_rows_are_copied_not_measured() {
 #[test]
 fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
     let recordings = [
+        "ad102_rtx4090_full",
         "ad10x_full",
         "ad10x_full_l1",
         "full_inconclusive",
@@ -1173,6 +1215,7 @@ fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
         "gb100_synthetic",
         "gb110_b300",
         "gb110_b300_l1",
+        "gb202_rtx5090_full",
         "gb205_full",
         "gb205_full_l1",
         "gb205_l1",
@@ -1196,6 +1239,7 @@ fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
         got.push((recording, common::fnv(text.as_bytes())));
     }
     let want = vec![
+        ("ad102_rtx4090_full", 2718323561711366054),
         ("ad10x_full", 10142184119557899926),
         ("ad10x_full_l1", 3610803057607884354),
         ("full_inconclusive", 4136820551180735391),
@@ -1208,6 +1252,7 @@ fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
         ("gb100_synthetic", 9097946924292133597),
         ("gb110_b300", 14300977339334438046),
         ("gb110_b300_l1", 14694544357509412760),
+        ("gb202_rtx5090_full", 1357251132050940840),
         ("gb205_full", 7925751953987240441),
         ("gb205_full_l1", 700967975425558463),
         ("gb205_l1", 6220854355512357367),
