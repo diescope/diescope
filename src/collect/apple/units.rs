@@ -214,8 +214,9 @@ const PEAKS: &[Peak] = &[
         "GPU Read Bandwidth plus GPU Write Bandwidth, summed",
         "the counters read GiB/s",
         "The counters only report",
-        " The counters were read against one copy load on this chip. Their share of the \
-         published peak is not yet measured."
+        " The recording m1ultra_cal_proof (macOS 27.2.1, Apple Swift version 6.4.2, \
+         2026-12-06) read 800.1 GB/s, 100.0% of 800, on a 2048 MiB copy and 790.4 GB/s, \
+         98.8%, on a 1024 MiB copy. Its FP32 check read 36.64% against the load's 36.68%."
     ),
 ];
 

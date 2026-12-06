@@ -1283,8 +1283,11 @@ fn the_two_notes_differ_in_the_chip_sentence_only() {
     for m4_only in ["29.77%", "83.18%", "half-load", "half duty"] {
         assert!(!b.contains(m4_only), "{m4_only}");
     }
-    assert!(b.contains("The counters were read against one copy load on this chip."));
-    assert!(b.contains("share of the published peak is not yet measured."));
+    assert!(b.contains("The recording m1ultra_cal_proof (macOS 27.2.1,"));
+    assert!(b.contains("800.1 GB/s, 100.0% of 800, on a 2048 MiB copy"));
+    assert!(b.contains("790.4 GB/s, 98.8%, on a 1024 MiB copy."));
+    assert!(b.contains("36.64% against the load's 36.68%."));
+    assert!(!b.contains("not yet measured"));
     assert!(!b.contains("weighted by the share") && a.contains("weighted by the share"));
     assert!(!b.contains("738") && !b.contains("0.99"));
 }
