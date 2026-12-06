@@ -4,7 +4,7 @@
   "diescope": {
     "version": "0.5.1"
   },
-  "created_unix_s": 1796511794,
+  "created_unix_s": 1796516300,
   "command": [
     "sh",
     "-c",
@@ -19,7 +19,7 @@
   "exit_code": 0,
   "killed_by_signal": null,
   "stopped_by_signal": null,
-  "elapsed_s": 16.697641,
+  "elapsed_s": 16.542348,
   "gpu": {
     "index": 0,
     "name": "Apple M4 Max (40-core GPU)",
@@ -40,22 +40,22 @@
   "results": {
     "die_util_algorithm": "max-compute-memory",
     "gpu_util_pct": 100.0,
-    "gpu_util_coverage": 0.9999976598989899,
-    "die_util_pct": 89.3631571424364,
-    "compute_util_pct": 89.3631571424364,
-    "memory_util_pct": 0.24633411644251235,
+    "gpu_util_coverage": 0.9999969402020202,
+    "die_util_pct": 89.36423245000059,
+    "compute_util_pct": 89.36423245000059,
+    "memory_util_pct": 0.24622492757388362,
     "engine_util_pct": null,
     "limiting_unit": "FP32",
     "limiting_class": "compute",
-    "gap_points": 10.636842857563593,
-    "chip_coverage": 0.5928981225551562,
+    "gap_points": 10.635767549999414,
+    "chip_coverage": 0.5984640149028421,
     "units": [
       {
         "key": "fp32",
         "name": "FP32",
         "class": "compute",
         "meaning": "The pipe that runs 32-bit floating-point math. A unit's note says what else shares it.",
-        "pct": 89.3631571424364,
+        "pct": 89.36423245000059,
         "available": 1.0,
         "recipe": {
           "metric": "F32 Utilization"
@@ -67,7 +67,7 @@
         "name": "External memory",
         "class": "memory",
         "meaning": "The GPU's reads and writes to memory outside the GPU, potentially device memory: Apple GPUs. It can include cache traffic on work that fits the cache.",
-        "pct": 0.24633411644251235,
+        "pct": 0.24622492757388362,
         "available": 1.0,
         "recipe": {
           "gib_per_sec_over_peak": {
@@ -92,7 +92,7 @@
       {
         "key": "integer_and_conditional",
         "name": "Integer and conditional",
-        "pct": 11.193775167659641,
+        "pct": 11.193909928414055,
         "recipe": {
           "metric": "Integer and Conditional Utilization"
         },
@@ -101,7 +101,7 @@
       {
         "key": "integer_and_complex",
         "name": "Integer and complex",
-        "pct": 0.043624483402116665,
+        "pct": 0.04362512595711412,
         "recipe": {
           "metric": "Integer and Complex Utilization"
         },
@@ -110,7 +110,7 @@
       {
         "key": "l1_busy",
         "name": "L1 busy",
-        "pct": 0.0013701694785923028,
+        "pct": 0.0013702002320776542,
         "recipe": {
           "metric": "L1 Cache Utilization"
         },
@@ -119,7 +119,7 @@
       {
         "key": "alu",
         "name": "ALU",
-        "pct": 50.28937227601359,
+        "pct": 50.28997747081246,
         "recipe": {
           "metric": "ALU Utilization"
         },
@@ -128,7 +128,7 @@
       {
         "key": "last_level_cache_busy",
         "name": "Last level cache busy",
-        "pct": 0.4187865384866879,
+        "pct": 0.41839626402253105,
         "recipe": {
           "metric": "Last Level Cache Utilization"
         },
@@ -137,7 +137,7 @@
       {
         "key": "mmu_busy",
         "name": "MMU busy",
-        "pct": 0.4155994745649246,
+        "pct": 0.41545233142559346,
         "recipe": {
           "metric": "MMU Utilization"
         },
@@ -146,7 +146,7 @@
       {
         "key": "fp32_limiter",
         "name": "FP32 limiter",
-        "pct": 99.29358343455665,
+        "pct": 99.29516030591958,
         "recipe": {
           "metric": "F32 Limiter"
         },
@@ -164,7 +164,7 @@
       {
         "key": "integer_and_conditional_limiter",
         "name": "Integer and conditional limiter",
-        "pct": 16.781094326731633,
+        "pct": 16.78094587327858,
         "recipe": {
           "metric": "Integer and Conditional Limiter"
         },
@@ -173,7 +173,7 @@
       {
         "key": "integer_and_complex_limiter",
         "name": "Integer and complex limiter",
-        "pct": 0.08007980019093168,
+        "pct": 0.08007750020959793,
         "recipe": {
           "metric": "Integer and Complex Limiter"
         },
@@ -182,7 +182,7 @@
       {
         "key": "l1_limiter",
         "name": "L1 limiter",
-        "pct": 0.0013701694785923028,
+        "pct": 0.0013702002320776542,
         "recipe": {
           "metric": "L1 Cache Limiter"
         },
@@ -191,7 +191,7 @@
       {
         "key": "last_level_cache_limiter",
         "name": "Last level cache limiter",
-        "pct": 0.4353498692266805,
+        "pct": 0.4345505342010018,
         "recipe": {
           "metric": "Last Level Cache Limiter"
         },
@@ -200,7 +200,7 @@
       {
         "key": "mmu_limiter",
         "name": "MMU limiter",
-        "pct": 0.4388453683722387,
+        "pct": 0.4376630049154191,
         "recipe": {
           "metric": "MMU Limiter"
         },
@@ -217,27 +217,27 @@
       }
     ],
     "rates": [],
-    "gpu_clock_mhz": 1565.9419226748646,
+    "gpu_clock_mhz": 1565.698956159166,
     "gpu_clock_coverage": 1.0,
-    "gpu_power_w": 37.57062167459468,
-    "gpu_power_coverage": 0.9999843091607971,
-    "memory_traffic_gbs": 20.873236256651644,
-    "memory_traffic_share_pct": 3.822937043342792
+    "gpu_power_w": 38.15210484421519,
+    "gpu_power_coverage": 0.9999788749456847,
+    "memory_traffic_gbs": 20.33850032505119,
+    "memory_traffic_share_pct": 3.7250000595331847
   },
   "calibration": {
-    "label": "validated, FP32, External memory peak unconfirmed",
-    "record": "apple-m4-max-40-core-gpu-macos-27.2.1-xctrace.json",
-    "method": 15
+    "label": "unvalidated",
+    "record": null,
+    "method": null
   },
   "notes": [
     "Experimental: xctrace chip counters. Apple's counter path is undocumented",
-    "After the run, xctrace took 94.2 s more to stop and save its trace. Its counter store (273 MiB in a 702 MiB trace) was read in 4.4 s, after the run",
+    "After the run, xctrace took 94.0 s more to stop and save its trace. Its counter store (272 MiB in a 699 MiB trace) was read in 4.4 s, after the run",
     "Chip counters: xctrace capture, experimental; window: 0.0 to 9.9 s after the counters started; capture limit: 10 s",
     "Capture bins left out: 7 of 100 ms; outside the run: 6; unusable sample: 0; cut by signal: 0; counter from fewer ring buffers than the chip has: 0; counter under 95% of its rows: 1; IOReport missing: 0; counter missing: 0; counter with no mean: 0; counter mean not finite: 0; no sample emitted: 0",
     "Capture start: requested 2 s; actual 3.8 s; capture limit: 10 s. Clock and power sampling pause: 1.7 s",
-    "Trace stop and save after run: 94.2 s",
-    "Calibration: validated, FP32, External memory peak unconfirmed; pass: FP32, External memory; record: apple-m4-max-40-core-gpu-macos-27.2.1-xctrace.json",
-    "memory traffic, whole run (IOReport DCS): 21 GB/s (±16 GB/s), 4% of the published 546 GB/s; a diagnostic, not part of DIE-Util"
+    "Trace stop and save after run: 94.0 s",
+    "Calibration: unvalidated; record: none for this GPU, driver and unit table",
+    "memory traffic, whole run (IOReport DCS): 20 GB/s (±16 GB/s), 4% of the published 546 GB/s; a diagnostic, not part of DIE-Util"
   ],
-  "t_start_unix_ns": 1796511794293207000
+  "t_start_unix_ns": 1796516300760634000
 }

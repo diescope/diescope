@@ -933,7 +933,13 @@ fn with_memory(mut run: RunText) -> RunText {
 
 /// A run folder of the lando proof, as `calibrate --out` left it.
 fn proof(case: &str) -> RunText {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/testdata/m4max_cal_proof");
+    proof_in("m4max_cal_proof", case)
+}
+
+fn proof_in(folder: &str, case: &str) -> RunText {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/testdata")
+        .join(folder);
     read_run(&dir.join(case), &dir.join(format!("{case}.load.txt"))).unwrap()
 }
 
@@ -1362,7 +1368,7 @@ fn the_real_2_gib_and_1_gib_copy_runs_pass_memory_with_the_peak_unconfirmed() {
         assert_eq!(v.result, Outcome::Reported, "{}", v.detail);
     }
     assert!(
-        (loads[0].numbers["wall_gbs"] - 455.8).abs() < 0.1,
+        (loads[0].numbers["wall_gbs"] - 455.3).abs() < 0.1,
         "{}",
         loads[0].detail
     );
@@ -1372,25 +1378,42 @@ fn the_real_2_gib_and_1_gib_copy_runs_pass_memory_with_the_peak_unconfirmed() {
         loads[0].detail
     );
     assert!(
-        (loads[1].numbers["counter_pct"] - 83.1).abs() < 0.05,
+        (loads[1].numbers["counter_pct"] - 83.2).abs() < 0.05,
         "{}",
         loads[1].detail
     );
     let v = judge_memory(&loads);
     assert_eq!(v.result, Outcome::Pass, "{}", v.detail);
-    assert!((v.numbers["spread_pct"] - 0.1).abs() < 0.05, "{}", v.detail);
+    assert!(v.numbers["spread_pct"].abs() < 0.05, "{}", v.detail);
+}
+
+/// The check replayed over a recorded folder of `src/testdata/`.
+pub(crate) fn replayed(folder: &str) -> Done {
+    let out = scratch("proof-out").join("cal");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src/testdata")
+        .join(folder);
+    replay(&out, &src)
+        .unwrap()
+        .unwrap_or_else(|s| panic!("status {s}"))
 }
 
 #[test]
-fn the_lando_proof_folder_replays_to_the_verdicts_lando_wrote() {
-    let out = scratch("proof-out").join("cal");
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/testdata/m4max_cal_proof");
-    let done = replay(&out, &src)
-        .unwrap()
-        .unwrap_or_else(|s| panic!("status {s}"));
-    let wrote: Value = serde_json::from_str(include_str!(
-        "../../../testdata/m4max_cal_proof/calibration.json"
-    ))
+fn the_m4_max_proof_folder_replays_to_the_verdicts_it_wrote() {
+    replays_to_its_record("m4max_cal_proof");
+}
+
+#[test]
+fn the_m1_ultra_proof_folder_replays_to_the_verdicts_it_wrote() {
+    replays_to_its_record("m1ultra_cal_proof");
+}
+
+fn replays_to_its_record(folder: &str) {
+    let done = replayed(folder);
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/testdata");
+    let wrote: Value = serde_json::from_str(
+        &std::fs::read_to_string(path.join(folder).join("calibration.json")).unwrap(),
+    )
     .unwrap();
     let mut want: Vec<Value> = (wrote["units"].as_array().unwrap().iter())
         .flat_map(|u| u["loads"].as_array().unwrap().clone())
@@ -1417,4 +1440,24 @@ fn the_lando_proof_folder_replays_to_the_verdicts_lando_wrote() {
         }
     }
     assert_eq!(done.swiftc_version, "swiftc replay (no compiler)");
+}
+
+#[test]
+fn the_m1_ultra_runs_read_their_fp32_fp16_and_memory() {
+    let full = judge_full(&proof_in("m1ultra_cal_proof", "full"));
+    assert_eq!(full.result, Outcome::Pass, "{}", full.detail);
+    assert!(
+        (full.numbers["read_pct"] - 36.64).abs() < 0.005,
+        "{}",
+        full.detail
+    );
+    assert!((full.numbers["expected_pct"] - 36.68).abs() < 0.005);
+    let loads = [
+        judge_copy("copy_2048", &proof_in("m1ultra_cal_proof", "copy-2048")),
+        judge_copy("copy_1024", &proof_in("m1ultra_cal_proof", "copy-1024")),
+    ];
+    assert!((loads[0].numbers["counter_pct"] - 100.0).abs() < 0.05);
+    assert!((loads[1].numbers["counter_pct"] - 98.8).abs() < 0.05);
+    let memory = judge_memory(&loads);
+    assert_eq!(memory.result, Outcome::Pass, "{}", memory.detail);
 }

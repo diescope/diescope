@@ -1,0 +1,200 @@
+{
+  "schema": 2,
+  "method": 1,
+  "diescope": {
+    "version": "0.5.1"
+  },
+  "created_unix_s": 1796518445,
+  "command": [
+    "sh",
+    "-c",
+    "load=$1; out=$2; shift 2; LOAD_PER_SECOND=1 exec \"$load\" \"$@\" >\"$out\" 2>&1",
+    "sh",
+    "…/load",
+    "…/half.load.txt",
+    "fma",
+    "16",
+    "0.5"
+  ],
+  "exit_code": 0,
+  "killed_by_signal": null,
+  "stopped_by_signal": null,
+  "elapsed_s": 16.141389,
+  "gpu": {
+    "index": 0,
+    "name": "Apple M1 Ultra (48-core GPU)",
+    "pci_bus_id": "",
+    "driver": "macOS 27.2.1",
+    "architecture": "G13X",
+    "compute_capability": null,
+    "chip": "Apple M1 Ultra",
+    "unit_table": "xctrace:m1-ultra"
+  },
+  "measurement": {
+    "chip_source": "xctrace (experimental, captured window)",
+    "interval_ms": 10,
+    "interval_ms_measured": 100.0,
+    "gpu_util_source": "ioreport-gpuph",
+    "gpu_util_note": null
+  },
+  "results": {
+    "die_util_algorithm": "max-compute-memory",
+    "gpu_util_pct": 49.79726866003181,
+    "gpu_util_coverage": 1.000000454897959,
+    "die_util_pct": 16.478959056171302,
+    "compute_util_pct": 16.478959056171302,
+    "memory_util_pct": 0.01970939926813462,
+    "engine_util_pct": null,
+    "limiting_unit": "FP32+FP16",
+    "limiting_class": "compute",
+    "gap_points": 33.31830960386051,
+    "chip_coverage": 0.6071348630529876,
+    "units": [
+      {
+        "key": "fp32_fp16",
+        "name": "FP32+FP16",
+        "class": "compute",
+        "meaning": "32-bit and 16-bit floating-point math counted as one unit.",
+        "pct": 16.478959056171302,
+        "available": 1.0,
+        "recipe": {
+          "sum_of": [
+            "F32 Utilization",
+            "F16 Utilization"
+          ]
+        },
+        "note": "FP32+FP16 is F32 Utilization plus F16 Utilization, each a percent of the nominal peak per powered GPU cycle, scaled by the share of the time the GPU was powered."
+      },
+      {
+        "key": "external_memory",
+        "name": "External memory",
+        "class": "memory",
+        "meaning": "The GPU's reads and writes to memory outside the GPU, potentially device memory: Apple GPUs. It can include cache traffic on work that fits the cache.",
+        "pct": 0.01970939926813462,
+        "available": 1.0,
+        "recipe": {
+          "gib_per_sec_over_peak": {
+            "counter": "GPU Read Bandwidth",
+            "peak_gbs": 800.0,
+            "gb_per_gib": 1.073741824,
+            "plus": "GPU Write Bandwidth"
+          }
+        },
+        "note": "External memory: Instruments' GPU Read Bandwidth plus GPU Write Bandwidth, summed, the GPU's reads and writes to memory outside the GPU, in GB/s (the counters read GiB/s), against Apple's published memory bandwidth for this chip and GPU core count (800 GB/s). The counters only report while the GPU is powered, so each tenth-of-a-second reading is multiplied by the share of that time the GPU was powered, the same as FP32. The counters were read against one copy load on this chip. Their share of the published peak is not yet measured. It can include cache traffic on work that fits the cache."
+      }
+    ],
+    "diagnostics": [
+      {
+        "key": "fp32",
+        "name": "FP32",
+        "pct": 16.478954438371023,
+        "recipe": {
+          "metric": "F32 Utilization"
+        },
+        "definition": "Instruments' F32 Utilization, a percent of the FP32 peak per powered GPU cycle, times the share of the time the GPU was powered. The FP32 part of FP32+FP16, shown beside it, never a unit of its own."
+      },
+      {
+        "key": "fp16",
+        "name": "FP16",
+        "pct": 4.617800277008141e-6,
+        "recipe": {
+          "metric": "F16 Utilization"
+        },
+        "definition": "Instruments' F16 Utilization, weighted as FP32 is. The FP16 part of FP32+FP16, shown beside it, never a unit of its own."
+      },
+      {
+        "key": "alu",
+        "name": "ALU",
+        "pct": 18.547947818191385,
+        "recipe": {
+          "metric": "ALU Utilization"
+        },
+        "definition": "Instruments' ALU Utilization: all ALU work together. Not part of DIE-Util."
+      },
+      {
+        "key": "buffer_load",
+        "name": "Buffer load",
+        "pct": 0.00023679423906157403,
+        "recipe": {
+          "metric": "Buffer Load Utilization"
+        },
+        "definition": "Instruments' Buffer Load Utilization. Not yet calibrated, so not part of DIE-Util."
+      },
+      {
+        "key": "buffer_store",
+        "name": "Buffer store",
+        "pct": 0.0024738787656793577,
+        "recipe": {
+          "metric": "Buffer Store Utilization"
+        },
+        "definition": "Instruments' Buffer Store Utilization. Not yet calibrated, so not part of DIE-Util."
+      },
+      {
+        "key": "threadgroup_load",
+        "name": "Threadgroup load",
+        "pct": 1.5844012895885631e-6,
+        "recipe": {
+          "metric": "Threadgroup/Imageblock Load Utilization"
+        },
+        "definition": "Instruments' Threadgroup/Imageblock Load Utilization. Not yet calibrated, so not part of DIE-Util."
+      },
+      {
+        "key": "threadgroup_store",
+        "name": "Threadgroup store",
+        "pct": 3.1584159634979606e-6,
+        "recipe": {
+          "metric": "Threadgroup/Imageblock Store Utilization"
+        },
+        "definition": "Instruments' Threadgroup/Imageblock Store Utilization. Not yet calibrated, so not part of DIE-Util."
+      },
+      {
+        "key": "last_level_cache_busy",
+        "name": "Last level cache busy",
+        "pct": 0.008194410163622034,
+        "recipe": {
+          "metric": "GPU Last Level Cache Utilization"
+        },
+        "definition": "Instruments' GPU Last Level Cache Utilization: busy time, not throughput (it read 99.9% at 81% of DRAM's peak). Not part of DIE-Util."
+      },
+      {
+        "key": "mmu_busy",
+        "name": "MMU busy",
+        "pct": 0.007942693427021032,
+        "recipe": {
+          "metric": "MMU Utilization"
+        },
+        "definition": "Instruments' MMU Utilization: busy time, not throughput. Not part of DIE-Util."
+      },
+      {
+        "key": "gpu_powered",
+        "name": "GPU powered",
+        "pct": 49.82249248817361,
+        "recipe": {
+          "metric": "IOReport GPUPH"
+        },
+        "definition": "Share of the time the GPU was in a powered P-state (IOReport GPUPH), which each unit and counter diagnostic is weighted by. Not part of DIE-Util."
+      }
+    ],
+    "rates": [],
+    "gpu_clock_mhz": 900.3424159259116,
+    "gpu_clock_coverage": 1.0,
+    "gpu_power_w": 9.301772983241476,
+    "gpu_power_coverage": 1.0
+  },
+  "calibration": {
+    "label": "unvalidated",
+    "record": null,
+    "method": null
+  },
+  "notes": [
+    "Experimental: xctrace chip counters. Apple's counter path is undocumented",
+    "After the run, xctrace took 12.9 s more to stop and save its trace. Its counter store (50 MiB in a 175 MiB trace) was read in 1.9 s, after the run",
+    "Chip counters: xctrace capture, experimental; window: 0.0 to 9.8 s after the counters started; capture limit: 10 s",
+    "Capture bins left out: 9 of 100 ms; outside the run: 8; unusable sample: 0; cut by signal: 0; counter from fewer ring buffers than the chip has: 0; counter under 95% of its rows: 1; IOReport missing: 0; counter missing: 0; counter with no mean: 0; counter mean not finite: 0; no sample emitted: 0",
+    "Capture start: requested 2 s; actual 4.4 s; capture limit: 10 s. Clock and power sampling pause: 2.4 s",
+    "Trace stop and save after run: 12.9 s",
+    "Calibration: unvalidated; record: none for this GPU, driver and unit table",
+    "no memory traffic: IOReport has no PMP / DCS BW / AMCC RD+WR on this Mac"
+  ],
+  "t_start_unix_ns": 1796518445470924000
+}

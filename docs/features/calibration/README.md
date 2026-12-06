@@ -114,6 +114,25 @@ GPU's counters are validated, partial or unvalidated (`src/calibrate/lookup.rs:f
 - `--quick` runs short loads, for checking the setup; a quick record is never a
   calibration (`src/calibrate/lookup.rs:describe`).
 
+## Macs
+
+`diescope calibrate` on a Mac is a known-load check: an FMA load that counts its own work,
+run under `run --counters xctrace`, and, where the chip's table has External memory, two
+copy loads (`src/collect/apple/calibrate.rs:check`; `src/calibrate.rs:mac_in`). A Mac
+record names the Mac table, FP32 or FP32+FP16 and External memory, and each unit that
+passes carries `peak_unconfirmed`, so the label reads
+"validated, FP32, External memory peak unconfirmed" on an M4 Max, because the FP32 load
+runs below the chip's peak and the memory peak is Apple's published figure
+(`src/calibrate/record.rs:build_apple`). The record
+says `establishes_peak: false`. The Mac has no row for the integer, cache, tensor or
+load/store units that NVIDIA's table has: the Apple counters outside the compute unit and
+External memory are diagnostics. FP32+FP16 needs a checked chip and family with both
+counters, and External memory needs the chip and core count to have a `PEAKS` row, so a
+chip without one has no memory unit and its record reads partial, with External memory not
+calibrated (`src/collect/apple/units.rs:unit_for`, `peak_for`, `known_unit_names`;
+`src/calibrate/lookup.rs:describe`). The Mac's own page is
+[the Apple plan](../apple/README.md).
+
 ## Testing without a GPU
 
 On the fake device (`DIESCOPE_TEST=fake-device`), `calibrate` judges a recording of a real

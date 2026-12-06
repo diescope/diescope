@@ -467,3 +467,43 @@ fn a_recorded_mac_calibration_reads_validated_with_the_peak_unconfirmed() {
          External memory; record: m.json"
     );
 }
+
+fn replayed_note(set: &str, chip: (&str, u32), family: &str, layout: &Layout) -> String {
+    let done = crate::collect::apple::calibrate::tests::replayed(set);
+    let record =
+        serde_json::to_value(super::super::record::build_apple(&done, 1_765_000_000)).unwrap();
+    let id = Identity {
+        index: 0,
+        name: done.gpu.name.clone(),
+        pci_bus_id: String::new(),
+        driver: done.gpu.driver.clone(),
+        architecture: Some(family.into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    assert_eq!(done.gpu.chip, chip.0);
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    note
+}
+
+#[test]
+fn the_recorded_m4_max_check_reads_validated_with_fp32() {
+    let (layout, _) = crate::fixtures::m4max_copy().analysis("Apple M4 Max", Some(40));
+    assert_eq!(
+        replayed_note("m4max_cal_proof", ("Apple M4 Max", 40), "G16X", &layout),
+        "Calibration: validated, FP32, External memory peak unconfirmed; pass: FP32, \
+         External memory; record: m.json"
+    );
+}
+
+#[test]
+fn the_recorded_m1_ultra_check_reads_validated_with_fp32_fp16() {
+    let (layout, _) = crate::fixtures::m1ultra_full().analysis("Apple M1 Ultra", Some(48));
+    assert_eq!(
+        replayed_note("m1ultra_cal_proof", ("Apple M1 Ultra", 48), "G13X", &layout),
+        "Calibration: validated, FP32+FP16, External memory peak unconfirmed; pass: \
+         FP32+FP16, External memory; record: m.json"
+    );
+}

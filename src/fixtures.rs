@@ -144,6 +144,18 @@ pub(crate) fn m4max_copy() -> MacCapture {
     }
 }
 
+/// The M1 Ultra's `run --counters xctrace --capture-s 5` over a short Metal
+/// load, with the run's stdout, which was empty.
+pub(crate) fn m1ultra_full() -> MacCapture {
+    MacCapture {
+        report: parse(include_str!("testdata/m1ultra_full/report.json")),
+        diagnostics: parse(include_str!("testdata/m1ultra_full/diagnostics.json")),
+        counters_csv: include_str!("testdata/m1ultra_full/counters.csv"),
+        samples_csv: include_str!("testdata/m1ultra_full/samples.csv"),
+        stdout: include_str!("testdata/m1ultra_full/stdout.txt"),
+    }
+}
+
 const BIN_NS: u64 = 100_000_000;
 
 fn field(line: &str, at: usize) -> &str {
@@ -161,15 +173,26 @@ impl MacCapture {
             .unwrap()
     }
 
-    /// The capture's window closes with the run.
+    /// The run's end: the capture's window closes with the run, unless the report names
+    /// its start, and then the run's own elapsed time.
     pub(crate) fn t_end(&self) -> u64 {
-        self.window(1)
+        match self.report["t_start_unix_ns"].as_u64() {
+            Some(start) => start + self.elapsed_ns(),
+            None => self.window(1),
+        }
+    }
+
+    fn elapsed_ns(&self) -> u64 {
+        (self.report["elapsed_s"].as_f64().unwrap() * 1e9).round() as u64
     }
 
     /// The run's start, exact: the report's elapsed time picks the line of the 100 ms
     /// grid, from the trace's start, that counters.csv's first bin lies on.
     pub(crate) fn t_start(&self) -> u64 {
-        let elapsed = (self.report["elapsed_s"].as_f64().unwrap() * 1e9).round() as u64;
+        if let Some(start) = self.report["t_start_unix_ns"].as_u64() {
+            return start;
+        }
+        let elapsed = self.elapsed_ns();
         let first = field(self.counters_csv.lines().nth(1).unwrap(), 0);
         let rel = (first.parse::<f64>().unwrap() * 1e9).round() as i128;
         let near = (self.t_end() - elapsed) as i128;

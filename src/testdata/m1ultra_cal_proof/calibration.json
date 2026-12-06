@@ -1,0 +1,165 @@
+{
+  "kind": "calibration",
+  "schema": 7,
+  "method": 1,
+  "quick": false,
+  "date": "2026-12-06T00:51:43Z",
+  "diescope": "0.5.1",
+  "gpu": {
+    "name": "Apple M1 Ultra (48-core GPU)",
+    "driver": "macOS 27.2.1",
+    "chip": "Apple M1 Ultra",
+    "unit_table": "xctrace:m1-ultra"
+  },
+  "units": [
+    {
+      "name": "FP32+FP16",
+      "key": "fp32_fp16",
+      "recipe": {
+        "sum_of": [
+          "F32 Utilization",
+          "F16 Utilization"
+        ]
+      },
+      "verdict": "pass",
+      "ceiling_pct": 36.641866753433625,
+      "peak_unconfirmed": true,
+      "reasons": [],
+      "checks": [
+        "fp32: FP32 read 36.64%; the load's count is 36.68% (5.841 TFLOPS over load seconds 4 to 12, of 48 cores x 256 FLOPs x 1296 MHz). Off by -0.04 points; the bound is 1.83.",
+        "edge: Full-duty F32 samples per bin: 2590. Edge threshold: 1295. First bin start: 5.586 s. Step time: 5.600 s. Difference: -0.014 s. Bound: 0.1 s.",
+        "idle: Over 23 IOReport intervals (5.45 s) between the load's start and the step, the GPU was powered at most 2.48% of an interval; the bound is under 5%. FP32 read no counter bins before the step, so IOReport only was checked; the bound is under 0.1%, and no counter bin may be powered 100% of it."
+      ],
+      "loads": [
+        {
+          "name": "fp32",
+          "result": "pass",
+          "measured": "36.64%",
+          "expected": "36.68%",
+          "difference": "-0.04 points",
+          "bound": "1.83 points",
+          "detail": "FP32 read 36.64%; the load's count is 36.68% (5.841 TFLOPS over load seconds 4 to 12, of 48 cores x 256 FLOPs x 1296 MHz). Off by -0.04 points; the bound is 1.83.",
+          "numbers": {
+            "bound_points": 1.8338803891782403,
+            "clock_mhz": 1296.0000000000002,
+            "diff_points": -0.035741030131177354,
+            "expected_pct": 36.6776077835648,
+            "read_pct": 36.641866753433625,
+            "tflops": 5.841
+          },
+          "gated": true
+        },
+        {
+          "name": "half_duty",
+          "result": "reported",
+          "measured": "16.42%",
+          "expected": "16.07%",
+          "difference": "+0.36 points",
+          "bound": "1.50 points",
+          "detail": "FP32 read 16.42%; the load's count is 16.07% (1.794 TFLOPS over load seconds 5 to 13, of 48 cores x 256 FLOPs x 909 MHz). Off by +0.36 points; the bound is 1.50.",
+          "numbers": {
+            "bound_points": 1.5,
+            "clock_mhz": 908.9696370755622,
+            "diff_points": 0.3562874791498203,
+            "expected_pct": 16.065692051201253,
+            "read_pct": 16.421979530351074,
+            "tflops": 1.7944444444444443
+          },
+          "gated": false
+        }
+      ]
+    },
+    {
+      "name": "External memory",
+      "key": "external_memory",
+      "recipe": {
+        "gib_per_sec_over_peak": {
+          "counter": "GPU Read Bandwidth",
+          "peak_gbs": 800.0,
+          "gb_per_gib": 1.073741824,
+          "plus": "GPU Write Bandwidth"
+        }
+      },
+      "verdict": "pass",
+      "ceiling_pct": 100.00990767729108,
+      "peak_unconfirmed": true,
+      "reasons": [],
+      "checks": [
+        "memory: Implied peak spread: 0.0%; maximum: 3%; lowest share: 98.8%; minimum: 80%."
+      ],
+      "loads": [
+        {
+          "name": "copy_2048",
+          "result": "reported",
+          "measured": "800.1 GB/s, 100.0% of 800",
+          "expected": "744.9 GB/s",
+          "difference": "+7.4%",
+          "detail": "External memory: 800.1 GB/s; published peak: 800 GB/s; share: 100.0%; load: 744.9 GB/s; load seconds: 5 to 13; implied peak: 744.9 GB/s.",
+          "numbers": {
+            "counter_gbs": 800.0792614183287,
+            "counter_pct": 100.00990767729108,
+            "diff_pct": 7.402143635315126,
+            "implied_peak_gbs": 744.8640901585787,
+            "peak_gbs": 800.0,
+            "wall_gbs": 744.9378888888889
+          },
+          "gated": false
+        },
+        {
+          "name": "copy_1024",
+          "result": "reported",
+          "measured": "790.4 GB/s, 98.8% of 800",
+          "expected": "736.1 GB/s",
+          "difference": "+7.4%",
+          "detail": "External memory: 790.4 GB/s; published peak: 800 GB/s; share: 98.8%; load: 736.1 GB/s; load seconds: 5 to 13; implied peak: 745.1 GB/s.",
+          "numbers": {
+            "counter_gbs": 790.3634637074786,
+            "counter_pct": 98.79543296343482,
+            "diff_pct": 7.370341607724024,
+            "implied_peak_gbs": 745.0847114958322,
+            "peak_gbs": 800.0,
+            "wall_gbs": 736.1096666666666
+          },
+          "gated": false
+        }
+      ]
+    }
+  ],
+  "known_load": {
+    "swiftc_version": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+    "establishes_peak": false,
+    "step": {
+      "name": "edge",
+      "result": "pass",
+      "measured": "5.586 s",
+      "expected": "5.600 s",
+      "difference": "-0.014 s",
+      "bound": "0.1 s",
+      "detail": "Full-duty F32 samples per bin: 2590. Edge threshold: 1295. First bin start: 5.586 s. Step time: 5.600 s. Difference: -0.014 s. Bound: 0.1 s.",
+      "numbers": {
+        "bound_s": 0.1,
+        "edge_bin_start_s": 5.585808144,
+        "level_samples": 2590.0,
+        "off_s": -0.01435603103356975,
+        "step_s": 5.600164175033569
+      },
+      "gated": true
+    },
+    "idle": {
+      "name": "idle",
+      "result": "pass",
+      "measured": "max 2.48% powered, no counter bins before the step, so IOReport only was checked",
+      "bound": "powered under 5%, FP32 under 0.1%",
+      "detail": "Over 23 IOReport intervals (5.45 s) between the load's start and the step, the GPU was powered at most 2.48% of an interval; the bound is under 5%. FP32 read no counter bins before the step, so IOReport only was checked; the bound is under 0.1%, and no counter bin may be powered 100% of it.",
+      "numbers": {
+        "counter_bins": 0.0,
+        "fp32_bound_pct": 0.1,
+        "intervals": 23.0,
+        "max_powered_pct": 2.4783125766285004,
+        "powered_bound_pct": 5.0,
+        "seconds": 5.451423416000001
+      },
+      "gated": true
+    }
+  }
+}
