@@ -198,6 +198,7 @@ impl<'a, B: Backend> Rig<'a, B> {
         let ended = now_ns();
         self.clock_pair(work, &mut pairs, &mut p.notes);
         p.notes.extend(self.chip.take_notes());
+        p.notes.extend(self.heat.take_notes());
         let mut batches = batches?;
         stopped?;
         batches.timing.drains.push(Drain {
