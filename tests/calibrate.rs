@@ -615,6 +615,11 @@ fn the_consumer_card_recordings_replay_their_recorded_verdicts() {
             "Blackwell",
             "L2: pass 77.7% (ceiling 75, set from the run; peak unconfirmed)",
         ),
+        (
+            "ga102_rtx3090_full",
+            "Ampere",
+            "L2: pass 71.2% (ceiling 55, set from the run; peak unconfirmed)",
+        ),
     ];
     for (name, table, l2) in cards {
         let record = scratch(&format!("consumer-{name}")).join("cal.json");
@@ -1209,6 +1214,7 @@ fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
         "full_pass",
         "ga100_full",
         "ga100_full_l1",
+        "ga102_rtx3090_full",
         "ga10x_a10",
         "ga10x_a10_full_l1",
         "ga10x_a10_l1",
@@ -1246,6 +1252,7 @@ fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
         ("full_pass", 17763108641978806591),
         ("ga100_full", 16268963917888327695),
         ("ga100_full_l1", 7443211426052254851),
+        ("ga102_rtx3090_full", 17572279357839301805),
         ("ga10x_a10", 1759717504271133790),
         ("ga10x_a10_full_l1", 791090548771360831),
         ("ga10x_a10_l1", 10507967944087512719),
