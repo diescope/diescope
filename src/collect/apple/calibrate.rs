@@ -1373,15 +1373,14 @@ pub(crate) fn check(
 /// leaves them in `--out`, with no compiler and no load.
 pub(crate) fn replay(out: &Path, dir: &Path) -> Result<Finished> {
     let tmp = TempDir::new_in(&std::env::temp_dir())?;
-    let swiftc = tmp.0.join("swiftc");
-    let script = "#!/bin/sh\necho 'swiftc replay (no compiler)'\n";
-    std::fs::write(&swiftc, script)?;
-    std::fs::set_permissions(&swiftc, std::os::unix::fs::PermissionsExt::from_mode(0o755))?;
     let read = |case: Case, _: &Path, _: &Path| {
         let name = case.name();
         read_run(&dir.join(&name), &dir.join(format!("{name}.load.txt")))
     };
-    check(out, &swiftc.display().to_string(), &tmp.0, &read)
+    Ok(check(out, "true", &tmp.0, &read)?.map(|mut done| {
+        done.swiftc_version = "swiftc replay (no compiler)".into();
+        done
+    }))
 }
 
 /// The check on this Mac, its three or five report folders going to `out`.
