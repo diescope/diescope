@@ -454,16 +454,19 @@ fn a_simulated_mi300x_replays_all_five_workloads_at_the_recorded_rates() {
         );
     }
     for p in &live.runs[4].points {
-        let (from, to) = p.timing.as_ref().unwrap().counter_window_ns().unwrap();
+        let timing = p.timing.as_ref().unwrap();
+        let (from, to) = timing.counter_window_ns().unwrap();
+        let (host_from, _) = timing.host_window_ns().unwrap();
         let tick = |e: Option<(u32, u64)>| e.unwrap().1;
         let (before, after) = (tick(p.mem_acc_before), tick(p.mem_acc_after));
         let ms = 1_000_000;
         let (b_ns, a_ns) = (sim.tick_ns(before), sim.tick_ns(after));
         assert!(
-            b_ns + ms > from && b_ns <= from + 2 * ms,
-            "{} CUs: before {} ns from the window start",
+            b_ns + ms > from && b_ns <= host_from + 2 * ms,
+            "{} CUs: before {} ns from the window start, {} ns from the host's reap",
             p.blocks,
-            b_ns as i64 - from as i64
+            b_ns as i64 - from as i64,
+            b_ns as i64 - host_from as i64
         );
         let batch = 20 * ms;
         assert!(
