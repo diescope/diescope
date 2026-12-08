@@ -28,6 +28,8 @@ cargo test
 
 The repo pins the Rust toolchain in `rust-toolchain.toml`, so every machine runs the same Rust and clippy. To bump it, change `channel` there and fix any new lints in the same PR. The crate itself builds on Rust 1.88 and later.
 
+`scripts/check-commit-body.sh` also fails any commit message that names team process, such as batch or slice numbers, private branch names, review rounds or home paths.
+
 CI runs the same checks on every push and pull request, on x86_64 and ARM Linux, and runs the tests again on that oldest Rust.
 
 Tests run on recorded data, kept beside the tests that use it, and on a fake device that stands in for a GPU, so they run on any machine. Recorded CUPTI calls are described in `src/collect/nvidia/testdata/cupti/README.md`, and CUPTI's recorded answers about the unit tables in `cupti/README.md`.
@@ -65,6 +67,21 @@ Diescope is licensed under [Apache-2.0](https://github.com/diescope/diescope/blo
 - **For newcomers:** `good first issue` and `help wanted`.
 
 Link your pull request's issue in its description. A maintainer adds the labels.
+
+## Releases
+
+A maintainer cuts a release by pushing a tag `vX.Y.Z` whose number matches `version` in `Cargo.toml`, on a commit that has a passing `ci` run. The `release` workflow runs on tag pushes only. It tests the packaging scripts, builds the binary on Ubuntu 22.04 for x86_64 and aarch64, runs it on the fake device, and attaches the archives and `SHA256SUMS` to a draft release. Nothing is published: a maintainer reads the draft and publishes it.
+
+Each archive is named `diescope-<version>-<commit>-<arch>-unknown-linux-gnu.tar.gz`, with the first 12 characters of the commit, and holds `diescope` and `LICENSE`. To pack one by hand, from a release build:
+
+```sh
+packaging/archive.sh target/release/diescope x86_64 vX.Y.Z "$(git rev-parse HEAD)" dist
+bash packaging/archive-test.sh
+bash packaging/attach-test.sh
+bash packaging/ref-check-test.sh
+```
+
+`archive.sh` refuses a binary whose `--version` is not `diescope X.Y.Z` for the tag.
 
 ## The design
 

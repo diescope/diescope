@@ -441,11 +441,11 @@ fn a_newer_report_schema_is_named() {
     let dir = llama(&root, "future");
     let path = dir.join("report.json");
     let text = std::fs::read_to_string(&path).unwrap();
-    std::fs::write(&path, text.replacen("\"schema\": 1", "\"schema\": 2", 1)).unwrap();
+    std::fs::write(&path, text.replacen("\"schema\": 2", "\"schema\": 3", 1)).unwrap();
     let e = view(&root, &[&dir]).unwrap_err().to_string();
     assert!(
         e.ends_with(
-            "future is report schema 2, and this diescope reads schema 1. Run `cargo install \
+            "future is report schema 3, and this diescope reads schema 2. Run `cargo install \
              diescope` to update."
         ),
         "{e}"
@@ -485,7 +485,7 @@ fn view_refuses_an_input_it_cant_read() {
     std::fs::create_dir(root.join("empty")).unwrap();
     std::fs::write(root.join("notes.json"), "{}").unwrap();
     let future = llama(&root, "future");
-    rewrite(&future, |r| r["schema"] = 2.into());
+    rewrite(&future, |r| r["schema"] = 3.into());
     let broken = llama(&root, "broken/run");
     std::fs::write(broken.join("samples.csv"), "t_start_s,t_end_s\n").unwrap();
     let pass = "Pass a folder that `diescope run --report` wrote.";
@@ -502,7 +502,7 @@ fn view_refuses_an_input_it_cant_read() {
         ),
         (
             "future",
-            "future is report schema 2, and this diescope reads schema 1. Run `cargo install \
+            "future is report schema 3, and this diescope reads schema 2. Run `cargo install \
              diescope` to update."
                 .into(),
         ),

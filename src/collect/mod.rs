@@ -419,12 +419,16 @@ impl Gpu {
 /// broken one elsewhere stays silent.
 pub(crate) fn open(index: u32) -> Result<Gpu> {
     if fake::requested() {
-        // One fake GPU, so another index fails as a missing GPU does.
-        let mut gpu = open_one(1, index, |_| Ok(fake::open()))?;
-        gpu.index = index;
-        return Ok(gpu);
+        return open_fake(index);
     }
     let mut gpu = nvidia::open(index)?.ok_or_else(|| anyhow::anyhow!(NO_GPU))?;
+    gpu.index = index;
+    Ok(gpu)
+}
+
+/// The fake GPU. One, so another index fails as a missing GPU does.
+pub(crate) fn open_fake(index: u32) -> Result<Gpu> {
+    let mut gpu = open_one(1, index, |_| Ok(fake::open()))?;
     gpu.index = index;
     Ok(gpu)
 }

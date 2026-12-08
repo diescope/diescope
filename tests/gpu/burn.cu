@@ -232,6 +232,11 @@ static int fma_warps_per_cycle(const cudaDeviceProp &p) {
     return wide ? 4 : 2;
 }
 
+// Warp ALU instructions one SM finishes per cycle: 128 lanes on cc 12.x, 64 elsewhere.
+static int alu_warps_per_cycle(const cudaDeviceProp &p) {
+    return p.major >= 12 ? 4 : 2;
+}
+
 // Bytes one SM's L1 data path returns per cycle: what 64- and 128-bit shared-memory loads
 // reach on a Tesla T4 (Turing) and an RTX A5500 (Ampere GA102).
 static int l1_bytes_per_cycle(const cudaDeviceProp &p) {
@@ -307,8 +312,7 @@ int main(int argc, char **argv) {
         int_kernel<<<one_wave(int_kernel, sms), 256>>>(run_ns, (unsigned *)out);
         CHECK(cudaDeviceSynchronize());
         SmSummary r = summarize(seconds);
-        // The ALU pipe takes half a warp instruction per cycle per sub-partition.
-        printf("expect int_logic_pct %.1f\n", r.ops_per_cycle_sm / 2.0 * 100);
+        printf("expect int_logic_pct %.1f\n", r.ops_per_cycle_sm / alu_warps_per_cycle(p) * 100);
     } else if (!strcmp(mode, "wmma")) {
         std::vector<half> host(512);
         for (int i = 0; i < 512; i++) host[i] = __float2half(((i * 37) % 101 - 50) * 0.0002f);

@@ -236,3 +236,28 @@ fn labels_start_at_the_folder_named() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// The note reaches the page: a record calibrate wrote and a run read.
+#[test]
+fn the_calibration_note_reaches_the_view_page() {
+    let dir = scratch("cal-note");
+    let records = dir.join("data/diescope/calibrations");
+    std::fs::create_dir_all(&records).unwrap();
+    let out = records.join("a.json");
+    let args = ["calibrate", "--out", out.to_str().unwrap()];
+    let o = diescope(
+        &dir,
+        &args,
+        &[("DIESCOPE_CALIBRATE_RECORDING", "full_pass")],
+    );
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let data = dir.join("data");
+    let args = ["run", "--report", "out", "--", "true"];
+    let o = diescope(&dir, &args, &[("XDG_DATA_HOME", data.to_str().unwrap())]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let o = diescope(&dir, &["view", "out", "--out", "page.html"], &[]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let page = std::fs::read_to_string(dir.join("page.html")).unwrap();
+    assert!(page.contains("Calibration: partial; "), "{page}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
