@@ -8,6 +8,34 @@ use crate::calibrate::judge::Point;
 use crate::collect::{Layout, Recipe, Sample};
 use anyhow::Result;
 
+/// What a kernel's stamp times count: NVIDIA's `%globaltimer` is nanoseconds, and gfx9's
+/// `s_memrealtime` is ticks of a constant 100 MHz clock.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(in crate::calibrate) enum StampClock {
+    GlobalTimer,
+    Realtime,
+}
+
+impl StampClock {
+    /// Nanoseconds in one tick of `Realtime`.
+    const REALTIME_NS: u64 = 1_000_000_000 / 100_000_000;
+
+    /// The stamps in a stamps buffer, with their times in nanoseconds.
+    pub(in crate::calibrate) fn decode(self, words: &[u64]) -> Vec<Stamp> {
+        let mut out = crate::calibrate::kernels::stamps(words);
+        if self == StampClock::GlobalTimer {
+            return out;
+        }
+        let scale = |t: u64| t * Self::REALTIME_NS;
+        for s in &mut out {
+            s.ns = scale(s.ns);
+            s.first_start_ns = s.first_start_ns.map(scale);
+            s.last_end_ns = s.last_end_ns.map(scale);
+        }
+        out
+    }
+}
+
 /// The stamps of each block over all measured batches: cycles and time added up, the
 /// earliest start and latest end, and the SM the last batch ran it on.
 fn merge_stamps(batches: &[Vec<Stamp>]) -> Vec<Stamp> {

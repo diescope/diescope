@@ -2,12 +2,14 @@ use super::*;
 use crate::calibrate::judge::Verdict;
 use std::collections::BTreeMap;
 
-const COUNT: &str = COUNTED.count;
-const PEAK: &str = COUNTED.peak;
-const SM_CYCLES: &str = COUNTED.cycles;
+const COUNT: &str = COUNTED.counts[0];
+const PEAKS: [&str; 2] = COUNTED.peak.expect("the unit has a peak");
+const PEAK: &str = PEAKS[0];
+const SM_CYCLES: &str = PEAKS[1];
 
 const G: Geometry = Geometry {
     cc: (12, 0),
+    table: None,
     sms: 46,
     lanes: 128,
     alu_peak: None,
@@ -260,5 +262,5 @@ fn a_single_load_with_a_doubled_count_fails_rather_than_reading_inconclusive() {
 fn the_unit_is_named_l1_and_counts_wavefronts() {
     assert_eq!(UNIT, "L1");
     assert_eq!(COUNTED.per, "wavefronts");
-    assert!(COUNTED.count.contains("l1tex__data_pipe_lsu_wavefronts"));
+    assert!(COUNTED.counts[0].contains("l1tex__data_pipe_lsu_wavefronts"));
 }

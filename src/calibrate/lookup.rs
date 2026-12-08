@@ -1,6 +1,7 @@
 //! The note `run` ends with: which calibration record fits the measured GPU, and what it
 //! says of each unit.
 
+use super::kernels;
 use super::record::{self, data_dir};
 use crate::collect::{self, Identity, Layout};
 use serde::Deserialize;
@@ -59,6 +60,8 @@ struct Want<'a> {
     table: String,
     /// Each compute and memory unit: display name, key and recipe, in table order.
     units: Vec<(&'a str, String, Option<Value>)>,
+    /// Unit names the source knows for this GPU; the table may lack some.
+    known: Vec<&'a str>,
 }
 
 /// What `run` reports of calibration: the note line and its parts as `report.json` has them.
@@ -83,14 +86,20 @@ impl Found {
 /// What a report says of the GPU `id`, measured with `layout`. Never an error: whatever
 /// keeps the records from being read reads as no record.
 pub(crate) fn found(id: &Identity, layout: &Layout) -> Found {
-    let (Some(table), Ok(dir)) = (
-        collect::unit_table(id),
-        data_dir(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME")),
-    ) else {
+    match data_dir(std::env::var_os("XDG_DATA_HOME"), std::env::var_os("HOME")) {
+        Ok(dir) => found_in(&dir, id, layout),
+        Err(_) => Found::none(),
+    }
+}
+
+/// `found`, reading the records in `dir`.
+fn found_in(dir: &Path, id: &Identity, layout: &Layout) -> Found {
+    let Some(table) = collect::unit_table(id) else {
         return Found::none();
     };
     let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
-        let recipe = (layout.unit_info.get(i)).map(|u| crate::run::recipe_json(&u.recipe));
+        let recipe =
+            (layout.unit_info.get(i)).and_then(|u| u.recipe.as_ref().map(crate::run::recipe_json));
         (*name, layout.key(name), recipe)
     });
     let want = Want {
@@ -98,8 +107,19 @@ pub(crate) fn found(id: &Identity, layout: &Layout) -> Found {
         driver: id.driver.as_deref(),
         table,
         units: units.collect(),
+        known: known_names(id),
     };
-    label(&dir, &want)
+    label(dir, &want)
+}
+
+#[cfg(not(any(target_os = "macos", test)))]
+fn known_names(_: &Identity) -> Vec<&'static str> {
+    Vec::new()
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn known_names(id: &Identity) -> Vec<&'static str> {
+    crate::collect::apple::units::known_unit_names(&id.name, id.architecture.as_deref())
 }
 
 fn label(dir: &Path, want: &Want) -> Found {
@@ -151,7 +171,11 @@ fn fits(f: &File, want: &Want) -> bool {
             .filter(|u| u.verdict != Verdict::NotCalibrated)
             .all(|u| {
                 let mine = want.units.iter().find(|(_, key, _)| *key == u.key);
-                mine.is_some_and(|(_, _, recipe)| recipe.is_some() && *recipe == u.recipe)
+                let set = |v: &Option<Value>| v.as_ref().filter(|v| !v.is_null()).cloned();
+                mine.is_some_and(|(_, _, recipe)| {
+                    (recipe.is_some() || kernels::table_name(&want.table).is_some())
+                        && set(recipe) == set(&u.recipe)
+                })
             })
 }
 
@@ -163,9 +187,11 @@ fn describe(f: &File, file: &str, want: &Want) -> Found {
             .find(|u| u.key == key)
             .map_or(Verdict::NotCalibrated, |u| u.verdict)
     };
+    let absent = (want.known.iter()).filter(|k| !want.units.iter().any(|(n, _, _)| n == *k));
     let given: Vec<(&str, Verdict)> = (want.units.iter())
         .filter(|(_, key, _)| *key != "l1" || verdict(key) != Verdict::NotCalibrated)
         .map(|(name, key, _)| (*name, verdict(key)))
+        .chain(absent.map(|k| (*k, Verdict::NotCalibrated)))
         .collect();
     let passed = given.iter().filter(|(_, v)| *v == Verdict::Pass).count();
     let flagged: Vec<&str> = (want.units.iter())

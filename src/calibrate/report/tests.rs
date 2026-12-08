@@ -23,6 +23,7 @@ fn record(text: &str, quick: bool) -> Record {
         runs: r
             .runs("Ampere", crate::calibrate::judge::FIRST_VERSION)
             .unwrap(),
+        heat_limit: None,
     };
     record::build(input, 0)
 }

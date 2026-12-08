@@ -1,7 +1,7 @@
 //! What `run` prints when the command ends.
 
 use crate::collect::catalog::UnitClass;
-use crate::collect::{Layout, UtilSource, UtilSpan};
+use crate::collect::{Layout, MemoryTraffic, UtilSource, UtilSpan};
 use crate::metrics::{self, Summary, UtilWindow};
 use std::fmt::Write as _;
 
@@ -13,6 +13,24 @@ const VALUE_WIDTH: usize = 4 + DECIMALS;
 
 /// What GPU-Util is called, with the tool whose number it is.
 pub(crate) const GPU_UTIL: &str = "GPU-Util (nvidia-smi)";
+
+/// What GPU-Util is called where amd-smi's number is meant.
+pub(crate) const GPU_UTIL_AMD: &str = "GPU-Util (amd-smi)";
+
+/// What GPU-Util is called where IOReport's number is meant.
+pub(crate) const GPU_UTIL_IOREPORT: &str = "GPU-Util (IOReport)";
+
+/// The GPU-Util label for a source label (`DeviceSource::util_label`): amd-smi's for
+/// the AMD source, IOReport's for a Mac, nvidia-smi's for every other.
+pub(crate) fn gpu_util_label(source: &str) -> &'static str {
+    if source.starts_with("amdsmi") {
+        GPU_UTIL_AMD
+    } else if source.starts_with("ioreport") {
+        GPU_UTIL_IOREPORT
+    } else {
+        GPU_UTIL
+    }
+}
 
 /// What DIE-Util is called.
 pub(crate) const DIE_UTIL: &str = "DIE-Util (diescope)";
@@ -29,6 +47,32 @@ pub(crate) fn display(v: f64) -> String {
     format!("{:.DECIMALS$}", (v * scale).round() / scale + 0.0)
 }
 
+/// The note on memory traffic: the figure with its resolution and share of the published
+/// peak, or why there is none. It is a diagnostic and says so.
+pub(crate) fn traffic_note(t: &Result<MemoryTraffic, String>) -> String {
+    let t = match t {
+        Ok(t) => t,
+        Err(why) => return why.clone(),
+    };
+    let under = t.gbs <= t.resolution_gbs;
+    let bound = 2.0 * t.resolution_gbs;
+    let mut line = if under {
+        format!("memory traffic, whole run (IOReport DCS): under {bound:.0} GB/s")
+    } else {
+        format!(
+            "memory traffic, whole run (IOReport DCS): {:.0} GB/s (±{:.0} GB/s)",
+            t.gbs, t.resolution_gbs
+        )
+    };
+    let shown = if under { bound } else { t.gbs };
+    if let (Some(peak), Some(share)) = (t.peak_gbs, t.share_of(shown)) {
+        let over = if under { "under " } else { "" };
+        let _ = write!(line, ", {over}{share:.0}% of the published {peak:.0} GB/s");
+    }
+    line.push_str("; a diagnostic, not part of DIE-Util");
+    line
+}
+
 /// Everything one run prints.
 pub(super) struct Measured<'a> {
     pub(super) command: &'a [String],
@@ -38,6 +82,11 @@ pub(super) struct Measured<'a> {
     pub(super) elapsed_ns: u64,
     /// GPU-Util over the time the chip samples cover.
     pub(super) gpu_util: UtilWindow,
+    /// What GPU-Util is called here (`gpu_util_label`).
+    pub(super) gpu_util_label: &'static str,
+    /// Whether the chip source reads counters at all; if not, there are no samples to
+    /// expect and the report lists its units as not measured.
+    pub(super) chip_reads: bool,
     /// How GPU-Util was polled and why, if it was (`util_note`).
     pub(super) util_note: Option<String>,
     pub(super) summary: Option<&'a Summary>,
@@ -45,6 +94,8 @@ pub(super) struct Measured<'a> {
     pub(super) notes: &'a [String],
     /// The CPU time the counter sampler used, s.
     pub(super) sampler_cpu_s: Option<f64>,
+    /// The libraries the device was read through, with their versions.
+    pub(super) libraries: &'a [(&'static str, String)],
 }
 
 /// One row: the label, then the value starting at a fixed column.
@@ -85,6 +136,8 @@ fn gap_note(util: UtilWindow) -> String {
 /// The numbers at the head of a run's results, from the run or from its report.json.
 pub(crate) struct Headline<'a> {
     pub(crate) gpu_util: UtilWindow,
+    /// What GPU-Util is called (`gpu_util_label`).
+    pub(crate) gpu_util_label: &'static str,
     /// How GPU-Util was polled and why, if it was (`util_note`).
     pub(crate) util_note: Option<&'a str>,
     /// `None` when the run had no chip samples.
@@ -115,6 +168,7 @@ impl<'a> Headline<'a> {
         });
         Headline {
             gpu_util: m.gpu_util,
+            gpu_util_label: m.gpu_util_label,
             util_note: m.util_note.as_deref(),
             die,
         }
@@ -128,7 +182,7 @@ pub(crate) type Row = (usize, &'static str, Option<f64>, &'static str, String);
 pub(crate) fn headline_rows(h: &Headline) -> Vec<Row> {
     let Some(d) = &h.die else {
         return vec![
-            (2, GPU_UTIL, h.gpu_util.mean, "%", String::new()),
+            (2, h.gpu_util_label, h.gpu_util.mean, "%", String::new()),
             (2, DIE_UTIL, None, "%", "no chip samples in the run".into()),
         ];
     };
@@ -142,7 +196,13 @@ pub(crate) fn headline_rows(h: &Headline) -> Vec<Row> {
         let _ = write!(limiting, " ({class}-limited)");
     }
     let mut rows = vec![
-        (2, GPU_UTIL, h.gpu_util.mean, "%", util_notes.join("; ")),
+        (
+            2,
+            h.gpu_util_label,
+            h.gpu_util.mean,
+            "%",
+            util_notes.join("; "),
+        ),
         (2, DIE_UTIL, Some(d.util), "%", limiting),
         // DIE-Util is the larger of the two in each sample, so it can read above both.
         (4, "Compute", d.compute, "%", String::new()),
@@ -255,6 +315,13 @@ pub(super) fn report(m: &Measured) -> String {
         ran(secs, m.gpu, m.chip, chip)
     );
     let _ = writeln!(out);
+    if !m.libraries.is_empty() {
+        let named: Vec<String> = (m.libraries.iter())
+            .map(|(name, version)| format!("{name} {version}"))
+            .collect();
+        let _ = writeln!(out, "  Read through: {}", named.join(", "));
+        let _ = writeln!(out);
+    }
     for (indent, label, value, unit, note) in headline_rows(&Headline::of_run(m)) {
         row(&mut out, indent, label, value.map(display), unit, &note);
     }

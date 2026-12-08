@@ -22,6 +22,8 @@ pub(super) struct Live {
     pub(super) chip: String,
     pub(super) geometry: Geometry,
     pub(super) runs: Vec<UnitRun>,
+    /// The heat limit the loads were held to, and its source.
+    pub(super) heat_limit: Option<String>,
 }
 
 /// Runs each unit's workload on `gpu` at each load and judges the counter against it.
@@ -83,6 +85,7 @@ pub(super) fn run(gpu: &Gpu, steps: Steps, quick: bool) -> Result<Live> {
             steps,
             settle_stamps: &settle,
             steady_stamps: &steady,
+            on_reap: None,
         };
         let measured = rig.measure(&f, &*pass);
         let mut points = measured.points;
@@ -106,6 +109,7 @@ pub(super) fn run(gpu: &Gpu, steps: Steps, quick: bool) -> Result<Live> {
         chip: chip_name,
         geometry,
         runs,
+        heat_limit: None,
     })
 }
 
@@ -139,6 +143,7 @@ fn read_geometry(ctx: &Context, tensor: [&'static str; 2]) -> Result<(Geometry, 
     Ok((
         Geometry {
             cc: (major, minor),
+            table: None,
             sms,
             lanes,
             alu_peak,

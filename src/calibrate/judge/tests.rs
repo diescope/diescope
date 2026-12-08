@@ -163,6 +163,7 @@ fn an_empty_measurement_is_inconclusive() {
         &[],
         Geometry {
             cc: (12, 0),
+            table: None,
             sms: 4,
             lanes: 128,
             alu_peak: None,
@@ -188,6 +189,7 @@ mod dram_tests {
 
     const G: Geometry = Geometry {
         cc: (12, 0),
+        table: None,
         sms: 1,
         lanes: 1,
         alu_peak: None,
@@ -343,6 +345,7 @@ fn a_unit_has_a_ceiling_where_its_workload_was_measured() {
 fn a_missing_row_is_an_inconclusive_verdict_that_names_it() {
     let g = Geometry {
         cc: (7, 5),
+        table: None,
         sms: 1,
         lanes: 1,
         alu_peak: None,

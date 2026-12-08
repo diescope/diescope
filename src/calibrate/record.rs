@@ -4,6 +4,8 @@ use super::judge::{self, Geometry, Point, Verdict};
 use super::kernels::WORKLOADS;
 use super::live::UnitRun;
 use super::rig::Steps;
+#[cfg(any(target_os = "macos", test))]
+use crate::collect::apple::calibrate::{self as apple, Done, Outcome, COPY_NAMES};
 use crate::collect::Layout;
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
@@ -42,7 +44,12 @@ pub(super) struct Record {
     fp32_lanes_per_sm: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sampling: Option<Steps>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) hotspot_limit: Option<String>,
     pub(super) units: Vec<UnitEntry>,
+    /// What the Mac known-load check adds to the record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    known_load: Option<Value>,
 }
 
 /// The GPU a record is for, as a report names it.
@@ -97,6 +104,7 @@ pub(super) struct Input<'a> {
     pub(super) steps: Steps,
     pub(super) geometry: Geometry,
     pub(super) runs: Vec<UnitRun>,
+    pub(super) heat_limit: Option<String>,
 }
 
 /// The record: each unit with a workload with its verdict and loads, every other unit not
@@ -109,6 +117,7 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
         steps,
         geometry,
         runs,
+        heat_limit,
     } = input;
     let units = layout
         .chip_units
@@ -118,7 +127,7 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
             let recipe = layout
                 .unit_info
                 .get(i)
-                .map(|u| crate::run::recipe_json(&u.recipe));
+                .and_then(|u| u.recipe.as_ref().map(crate::run::recipe_json));
             let mut entry = UnitEntry {
                 name: (*name).to_string(),
                 key: layout.key(name),
@@ -133,22 +142,22 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
                 loads: Vec::new(),
             };
             let run = runs.iter().find(|r| r.unit == *name);
-            let work = WORKLOADS.iter().find(|w| w.unit == *name);
-            if let (Some(run), Some(w)) = (run, work) {
+            let work = implied_of(name, geometry);
+            if let (Some(run), Some(implied)) = (run, work) {
                 entry.verdict = run.judged.verdict;
                 entry.ceiling_pct = run.judged.ceiling_pct;
                 entry.peak_unconfirmed = run.judged.peak_unconfirmed;
-                if w.unit == judge::int::UNIT {
+                if geometry.table.is_none() && *name == judge::int::UNIT {
                     entry.alu_peak_per_sm = geometry.alu_peak;
                 }
-                if w.unit == judge::l2::UNIT {
+                if geometry.table.is_none() && *name == judge::l2::UNIT {
                     entry.calibrated_recipe = Some(judge::l2::calibrated_recipe(geometry.cc));
                 }
                 entry.reasons = run.judged.reasons.clone();
                 entry.checks = run.judged.checks.clone();
                 entry.loads = (run.points.iter())
                     .map(|p| Load {
-                        implied: (w.implied)(p, geometry).map(|(k, v)| BTreeMap::from([(k, v)])),
+                        implied: implied(p).map(|(k, v)| BTreeMap::from([(k, v)])),
                         point: p.clone(),
                     })
                     .filter_map(|l| serde_json::to_value(l).ok())
@@ -166,11 +175,106 @@ pub(super) fn build(input: Input<'_>, now_s: u64) -> Record {
         diescope: crate::VERSION,
         commit: crate::COMMIT,
         gpu,
-        compute_capability: Some(geometry.cc),
+        compute_capability: geometry.table.is_none().then_some(geometry.cc),
         sms: Some(geometry.sms),
-        fp32_lanes_per_sm: Some(geometry.lanes),
+        fp32_lanes_per_sm: geometry.table.is_none().then_some(geometry.lanes),
         sampling: Some(steps),
+        hotspot_limit: heat_limit,
         units,
+        known_load: None,
+    }
+}
+
+type Implied = Box<dyn Fn(&Point) -> Option<(&'static str, f64)>>;
+
+/// What a load of `unit` implies, under the record's name for it: by the table's judges for
+/// a GPU keyed by one, over the work as they count it, else by the unit's workload.
+fn implied_of(unit: &str, geometry: Geometry) -> Option<Implied> {
+    if geometry.table.is_some() {
+        let j = judge::amd::JUDGES.iter().find(|j| j.unit == unit)?;
+        return Some(Box::new(move |p| (j.implied)(&j.counted(p), geometry)));
+    }
+    let w = WORKLOADS.iter().find(|w| w.unit == unit)?;
+    Some(Box::new(move |p| (w.implied)(p, geometry)))
+}
+
+#[cfg(any(target_os = "macos", test))]
+/// The record of a Mac known-load check: an FP32 entry and, where the chip's table has a
+/// memory unit, its entry, each passing when every verdict it rests on passed. The record
+/// never says a load reached the chip's peak.
+pub(super) fn build_apple(done: &Done, now_s: u64) -> Record {
+    let named = |name: &str| done.verdicts.iter().find(|v| v.name == name);
+    let step = |name: &str| named(name).and_then(|v| serde_json::to_value(v).ok());
+    let entry = |unit: &apple::UnitFacts, gated: &[&str], loads: &[&str], ceiling: Option<f64>| {
+        let judged: Vec<&apple::Verdict> = gated.iter().filter_map(|n| named(n)).collect();
+        let any = |o: Outcome| judged.iter().any(|v| v.result == o);
+        let verdict = match (any(Outcome::Fail), any(Outcome::CannotCheck)) {
+            (true, _) => Verdict::Fail,
+            (false, true) => Verdict::Inconclusive,
+            _ => Verdict::Pass,
+        };
+        let said = |pass: bool| -> Vec<String> {
+            (judged.iter())
+                .filter(|v| (v.result == Outcome::Pass) == pass)
+                .map(|v| format!("{}: {}", v.name, v.detail))
+                .collect()
+        };
+        UnitEntry {
+            name: unit.name.clone(),
+            key: unit.key.clone(),
+            recipe: Some(unit.recipe.clone()),
+            calibrated_recipe: None,
+            verdict,
+            ceiling_pct: ceiling,
+            peak_unconfirmed: true,
+            alu_peak_per_sm: None,
+            reasons: said(false),
+            checks: said(true),
+            loads: (loads.iter().filter_map(|n| step(n))).collect(),
+        }
+    };
+    let number = |name: &str, key: &str| named(name).and_then(|v| v.numbers.get(key).copied());
+    let mut units = vec![entry(
+        &done.unit,
+        &["fp32", "edge", "idle"],
+        &["fp32", "half_duty"],
+        number("fp32", "read_pct"),
+    )];
+    if let Some(memory) = &done.memory {
+        let loads = COPY_NAMES;
+        units.push(entry(
+            memory,
+            &["memory"],
+            &loads,
+            number("memory", "ceiling_pct"),
+        ));
+    }
+    Record {
+        kind: "calibration",
+        schema: SCHEMA,
+        method: crate::run::METHOD,
+        quick: false,
+        date: utc(now_s),
+        diescope: crate::VERSION,
+        commit: crate::COMMIT,
+        gpu: GpuInfo {
+            name: done.gpu.name.clone(),
+            driver: done.gpu.driver.clone(),
+            chip: done.gpu.chip.clone(),
+            unit_table: done.gpu.unit_table.clone(),
+        },
+        compute_capability: None,
+        sms: None,
+        fp32_lanes_per_sm: None,
+        sampling: None,
+        hotspot_limit: None,
+        units,
+        known_load: Some(serde_json::json!({
+            "swiftc_version": done.swiftc_version,
+            "establishes_peak": false,
+            "step": step("edge"),
+            "idle": step("idle"),
+        })),
     }
 }
 
@@ -183,6 +287,14 @@ impl Record {
     /// The GPU's compute capability.
     pub(super) fn cc(&self) -> (i32, i32) {
         self.compute_capability.unwrap_or_default()
+    }
+
+    /// The unit table the units were judged by, for a GPU with no compute capability.
+    pub(super) fn table(&self) -> Option<&'static str> {
+        match self.compute_capability {
+            None => super::kernels::table_name(&self.gpu.unit_table),
+            Some(_) => None,
+        }
     }
 
     /// The units that passed on a ceiling set from the run.

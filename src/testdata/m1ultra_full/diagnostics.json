@@ -1,0 +1,203 @@
+{
+  "diagnostics_version": 1,
+  "capture": {
+    "record_command": "\"xcrun\" \"xctrace\" \"record\" \"--template\" \"/var/folders/j3/7z5m3gt57lv3r7b6wch87xkh0000gn/T/diescope-xctrace-23150-1796518638485483000/counters.tracetemplate\" \"--instrument\" \"Metal GPU Counters\" \"--all-processes\" \"--no-prompt\" \"--time-limit\" \"5000ms\" \"--output\" \"/var/folders/j3/7z5m3gt57lv3r7b6wch87xkh0000gn/T/diescope-xctrace-23150-1796518638485483000/capture.trace\"",
+    "limit_s": 5,
+    "start_pause_s": 2.426465709,
+    "on_unix_ns": 1796518641308116000,
+    "off_unix_ns": 1796518653643358000,
+    "trace_start_unix_ns": 1796518640489350144,
+    "saved_during_run": false,
+    "exit_code": 0,
+    "signal": null,
+    "stop_save_after_run_s": 14.695049459,
+    "xctrace_cpu_s": 47.161748,
+    "limits": {
+      "start_s": 60,
+      "save_s": 180
+    },
+    "read": "store",
+    "read_s": 2.199392333,
+    "trace_bytes": 200504100,
+    "store_bytes": 61064666
+  },
+  "counters": {
+    "profile": 4,
+    "cache_key": "Apple M1 Ultra|48|27.2.1|xctrace version 27.2 (27B52)",
+    "xctrace_version": "xctrace version 27.2 (27B52)",
+    "count": 17,
+    "list": [
+      {
+        "id": 0,
+        "name": "ALU Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 1,
+        "name": "F32 Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 2,
+        "name": "F16 Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 3,
+        "name": "Texture Sample Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 4,
+        "name": "Texture Filtering Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 5,
+        "name": "Texture Cache Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 6,
+        "name": "Texture Write Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 7,
+        "name": "Texture Write Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 8,
+        "name": "Buffer Load Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 9,
+        "name": "Buffer Store Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 10,
+        "name": "Threadgroup/Imageblock Load Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 11,
+        "name": "Threadgroup/Imageblock Store Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 12,
+        "name": "Fragment Input Interpolation Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 13,
+        "name": "GPU Last Level Cache Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 14,
+        "name": "GPU Read Bandwidth",
+        "kind": "Value",
+        "rings": 8,
+        "weighted": false,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 15,
+        "name": "GPU Write Bandwidth",
+        "kind": "Value",
+        "rings": 8,
+        "weighted": false,
+        "typical_rows": 20720.0
+      },
+      {
+        "id": 16,
+        "name": "MMU Utilization",
+        "kind": "Percentage",
+        "rings": 8,
+        "weighted": true,
+        "typical_rows": 20720.0
+      }
+    ]
+  },
+  "rows": {
+    "value_rows": 14463430,
+    "accelerators": {
+      "4294971672": 14463430
+    },
+    "bins_with_rows": 44,
+    "skipped": 0,
+    "duplicate": 0,
+    "bad_ring": 0,
+    "reused_index_store": 0,
+    "reused_index_samples": 0,
+    "missed_refs": 0
+  },
+  "probe": {
+    "from_cache": true,
+    "chosen": 4
+  },
+  "environment": {
+    "macos": "27.2.1",
+    "chip": "Apple M1 Ultra",
+    "cores": 48
+  },
+  "bins": {
+    "bin_ms": 100,
+    "kept": 40,
+    "left_out": {
+      "partial_rows": 4
+    },
+    "left_out_total": 4,
+    "never_sent": 45,
+    "window": [
+      1796518641689350144,
+      1796518650389350144
+    ]
+  }
+}

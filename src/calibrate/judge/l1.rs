@@ -12,9 +12,11 @@ pub(in crate::calibrate) const UNIT: &str = "L1";
 
 const COUNTED: Counted = Counted {
     unit: UNIT,
-    count: "l1tex__data_pipe_lsu_wavefronts.sum",
-    peak: "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
-    cycles: "sm__cycles_elapsed.sum",
+    counts: &["l1tex__data_pipe_lsu_wavefronts.sum"],
+    peak: Some([
+        "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
+        "sm__cycles_elapsed.sum",
+    ]),
     per: "wavefronts",
 };
 

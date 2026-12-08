@@ -371,3 +371,14 @@ fn child_stderr_goes_through_say() {
         ["cuda: some line", "second \u{fffd} line", "no newline"]
     );
 }
+
+#[test]
+fn the_cu_count_crosses_to_the_child_and_a_count_too_large_for_it_is_refused() {
+    let a = Args::parse(["--cus", "304"].into_iter().map(String::from)).unwrap();
+    assert_eq!(a.cus, Some(304));
+    assert_eq!(Args::parse(std::iter::empty()).unwrap().cus, None);
+    let e = Args::parse(["--cus", "4294967296"].into_iter().map(String::from)).unwrap_err();
+    assert_eq!(e.to_string(), "--cus");
+    let e = Args::parse(["--cus", "x"].into_iter().map(String::from)).unwrap_err();
+    assert_eq!(e.to_string(), "--cus x");
+}

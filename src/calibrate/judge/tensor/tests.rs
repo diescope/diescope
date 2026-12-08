@@ -8,6 +8,7 @@ const SM_CYCLES: &str = "sm__cycles_elapsed.sum";
 
 const G: Geometry = Geometry {
     cc: (12, 0),
+    table: None,
     sms: 46,
     lanes: 128,
     alu_peak: None,
@@ -152,7 +153,7 @@ fn a_gb205_full_load_counts_its_launched_pipe_cycles_and_implies_a_peak_of_four(
     let full = &gb205()[0];
     let peak = implied_peak(full, G).unwrap();
     assert!((peak - 4.0).abs() < 0.01, "{peak}");
-    let checks = crate::calibrate::judge::count_checks(&gb205()[..1], UNIT, COUNT);
+    let checks = crate::calibrate::judge::count_checks(&gb205()[..1], UNIT, G, COUNT);
     assert_eq!(
         checks[0].1,
         "Tensor counted over launched at 46 SMs: 1.00; tolerance: 1%"
@@ -210,6 +211,7 @@ const COUNT_V2: &str = "sm__pipe_tensor_cycles_active_realtime_v2.sum";
 fn ada() -> Geometry {
     Geometry {
         cc: (8, 9),
+        table: None,
         tensor: [
             COUNT_V2,
             "sm__pipe_tensor_cycles_active_realtime_v2.sum.peak_sustained_elapsed",

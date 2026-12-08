@@ -1,0 +1,15 @@
+start_epoch=1795096451.242
+second=5 tflops=6.786
+second=6 tflops=14.431
+second=7 tflops=14.431
+second=8 tflops=14.431
+second=9 tflops=14.431
+second=10 tflops=14.431
+second=11 tflops=14.431
+second=12 tflops=14.431
+second=13 tflops=14.431
+second=14 tflops=14.431
+second=15 tflops=9.964
+second=16 tflops=0.258
+step_epoch=1795096456.759104
+mode=step dispatches=1710 wall_s=16.016 gpu_s=10.220 tflops_wall=9.172 tflops_gpu=14.373

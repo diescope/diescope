@@ -29,6 +29,8 @@ pub(crate) struct Args {
     pub(crate) memory_peak: Option<f64>,
     /// Sample the table's calibrate counts too (`UnitTable::calibrate_counts`).
     pub(crate) calibrate_counts: bool,
+    /// The CUs the AMD counters are normalized by, when the parent knows them.
+    pub(crate) cus: Option<u32>,
     /// A synthetic source for tests: samples per drain (0 for as many as the time since
     /// the last drain holds), and the drain that raises SIGFPE or hangs, if one does.
     pub(crate) fake: Option<usize>,
@@ -98,6 +100,7 @@ impl Args {
                     a.memory_peak = Some(s.parse().with_context(|| format!("{k} {s}"))?);
                 }
                 "--calibrate-counts" => a.calibrate_counts = true,
+                "--cus" => a.cus = Some(u32::try_from(num()?).context("--cus")?),
                 "--fake" => a.fake = Some(num()? as usize),
                 "--fake-crash-after" => a.crash_after = Some(num()?),
                 "--fake-hang-after" => a.hang_after = Some(num()?),
@@ -173,7 +176,10 @@ fn raise_sigfpe() {
     // for the decoder's.
     // SAFETY: prctl is variadic; PR_SET_DUMPABLE reads one unsigned long, 0 or 1, and no
     // pointers.
-    unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0 as std::ffi::c_ulong) };
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::prctl(libc::PR_SET_DUMPABLE, 0 as std::ffi::c_ulong)
+    };
     // SAFETY: raise has no preconditions; it delivers SIGFPE to this process, which is
     // the point.
     unsafe { libc::raise(libc::SIGFPE) };
@@ -269,7 +275,10 @@ fn become_child() -> Result<std::fs::File> {
     // process: `run` spawns from its main thread, which lives as long.
     // SAFETY: prctl is variadic; PR_SET_PDEATHSIG reads one unsigned long, a signal
     // number, and no pointers.
-    unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as std::ffi::c_ulong) };
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as std::ffi::c_ulong)
+    };
     // The child has its own process group, which the terminal treats as background:
     // with `stty tostop`, a write to it would stop the child with SIGTTOU. Blocked, the
     // write goes through. Threads CUDA and CUPTI start later inherit the mask.
@@ -340,14 +349,24 @@ pub(crate) fn serve(args: impl Iterator<Item = String>) -> Result<ExitCode> {
         }
         None => {
             let cadence = a.cadence.context("the sampler needs --interval-ms")?;
-            crate::collect::nvidia::open_sampler(
-                &a.bus_id,
-                a.arch.as_deref(),
-                cadence,
-                a.values,
-                a.memory_peak,
-                a.calibrate_counts,
-            )
+            match a.arch.as_deref() {
+                Some(arch) if arch.starts_with("gfx") => crate::collect::amd::open_sampler(
+                    &a.bus_id,
+                    arch,
+                    cadence,
+                    a.values,
+                    a.calibrate_counts,
+                    a.cus,
+                ),
+                _ => crate::collect::nvidia::open_sampler(
+                    &a.bus_id,
+                    a.arch.as_deref(),
+                    cadence,
+                    a.values,
+                    a.memory_peak,
+                    a.calibrate_counts,
+                ),
+            }
         }
     };
     match source {

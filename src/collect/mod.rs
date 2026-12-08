@@ -3,6 +3,9 @@
 //! GPU-Util doesn't count, holders). The rest of Diescope works only with
 //! these traits and the types here, never with NVML or CUPTI directly.
 
+pub(crate) mod amd;
+#[cfg(any(target_os = "macos", test))]
+pub(crate) mod apple;
 pub(crate) mod catalog;
 pub(crate) mod fake;
 pub(crate) mod nvidia;
@@ -68,6 +71,10 @@ pub(crate) enum Recipe {
     /// The mean of two counters, each a percent of its own equal peak: a unit split in
     /// two halves of the same size, read together (FP32 on Ampere and Ada).
     MeanOf(&'static str, &'static str),
+    /// The sum of two counters, each a percent of the same peak: work that shares one
+    /// budget, read together (FP32 and FP16 on Apple G13X).
+    #[allow(dead_code)]
+    SumOf(&'static str, &'static str),
     /// One counter, a percent of a peak its unit can't reach, times `factor`: the share of
     /// what the unit does reach. L1 on Turing, whose data path tops out at half the
     /// counter's peak.
@@ -78,6 +85,15 @@ pub(crate) enum Recipe {
     BytesOverPeak {
         read: &'static str,
         write: &'static str,
+    },
+    /// A bandwidth counter in GiB/s as a percent of a peak in GB/s: 100 x GiB/s x
+    /// 1.073741824 / `peak_gbs` (Apple GPUs' external memory); `plus` is a second counter
+    /// summed to the first (the M1 Ultra's read and write).
+    #[allow(dead_code)]
+    GibPerSecOverPeak {
+        counter: &'static str,
+        plus: Option<&'static str>,
+        peak_gbs: f64,
     },
     /// A field the device tool reports, already a percent: `tool` names the tool ("nvml")
     /// and `field` its field ("`encoder_utilization`").
@@ -96,9 +112,13 @@ pub(crate) enum Recipe {
 /// How one unit is measured.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct UnitInfo {
-    pub(crate) recipe: Recipe,
+    /// `None` where the source doesn't read the unit yet.
+    pub(crate) recipe: Option<Recipe>,
     /// A sentence or two for every report, starting with the unit's name.
     pub(crate) note: Option<&'static str>,
+    /// What the unit is in this source's hardware, where the catalog's meaning names
+    /// another vendor's.
+    pub(crate) meaning: Option<&'static str>,
 }
 
 /// A raw count the source samples beside the percentages, for a unit's absolute rate.
@@ -135,7 +155,7 @@ pub(crate) struct Layout {
 
 impl Layout {
     /// No units, diagnostics, or counts.
-    #[cfg(test)]
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn empty() -> Layout {
         Layout {
             chip_units: Vec::new(),
@@ -316,6 +336,12 @@ pub(crate) trait ChipSource {
         Vec::new()
     }
 
+    /// Whether this source ever yields samples. False for a GPU whose counters aren't
+    /// read yet: its run has GPU-Util over the whole run and no DIE-Util.
+    fn reads_counters(&self) -> bool {
+        true
+    }
+
     /// Whether the time between samples can differ from the interval asked for, so a
     /// reader needs it measured from the samples' own spans: the sys clock trigger on
     /// Turing and GA100, whose interval is a count of clocks.
@@ -330,12 +356,74 @@ pub(crate) trait ChipSource {
         None
     }
 
+    /// What `run` says about a capture's window, once the capture has ended: Apple's
+    /// xctrace capture. `None` for a source without one.
+    fn capture_facts(&self) -> Option<CaptureFacts> {
+        None
+    }
+
+    /// Every counter's mean in every bin of the capture, kept or not, for counters.csv.
+    fn counter_rows(&self) -> Vec<CounterRow> {
+        Vec::new()
+    }
+
+    /// Called once after the run: moves what the source kept to the folder the user asked
+    /// for, and deletes it only when `stored` says the run's records were written and
+    /// read back. An `Err` says where the files stayed.
+    fn keep_records(&mut self, _stored: bool) -> Result<()> {
+        Ok(())
+    }
+
+    /// The run's bounds, once it has ended: the source's records say which of its bins
+    /// the run left out.
+    fn clip_to_run(&mut self, _start_ns: u64, _end_ns: u64) {}
+
+    /// Once the run has decided which bins count: the samples it kept and, by reason, how
+    /// many bins it left out. The source's own diagnostics read from this, not from its
+    /// own idea of which bins count.
+    fn settled(&mut self, _kept: &[Sample], _left_out: &[(&'static str, u64)]) {}
+
+    /// Files a source keeps about its run, as (name, bytes), for the report folder.
+    fn diagnostics(&self) -> Vec<(&'static str, Vec<u8>)> {
+        Vec::new()
+    }
+
+    /// Whether its results are experimental (Apple's xctrace capture): reports say so.
+    fn experimental(&self) -> bool {
+        false
+    }
+
     /// Turns the counters off for a run that's given up on them (the counters failed, or
     /// the command couldn't be waited for): no samples are wanted. By default, disabled,
     /// with the samples dropped.
     fn abort(&mut self) {
         let _ = self.set(false, true, &mut Vec::new());
     }
+}
+
+/// One counter's mean over one bin of a capture: a row of counters.csv.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct CounterRow {
+    /// The bin, Unix ns on the run's clock, like `Sample::start_ns`.
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    pub(crate) id: u32,
+    pub(crate) name: String,
+    pub(crate) samples: u64,
+    pub(crate) incomplete: u64,
+    pub(crate) rows: u64,
+    pub(crate) mean: Option<f64>,
+    pub(crate) left_out: Option<&'static str>,
+}
+
+/// A capture's window and the bins it left out, in plain numbers.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct CaptureFacts {
+    pub(crate) capture_start_ns: u64,
+    pub(crate) pause: std::time::Duration,
+    pub(crate) limit_s: u64,
+    pub(crate) bin_ms: u64,
+    pub(crate) trace_stop_save: std::time::Duration,
 }
 
 /// Device-level readings.
@@ -369,6 +457,140 @@ pub(crate) trait DeviceSource {
     /// The processes holding the GPU, compute and graphics, by pid. `None` when the list
     /// couldn't be read, which differs from an empty list: nobody holds it.
     fn compute_holders(&self) -> Option<Vec<u32>>;
+
+    /// The libraries this source read the GPU through and their versions, for the
+    /// report, for example ("amd_smi", "26.2.2"). Empty when it has none to name.
+    fn libraries(&self) -> Vec<(&'static str, String)> {
+        Vec::new()
+    }
+
+    /// Why GPU-Util couldn't be read for the run, when the device never read it; the run
+    /// then fails with this instead of reporting nothing.
+    fn util_error(&self) -> Option<String> {
+        None
+    }
+
+    /// The GPU clock and power averaged over the window from `start_ns` to `end_ns`, on the
+    /// clock of `UtilSpan`. `None` when this source reads neither.
+    fn clock_power_over(&self, _start_ns: u64, _end_ns: u64) -> Option<ClockPower> {
+        None
+    }
+
+    /// The memory traffic over the window from `start_ns` to `end_ns`: `None` when this
+    /// source doesn't try to read it, `Err` with the reason when it tried and can't.
+    fn memory_traffic_over(
+        &self,
+        _start_ns: u64,
+        _end_ns: u64,
+    ) -> Option<Result<MemoryTraffic, String>> {
+        None
+    }
+
+    /// The DCS histogram of each interval the source read, empty bins for one that had
+    /// none; empty when the source has no such channel.
+    fn traffic_rows(&self) -> &[TrafficRow] {
+        &[]
+    }
+
+    /// The intervals `clock_power_over` averages, each on the clock of `UtilSpan`; empty
+    /// when this source reads neither. They need not align with the `UtilSpan`s.
+    fn spans(&self) -> &[Span] {
+        &[]
+    }
+}
+
+/// One interval of a source's clock and power readings placed in time, for the means over
+/// a window of a run. `start_ns` and `end_ns` are on the caller's clock, whatever it is,
+/// as long as a window uses the same.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Span {
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    /// MHz times ticks, summed over the powered states the frequency table covers.
+    pub(crate) mhz_ticks: f64,
+    /// Those ticks.
+    pub(crate) covered: u64,
+    /// Ticks in every powered state, whether or not the frequency table covers it.
+    pub(crate) powered: u64,
+    /// Energy over the interval on the `GPU` channel, mJ; `None` when it was not read.
+    pub(crate) gpu_mj: Option<f64>,
+    /// The same on the `GPU Energy` channel, mJ.
+    pub(crate) energy_mj: Option<f64>,
+}
+
+impl Span {
+    /// The share of the span inside `start_ns` to `end_ns`, 0 to 1.
+    pub(crate) fn share(&self, start_ns: u64, end_ns: u64) -> f64 {
+        let inside = self
+            .end_ns
+            .min(end_ns)
+            .saturating_sub(self.start_ns.max(start_ns));
+        match self.end_ns.checked_sub(self.start_ns) {
+            Some(len) if len > 0 => inside as f64 / len as f64,
+            _ => 0.0,
+        }
+    }
+}
+
+/// The energy channel one window reads, the same for all its spans so that a counter
+/// that advances in delayed steps is never counted on both: `GPU` when it reads above 0
+/// in at least half the window's powered spans, else `GPU Energy` where any span in the
+/// window read it, else `GPU`. A window with no powered span skips the first test.
+pub(crate) fn window_channel(
+    spans: &[Span],
+    start_ns: u64,
+    end_ns: u64,
+) -> fn(&Span) -> Option<f64> {
+    let inside = || spans.iter().filter(|s| s.share(start_ns, end_ns) > 0.0);
+    let moving = |s: &&Span| s.gpu_mj.is_some_and(|mj| mj > 0.0);
+    let powered = inside().filter(|s| s.powered > 0).count();
+    let live = inside().filter(|s| s.powered > 0).filter(moving).count();
+    let gpu = powered > 0 && 2 * live >= powered;
+    if gpu || inside().all(|s| s.energy_mj.is_none()) {
+        |s| s.gpu_mj
+    } else {
+        |s| s.energy_mj
+    }
+}
+
+/// What a source read of the GPU's clock and power over a window.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ClockPower {
+    /// Mean clock over the time the GPU was powered, MHz; `None` when it never was.
+    pub(crate) clock_mhz: Option<f64>,
+    /// Mean power over the window, W; `None` when the machine gives no GPU energy.
+    pub(crate) power_w: Option<f64>,
+    /// The share of the window the intervals received cover, 0 to 1.
+    pub(crate) time_coverage: f64,
+    /// The share of the GPU's powered time the clock table covers, 0 to 1.
+    pub(crate) clock_coverage: f64,
+}
+
+/// Whole-run memory traffic as a source reads it: a diagnostic, never a unit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MemoryTraffic {
+    /// Mean rate over the window, GB/s.
+    pub(crate) gbs: f64,
+    /// Half the width of the source's bins, GB/s.
+    pub(crate) resolution_gbs: f64,
+    /// The chip's published peak, GB/s, where it is known.
+    pub(crate) peak_gbs: Option<f64>,
+}
+
+impl MemoryTraffic {
+    /// `gbs` as a percent of the published peak.
+    pub(crate) fn share_of(&self, gbs: f64) -> Option<f64> {
+        self.peak_gbs.map(|p| 100.0 * gbs / p)
+    }
+}
+
+/// One interval's DCS histogram placed in time, on the clock of `Span`: the samples
+/// counted in each bin, lowest first; no bins when the interval had no channel.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TrafficRow {
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    pub(crate) bins: Vec<u64>,
 }
 
 /// How a caller reads chip counters, so sources can size their buffers to it.
@@ -385,6 +607,48 @@ pub(crate) struct Cadence {
 /// Opens chip counters for a cadence.
 pub(crate) type ChipOpener = Box<dyn Fn(Cadence) -> Result<Box<dyn ChipSource>>>;
 
+/// The name of Apple's opt-in xctrace capture: `run --counters xctrace`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) const XCTRACE: &str = "xctrace";
+
+/// Checks DIR before any capture: a new folder or an empty one, which the check proves
+/// writable by writing in it (a new one is made).
+pub(crate) fn check_keep_dir(dir: &std::path::Path) -> Result<()> {
+    use anyhow::{bail, Context};
+    let name = dir.display();
+    match std::fs::read_dir(dir) {
+        Ok(mut entries) => {
+            if entries.next().is_some() {
+                bail!("--keep-capture {name}: the folder isn't empty");
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::fs::create_dir_all(dir)
+            .with_context(|| format!("--keep-capture {name}: can't create the folder"))?,
+        Err(e) => bail!("--keep-capture {name}: not an empty folder or a new one ({e})"),
+    }
+    let probe = dir.join(".diescope-write-test");
+    std::fs::write(&probe, b"")
+        .and_then(|()| std::fs::remove_file(&probe))
+        .with_context(|| format!("--keep-capture {name}: can't write to the folder"))
+}
+
+/// What a source says before the folder where it kept its records.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) const RECORDS_STAY: &str = "diescope: xctrace's records stay in";
+
+/// What an opt-in capture is asked for: its longest length, and the folder that keeps
+/// its trace, if one was asked for.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) struct Capture {
+    pub(crate) limit: std::time::Duration,
+    pub(crate) keep: Option<std::path::PathBuf>,
+}
+
+/// Opens an opt-in chip source for a cadence and a capture: the layout its samples
+/// follow, which its chip decides, and the source.
+pub(crate) type OptInOpener =
+    Box<dyn Fn(Cadence, Capture) -> Result<(Layout, Box<dyn ChipSource>)>>;
+
 /// A GPU on this machine, with the sources it supports.
 pub(crate) struct Gpu {
     /// The GPU's number: the one `--device` takes, and nvidia-smi shows.
@@ -392,6 +656,7 @@ pub(crate) struct Gpu {
     pub(crate) device: Box<dyn DeviceSource>,
     pub(crate) layout: Layout,
     open_chip: ChipOpener,
+    opt_in: Option<(&'static str, OptInOpener)>,
 }
 
 impl Gpu {
@@ -405,6 +670,29 @@ impl Gpu {
             device,
             layout,
             open_chip,
+            opt_in: None,
+        }
+    }
+
+    /// The GPU with a chip source `run` uses only when asked by `name` (`--counters
+    /// NAME`): Apple's xctrace capture.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub(crate) fn with_opt_in(mut self, name: &'static str, opener: OptInOpener) -> Self {
+        self.opt_in = Some((name, opener));
+        self
+    }
+
+    /// Opens the opt-in chip source `name` for `cadence`, capturing at most `capture`:
+    /// the layout its samples follow, and the source.
+    pub(crate) fn open_opt_in(
+        &self,
+        name: &str,
+        cadence: Cadence,
+        capture: Capture,
+    ) -> Result<(Layout, Box<dyn ChipSource>)> {
+        match &self.opt_in {
+            Some((n, open)) if *n == name => open(cadence, capture),
+            _ => anyhow::bail!("this GPU has no '{name}' chip source"),
         }
     }
 
@@ -421,9 +709,41 @@ pub(crate) fn open(index: u32) -> Result<Gpu> {
     if fake::requested() {
         return open_fake(index);
     }
-    let mut gpu = nvidia::open(index)?.ok_or_else(|| anyhow::anyhow!(NO_GPU))?;
+    #[cfg(target_os = "macos")]
+    if let Some(mut gpu) = apple_or_none(open_one(1, index, |_| apple::open_gpu()))? {
+        gpu.index = index;
+        return Ok(gpu);
+    }
+    let mut gpu = pick(nvidia::count(), || nvidia::open(index), || amd::open(index))?;
     gpu.index = index;
     Ok(gpu)
+}
+
+/// An Apple GPU that opened, or `None` on a Mac with no supported Apple GPU, where the
+/// NVIDIA path may still find one. Any other failure keeps its text.
+#[cfg(any(target_os = "macos", test))]
+fn apple_or_none(opened: Result<Gpu>) -> Result<Option<Gpu>> {
+    match opened {
+        Ok(gpu) => Ok(Some(gpu)),
+        Err(e) if e.is::<apple::NoAppleGpu>() => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// The GPU to open: NVIDIA's where NVML counts any, else AMD's. When NVML can't be used
+/// at all (no driver loaded), AMD is still tried, and if it has no GPU either, NVML's
+/// error is the one said, since it says what to fix.
+fn pick<T>(
+    nvidia_count: Result<u32>,
+    nvidia: impl FnOnce() -> Result<Option<T>>,
+    amd: impl FnOnce() -> Result<Option<T>>,
+) -> Result<T> {
+    let found = match nvidia_count {
+        Ok(n) if n > 0 => nvidia()?,
+        Ok(_) => amd()?,
+        Err(e) => return amd()?.ok_or(e),
+    };
+    found.ok_or_else(|| anyhow::anyhow!(NO_GPU))
 }
 
 /// The fake GPU. One, so another index fails as a missing GPU does.
@@ -436,6 +756,9 @@ pub(crate) fn open_fake(index: u32) -> Result<Gpu> {
 /// The sample layout of a GPU, from its identity alone: the table for its architecture.
 /// Chosen before counters open, since opening them can fail and the layout must not.
 pub(crate) fn layout_for(id: &Identity) -> Layout {
+    if amd::units::has_table(id.architecture.as_deref(), &id.name) {
+        return amd::units::layout_for(id.architecture.as_deref(), &id.name);
+    }
     nvidia::units::layout_for(nvidia::units::key_for(
         id.architecture.as_deref(),
         id.compute_capability,
@@ -445,7 +768,24 @@ pub(crate) fn layout_for(id: &Identity) -> Layout {
 /// The unit table that measures a GPU, from its architecture and compute capability
 /// (`nvidia::units::key_for`). `None` without one. One architecture can have two tables.
 pub(crate) fn unit_table(id: &Identity) -> Option<String> {
-    nvidia::units::key_for(id.architecture.as_deref(), id.compute_capability).map(str::to_string)
+    nvidia::units::key_for(id.architecture.as_deref(), id.compute_capability)
+        .map(str::to_string)
+        .or_else(|| amd::units::table_key(id.architecture.as_deref(), &id.name))
+        .or_else(|| apple_table(id))
+}
+
+#[cfg(not(any(target_os = "macos", test)))]
+fn apple_table(_: &Identity) -> Option<String> {
+    None
+}
+
+/// A Mac GPU's table: the checked chip's key, else "xctrace". The chip is the name
+/// without its "(N-core GPU)".
+#[cfg(any(target_os = "macos", test))]
+fn apple_table(id: &Identity) -> Option<String> {
+    let chip = apple::units::chip_of(&id.name)?;
+    let checked = apple::units::checked(id.architecture.as_deref(), Some(chip));
+    Some(checked.map_or("xctrace", |c| c.key).to_string())
 }
 
 /// Opens device `index` of `count`, and no other.
@@ -475,7 +815,8 @@ thread_local! {
 }
 
 /// The one-line error when there is no NVIDIA GPU to open.
-pub(crate) const NO_GPU: &str = "no NVIDIA GPU found (needs an NVIDIA GPU and its driver)";
+pub(crate) const NO_GPU: &str =
+    "no NVIDIA GPU found, and no AMD GPU found (needs a GPU and its driver)";
 
 /// Fills the engine slots of `samples` with `readings`, in `Layout::engines` order. An
 /// unavailable reading is stored as NaN. There must be one reading per engine; a missing
@@ -545,6 +886,63 @@ mod tests {
     }
 
     #[test]
+    fn an_opt_in_source_that_fails_to_open_or_is_unknown_says_why() {
+        let cadence = Cadence {
+            interval_ms: 10,
+            drain_ms: 1000,
+            hold_ms: 1000,
+        };
+        let capture = || Capture {
+            limit: std::time::Duration::from_secs(1),
+            keep: None,
+        };
+        let failing: OptInOpener = Box::new(|_, _| anyhow::bail!("xctrace is not installed"));
+        let gpu = open_fake(0).unwrap().with_opt_in(XCTRACE, failing);
+        let e = gpu.open_opt_in(XCTRACE, cadence, capture()).err().unwrap();
+        assert_eq!(e.to_string(), "xctrace is not installed");
+        let e = gpu.open_opt_in("other", cadence, capture()).err().unwrap();
+        assert_eq!(e.to_string(), "this GPU has no 'other' chip source");
+        let e = open_fake(0)
+            .unwrap()
+            .open_opt_in(XCTRACE, cadence, capture());
+        assert_eq!(
+            e.err().unwrap().to_string(),
+            "this GPU has no 'xctrace' chip source"
+        );
+    }
+
+    #[test]
+    fn the_keep_folder_is_new_or_empty_and_writable() {
+        let base = std::env::temp_dir().join(format!("diescope-keep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let fresh = base.join("a/b");
+        check_keep_dir(&fresh).unwrap();
+        assert!(fresh.is_dir());
+        check_keep_dir(&fresh).unwrap();
+        assert_eq!(std::fs::read_dir(&fresh).unwrap().count(), 0);
+        std::fs::write(fresh.join("x"), "1").unwrap();
+        let e = check_keep_dir(&fresh).unwrap_err().to_string();
+        assert!(e.ends_with("the folder isn't empty"), "{e}");
+        let file = base.join("file");
+        std::fs::write(&file, "1").unwrap();
+        let e = check_keep_dir(&file).unwrap_err().to_string();
+        assert!(e.contains("not an empty folder or a new one"), "{e}");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn only_a_missing_apple_gpu_falls_through_to_nvidia() {
+        let none = apple_or_none(Err(apple::NoAppleGpu.into()));
+        assert!(none.unwrap().is_none());
+        let lost = "couldn't subscribe to IOReport's GPU channels";
+        let e = apple_or_none(Err(anyhow::anyhow!(lost))).err().unwrap();
+        assert_eq!(e.to_string(), lost);
+        let bad = open_one(1, 3, |_| -> Result<Gpu> { unreachable!() });
+        let e = apple_or_none(bad).err().unwrap();
+        assert_eq!(e.to_string(), "no GPU 3 here; GPUs are numbered 0 to 0");
+    }
+
+    #[test]
     fn open_one_touches_only_the_device_asked_for() {
         // GPU 1 is broken; asking for GPU 0 never opens it, so nothing about it is said.
         let mut tried = Vec::new();
@@ -562,5 +960,24 @@ mod tests {
         let e = open_one(2, 5, Ok).unwrap_err();
         assert_eq!(e.to_string(), "no GPU 5 here; GPUs are numbered 0 to 1");
         assert_eq!(open_one(0, 0, Ok).unwrap_err().to_string(), NO_GPU);
+    }
+
+    /// Where NVML has no GPU or can't be used, AMD is tried; NVML's error is said only
+    /// when AMD has none either.
+    #[test]
+    fn amd_is_tried_where_nvidia_is_not_usable() {
+        let nvidia = || Ok(Some("nvidia"));
+        let amd = || Ok(Some("amd"));
+        let none = || Ok(None);
+        assert_eq!(pick(Ok(2), nvidia, amd).unwrap(), "nvidia");
+        assert_eq!(pick(Ok(0), nvidia, amd).unwrap(), "amd");
+        let loaded = || anyhow::anyhow!("no NVIDIA GPU found (the NVIDIA driver is not loaded)");
+        assert_eq!(pick(Err(loaded()), nvidia, amd).unwrap(), "amd");
+        let e = pick(Err(loaded()), nvidia, none).unwrap_err();
+        assert_eq!(e.to_string(), loaded().to_string());
+        assert_eq!(pick(Ok(0), nvidia, none).unwrap_err().to_string(), NO_GPU);
+        let broken = || -> Result<Option<&str>> { anyhow::bail!("amd-smi failed") };
+        let e = pick(Err(loaded()), nvidia, broken).unwrap_err();
+        assert_eq!(e.to_string(), "amd-smi failed");
     }
 }

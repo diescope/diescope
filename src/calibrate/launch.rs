@@ -7,7 +7,9 @@
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
+use super::backend::{Backend, DeviceBuffer, DeviceTimer};
 use super::kernels;
+use super::rig::finish::StampClock;
 use crate::collect::load_error_text;
 use anyhow::{anyhow, bail, Context as _, Result};
 use std::ffi::{c_char, c_int, c_uint, c_void, CStr, CString};
@@ -472,5 +474,61 @@ impl Drop for Timer<'_> {
                 let _ = drv!(self.ctx.api, event_destroy(e), "cuEventDestroy");
             }
         }
+    }
+}
+
+impl Backend for Context {
+    type Buffer<'b>
+        = Buffer<'b>
+    where
+        Self: 'b;
+    type Timer<'b>
+        = Timer<'b>
+    where
+        Self: 'b;
+    type Function<'f>
+        = Function<'f>
+    where
+        Self: 'f;
+    const STAMPS: StampClock = StampClock::GlobalTimer;
+
+    fn alloc(&self, bytes: usize) -> Result<Buffer<'_>> {
+        Context::alloc(self, bytes)
+    }
+
+    fn timer(&self) -> Result<Timer<'_>> {
+        Context::timer(self)
+    }
+}
+
+impl DeviceBuffer for Buffer<'_> {
+    fn zero(&self) -> Result<()> {
+        Buffer::zero(self)
+    }
+
+    fn read_u64s(&self, out: &mut [u64]) -> Result<()> {
+        Buffer::read_u64s(self, out)
+    }
+}
+
+impl DeviceTimer for Timer<'_> {
+    fn start(&self) -> Result<()> {
+        Timer::start(self)
+    }
+
+    fn end(&self) -> Result<()> {
+        Timer::end(self)
+    }
+
+    fn done(&self) -> Result<bool> {
+        Timer::done(self)
+    }
+
+    fn stop(&self) -> Result<f32> {
+        Timer::stop(self)
+    }
+
+    fn wait(&self) -> Result<f32> {
+        Timer::wait(self)
     }
 }

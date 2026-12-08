@@ -7,6 +7,7 @@ fn want() -> Want<'static> {
         name: "GPU",
         driver: Some("1.2"),
         table: "Ampere".into(),
+        known: Vec::new(),
         units: vec![
             ("Tensor", "tensor".into(), metric("t")),
             ("FP32", "fp32".into(), metric("f")),
@@ -274,16 +275,18 @@ fn label_of_recording(name: &str, key: &str) -> String {
         steps: crate::calibrate::rig::FULL,
         geometry: r.geometry(tensor),
         runs: r.runs(key, tensor).unwrap(),
+        heat_limit: None,
     };
     let record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
     let units = layout.chip_units.iter().enumerate().map(|(i, name)| {
-        let recipe = crate::run::recipe_json(&layout.unit_info[i].recipe);
+        let recipe = crate::run::recipe_json(layout.unit_info[i].recipe.as_ref().unwrap());
         (*name, layout.key(name), Some(recipe))
     });
     let w = Want {
         name: "GPU",
         driver: Some("1.2"),
         table: key.into(),
+        known: Vec::new(),
         units: units.collect(),
     };
     let dir = folder(&[("a.json", record)]);
@@ -348,5 +351,159 @@ fn the_record_of_the_a100_l1_run_lists_l1_among_its_passes() {
         label_of_recording("ga100_full_l1", "Ampere GA100"),
         "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
          Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
+
+#[test]
+fn the_record_of_the_h100_l1_run_lists_l1_among_its_passes() {
+    assert_eq!(
+        label_of_recording("gh100_full_l1", "Hopper"),
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
+
+#[test]
+fn the_record_of_the_a10_l1_run_lists_l1_among_its_passes() {
+    assert_eq!(
+        label_of_recording("ga10x_a10_full_l1", "Ampere"),
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L1, L2, DRAM; record: a.json"
+    );
+}
+
+/// The record `calibrate` builds from the gfx942 recording, with the layout `run` measures
+/// an MI300X by, whose units have no recipe.
+fn mi300x_note(edit: impl FnOnce(&mut Value)) -> String {
+    use crate::calibrate::record::{build, GpuInfo, Input};
+    let layout = crate::collect::amd::units::layout_for(Some("gfx942"), "AMD Instinct MI300X");
+    let r = crate::calibrate::recording::load("mi300x_full").unwrap();
+    let gpu = GpuInfo {
+        name: "AMD Instinct MI300X".into(),
+        driver: Some("6.14.14".into()),
+        chip: r.chip.clone(),
+        unit_table: "gfx942".into(),
+    };
+    let tensor = Default::default();
+    let input = Input {
+        gpu,
+        layout: &layout,
+        quick: false,
+        steps: crate::calibrate::rig::FULL,
+        geometry: r.geometry(tensor),
+        runs: r.runs("gfx942", tensor).unwrap(),
+        heat_limit: None,
+    };
+    let mut record = serde_json::to_value(build(input, 1_764_900_000)).unwrap();
+    edit(&mut record);
+    let id = Identity {
+        index: 0,
+        name: "AMD Instinct MI300X".into(),
+        pci_bus_id: "0000:05:00.0".into(),
+        driver: Some("6.14.14".into()),
+        architecture: Some("gfx942".into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, &layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    note
+}
+
+#[test]
+fn the_mi300x_record_of_the_box_reads_partial() {
+    assert_eq!(
+        mi300x_note(|_| {}),
+        "Calibration: partial; pass: Vector (FP32, int), LDS, HBM; fail: L2; \
+         inconclusive: Matrix; record: m.json"
+    );
+}
+
+#[test]
+fn an_mi300x_record_with_every_unit_passing_reads_validated_with_two_unconfirmed() {
+    let note = mi300x_note(|r| {
+        r["units"][0]["verdict"] = json!("pass");
+        r["units"][2]["verdict"] = json!("pass");
+    });
+    assert_eq!(
+        note,
+        "Calibration: validated, Vector (FP32, int), L2, HBM peak unconfirmed; pass: Matrix, \
+         Vector (FP32, int), L2, LDS, HBM; record: m.json"
+    );
+}
+
+#[test]
+fn another_unit_table_finds_no_mi300x_record() {
+    assert_eq!(
+        mi300x_note(|r| r["gpu"]["unit_table"] = json!("Ampere")),
+        NONE
+    );
+}
+
+#[test]
+fn a_recorded_mac_calibration_reads_validated_with_the_peak_unconfirmed() {
+    let done = crate::collect::apple::calibrate::tests::recorded_done();
+    let record =
+        serde_json::to_value(super::super::record::build_apple(&done, 1_760_205_065)).unwrap();
+    assert_eq!(record["gpu"]["unit_table"], "xctrace");
+    let id = Identity {
+        index: 0,
+        name: done.gpu.name.clone(),
+        pci_bus_id: String::new(),
+        driver: done.gpu.driver.clone(),
+        architecture: Some("G16X".into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    assert_eq!(crate::collect::unit_table(&id).as_deref(), Some("xctrace"));
+    let (layout, _) = crate::fixtures::m4max_copy().analysis("Apple M4 Max", Some(40));
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, &layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(
+        note,
+        "Calibration: validated, FP32, External memory peak unconfirmed; pass: FP32, \
+         External memory; record: m.json"
+    );
+}
+
+fn replayed_note(set: &str, chip: (&str, u32), family: &str, layout: &Layout) -> String {
+    let done = crate::collect::apple::calibrate::tests::replayed(set);
+    let record =
+        serde_json::to_value(super::super::record::build_apple(&done, 1_765_000_000)).unwrap();
+    let id = Identity {
+        index: 0,
+        name: done.gpu.name.clone(),
+        pci_bus_id: String::new(),
+        driver: done.gpu.driver.clone(),
+        architecture: Some(family.into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    assert_eq!(done.gpu.chip, chip.0);
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    note
+}
+
+#[test]
+fn the_recorded_m4_max_check_reads_validated_with_fp32() {
+    let (layout, _) = crate::fixtures::m4max_copy().analysis("Apple M4 Max", Some(40));
+    assert_eq!(
+        replayed_note("m4max_cal_proof", ("Apple M4 Max", 40), "G16X", &layout),
+        "Calibration: validated, FP32, External memory peak unconfirmed; pass: FP32, \
+         External memory; record: m.json"
+    );
+}
+
+#[test]
+fn the_recorded_m1_ultra_check_reads_validated_with_fp32_fp16() {
+    let (layout, _) = crate::fixtures::m1ultra_full().analysis("Apple M1 Ultra", Some(48));
+    assert_eq!(
+        replayed_note("m1ultra_cal_proof", ("Apple M1 Ultra", 48), "G13X", &layout),
+        "Calibration: validated, FP32+FP16, External memory peak unconfirmed; pass: \
+         FP32+FP16, External memory; record: m.json"
     );
 }

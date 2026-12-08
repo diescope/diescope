@@ -77,6 +77,16 @@ GPU's counters are validated, partial or unvalidated (`src/calibrate/lookup.rs:f
   differs from `run`'s recipe for L2. The lookup ignores `calibrated_recipe` and matches
   `recipe` alone (`src/calibrate/judge/l2.rs:calibrated_recipe`, `sector_counts`,
   `GA10X_PEAK_SCALE`; `src/calibrate/record.rs:UnitEntry`).
+- An MI300X (gfx942) record names its unit table `gfx942` and has no compute capability; its
+  five units (Matrix, Vector (FP32, int), L2, LDS, HBM) are judged by the rows
+  `On::Table("gfx942")` in `src/calibrate/kernels.rs:MEASURED`. The Vector, LDS and HBM rows
+  are set from three MI300X VF runs (ROCm 7.2.4, 2026-12-05); the Matrix and L2 rows are still
+  starting values, and `set_by` on each row says which (`src/calibrate/kernels.rs:MEASURED`,
+  `src/calibrate/judge/amd.rs:JUDGES`). On those runs Matrix read inconclusive because its
+  block coverage at fewer CUs was under `MIN_COVERAGE` and L2 failed its ceiling, so the
+  record reads partial (`src/calibrate/judge.rs:MIN_COVERAGE`,
+  `src/calibrate/lookup.rs:describe`); `src/calibrate/testdata/mi300x_full.json` is one of
+  those runs.
 
 ## Verdicts
 
@@ -103,6 +113,25 @@ GPU's counters are validated, partial or unvalidated (`src/calibrate/lookup.rs:f
   them (`src/calibrate.rs`, usage text).
 - `--quick` runs short loads, for checking the setup; a quick record is never a
   calibration (`src/calibrate/lookup.rs:describe`).
+
+## Macs
+
+`diescope calibrate` on a Mac is a known-load check: an FMA load that counts its own work,
+run under `run --counters xctrace`, and, where the chip's table has External memory, two
+copy loads (`src/collect/apple/calibrate.rs:check`; `src/calibrate.rs:mac_in`). A Mac
+record names the Mac table, FP32 or FP32+FP16 and External memory, and each unit that
+passes carries `peak_unconfirmed`, so the label reads
+"validated, FP32, External memory peak unconfirmed" on an M4 Max, because the FP32 load
+runs below the chip's peak and the memory peak is Apple's published figure
+(`src/calibrate/record.rs:build_apple`). The record
+says `establishes_peak: false`. The Mac has no row for the integer, cache, tensor or
+load/store units that NVIDIA's table has: the Apple counters outside the compute unit and
+External memory are diagnostics. FP32+FP16 needs a checked chip and family with both
+counters, and External memory needs the chip and core count to have a `PEAKS` row, so a
+chip without one has no memory unit and its record reads partial, with External memory not
+calibrated (`src/collect/apple/units.rs:unit_for`, `peak_for`, `known_unit_names`;
+`src/calibrate/lookup.rs:describe`). The Mac's own page is
+[the Apple plan](../apple/README.md).
 
 ## Testing without a GPU
 

@@ -8,14 +8,14 @@
 //! GPU end, placed on the host clock by the clock pairs.
 
 mod batches;
-mod finish;
+pub(super) mod finish;
 mod stage;
 mod timing;
 
-use super::device::Heat;
+use super::backend::{Backend, DeviceBuffer, DeviceTimer, Thermal};
 use super::judge::Point;
 use super::kernels::{self, Pass, Stamp};
-use super::launch::{Buffer, Context, Function, Timer};
+use super::launch::Context;
 use crate::collect::{ChipSource, Layout, Sample};
 use crate::time::now_ns;
 use anyhow::Result;
@@ -61,22 +61,22 @@ pub(super) const QUICK: Steps = Steps {
 };
 
 /// A workload on a loaded module: how many passes a batch makes.
-struct Loop<'a> {
-    f: &'a Function<'a>,
-    pass: &'a dyn Pass,
+struct Loop<'a, 'f, B: Backend + 'f> {
+    f: &'a B::Function<'f>,
+    pass: &'a dyn Pass<B>,
     passes: u32,
 }
 
-impl Loop<'_> {
+impl<'f, B: Backend + 'f> Loop<'_, 'f, B> {
     /// Queues one batch on `blocks` SMs and returns the work it launched.
-    fn queue(&self, blocks: u32, shared: u32, stamps: &Buffer<'_>) -> Result<f64> {
+    fn queue(&self, blocks: u32, shared: u32, stamps: &B::Buffer<'_>) -> Result<f64> {
         let (pass, passes) = (self.pass, self.passes);
         pass.queue(self.f, blocks, shared, passes, stamps)?;
         Ok(pass.work(blocks, passes))
     }
 
     /// Sizes a batch to about `BATCH_MS` on `blocks` SMs, by timing one launch.
-    fn size(&mut self, ctx: &Context, blocks: u32, shared: u32, stamps: &Buffer<'_>) -> Result<()> {
+    fn size(&mut self, ctx: &B, blocks: u32, shared: u32, stamps: &B::Buffer<'_>) -> Result<()> {
         let probe = self.pass.probe_passes();
         self.passes = probe;
         let timer = ctx.timer()?;
@@ -96,9 +96,9 @@ impl Loop<'_> {
 }
 
 /// The GPU, its counters and the buffers one measurement uses.
-pub(super) struct Rig<'a> {
-    pub(super) ctx: &'a Context,
-    pub(super) heat: &'a Heat<'a>,
+pub(super) struct Rig<'a, B: Backend = Context> {
+    pub(super) ctx: &'a B,
+    pub(super) heat: &'a dyn Thermal,
     pub(super) chip: &'a mut dyn ChipSource,
     pub(super) layout: &'a Layout,
     /// The unit measured and where it is among the layout's units.
@@ -107,8 +107,13 @@ pub(super) struct Rig<'a> {
     pub(super) sms: u32,
     pub(super) shared: u32,
     pub(super) steps: Steps,
-    pub(super) settle_stamps: &'a Buffer<'a>,
-    pub(super) steady_stamps: &'a Buffer<'a>,
+    pub(super) settle_stamps: &'a B::Buffer<'a>,
+    pub(super) steady_stamps: &'a B::Buffer<'a>,
+    /// Called as each batch is reaped, with whether it is a measured one and whether more
+    /// are still queued behind it: the moments that bound the counter window (the last
+    /// settling batch's and the last measured batch's), for a source that reads something
+    /// else at them.
+    pub(super) on_reap: Option<&'a mut dyn FnMut(bool, bool)>,
 }
 
 /// The loads measured, and why measuring stopped if it did.
@@ -125,10 +130,10 @@ pub(super) fn block_counts(sms: u32) -> Vec<u32> {
     v
 }
 
-impl<'a> Rig<'a> {
+impl<'a, B: Backend> Rig<'a, B> {
     /// Measures the loop at each block count, full load first. An error leaves the
     /// loads before it, and says why, so the unit can be judged inconclusive.
-    pub(super) fn measure(&mut self, f: &Function<'_>, pass: &dyn Pass) -> Measured {
+    pub(super) fn measure(&mut self, f: &B::Function<'_>, pass: &dyn Pass<B>) -> Measured {
         let mut work = Loop { f, pass, passes: 1 };
         let mut points = Vec::new();
         for (i, blocks) in block_counts(self.sms).into_iter().enumerate() {
@@ -137,11 +142,20 @@ impl<'a> Rig<'a> {
             } else {
                 self.steps.point_s
             };
-            if let Some(why) = self.heat.wait_cool() {
-                return Measured {
-                    points,
-                    error: Some(why),
-                };
+            match self.heat.wait_cool() {
+                Ok(None) => {}
+                Ok(Some(why)) => {
+                    return Measured {
+                        points,
+                        error: Some(why),
+                    }
+                }
+                Err(e) => {
+                    return Measured {
+                        points,
+                        error: Some(format!("{e:#}")),
+                    }
+                }
             }
             crate::collect::say(format!("diescope: {} at {blocks} SMs...", self.unit));
             match self.point(&mut work, blocks, seconds) {
@@ -165,7 +179,7 @@ impl<'a> Rig<'a> {
     }
 
     /// One load: batches for `seconds` with the counters on.
-    fn point(&mut self, work: &mut Loop<'_>, blocks: u32, seconds: f64) -> Result<Point> {
+    fn point(&mut self, work: &mut Loop<'_, '_, B>, blocks: u32, seconds: f64) -> Result<Point> {
         work.size(self.ctx, blocks, self.shared, self.settle_stamps)?;
         self.settle_stamps.zero()?;
         self.steady_stamps.zero()?;
@@ -196,7 +210,7 @@ impl<'a> Rig<'a> {
         for j in 0..used {
             let mut words = vec![0u64; blocks as usize * kernels::STAMP_WORDS];
             self.steady_buffer(&pool, j).read_u64s(&mut words)?;
-            per_batch.push(kernels::stamps(&words));
+            per_batch.push(B::STAMPS.decode(&words));
         }
         let passes = (batches.work / work.pass.work_per_pass(blocks)).round() as u64;
         let mut p = conclude_load(Concluded {
@@ -216,7 +230,12 @@ impl<'a> Rig<'a> {
 
     /// Reads both clocks together: one block of one pass, with nothing queued, between two
     /// host times. A failure is a note, not an error, since nothing judges by it.
-    fn clock_pair(&self, work: &Loop<'_>, pairs: &mut Vec<ClockPair>, notes: &mut Vec<String>) {
+    fn clock_pair(
+        &self,
+        work: &Loop<'_, '_, B>,
+        pairs: &mut Vec<ClockPair>,
+        notes: &mut Vec<String>,
+    ) {
         let read = || -> Result<ClockPair> {
             let one = Loop {
                 f: work.f,
@@ -232,7 +251,7 @@ impl<'a> Rig<'a> {
             let after = now_ns();
             let mut words = [0u64; kernels::STAMP_WORDS];
             stamps.read_u64s(&mut words)?;
-            pair_of(before, after, &kernels::stamps(&words)[0])
+            pair_of(before, after, &B::STAMPS.decode(&words)[0])
         };
         match read() {
             Ok(pair) => pairs.push(pair),
@@ -242,7 +261,7 @@ impl<'a> Rig<'a> {
 
     /// Stamps buffers for the measured batches after the first, allocated before any is
     /// queued so no allocation can stall the GPU inside the window.
-    fn stamp_pool(&self, blocks: u32, seconds: f64) -> Result<Vec<Buffer<'a>>> {
+    fn stamp_pool(&self, blocks: u32, seconds: f64) -> Result<Vec<B::Buffer<'a>>> {
         let n = (seconds * 1000.0 / POOL_BATCH_MS) as usize + 8;
         (0..n)
             .map(|_| self.ctx.alloc(blocks as usize * kernels::STAMP_BYTES))
@@ -251,7 +270,7 @@ impl<'a> Rig<'a> {
 
     /// The stamps buffer of measured batch `j`: the first has `steady_stamps`, the next
     /// the pool's, and any past the pool's end share its last.
-    fn steady_buffer<'b>(&'b self, pool: &'b [Buffer<'a>], j: usize) -> &'b Buffer<'a> {
+    fn steady_buffer<'b>(&'b self, pool: &'b [B::Buffer<'a>], j: usize) -> &'b B::Buffer<'a> {
         match j.checked_sub(1) {
             None => self.steady_stamps,
             Some(k) => &pool[k.min(pool.len() - 1)],
@@ -261,10 +280,10 @@ impl<'a> Rig<'a> {
     /// Queues batches for `seconds` (see `run_batches`) on the live GPU and counters.
     fn batches(
         &mut self,
-        work: &mut Loop<'_>,
+        work: &mut Loop<'_, '_, B>,
         blocks: u32,
         seconds: f64,
-        pool: &[Buffer<'a>],
+        pool: &[B::Buffer<'a>],
         p: &mut Point,
         samples: &mut Vec<Sample>,
     ) -> Result<Batches> {

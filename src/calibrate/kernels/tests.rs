@@ -24,10 +24,10 @@ fn a_zeroed_stamp_has_no_span_and_a_written_one_decodes() {
 fn the_new_units_have_rows_on_gb205_ga10x_ga100_gh100_ada_and_gb100() {
     for unit in ["Int/logic", "Load/store", "Tensor", "L2"] {
         let on: Vec<_> = (MEASURED.iter())
-            .filter(|m| m.unit == unit)
+            .filter(|m| m.unit == unit && !matches!(m.on, On::Table(_)))
             .map(|m| match m.on {
                 On::Cc(major, minor) => (major, minor),
-                On::EveryFp32Cc => panic!("{unit} is measured everywhere"),
+                On::EveryFp32Cc | On::Table(_) => panic!("{unit} is not keyed by a cc"),
             })
             .collect();
         assert_eq!(
@@ -58,7 +58,12 @@ fn every_workload_has_a_row_and_no_row_names_another_unit() {
         assert!(MEASURED.iter().any(|m| m.unit == w.unit), "{}", w.unit);
     }
     for m in &MEASURED {
-        assert!(WORKLOADS.iter().any(|w| w.unit == m.unit), "{}", m.unit);
+        let workload = WORKLOADS.iter().any(|w| w.unit == m.unit);
+        let judged = crate::calibrate::judge::amd::JUDGES
+            .iter()
+            .any(|j| j.unit == m.unit);
+        let table = matches!(m.on, On::Table(_));
+        assert!(if table { judged } else { workload }, "{}", m.unit);
     }
 }
 
@@ -96,8 +101,10 @@ fn gb205s_rows_count_what_the_kernels_counted_before_rows_carried_it() {
 #[test]
 fn every_row_cites_where_its_numbers_came_from() {
     for m in &MEASURED {
-        let cited = m.set_by.contains("2026-") && !m.set_by.contains("~/");
-        assert!(cited, "{}: {}", m.unit, m.set_by);
+        let dated = m.set_by.contains("2026-") && !m.set_by.contains("~/");
+        let started = m.set_by.starts_with("Starting value") && m.copied_from.is_some();
+        assert!(dated || started, "{}: {}", m.unit, m.set_by);
+        assert!(!started || !m.set_by.contains("2026-"), "{}", m.unit);
     }
 }
 
@@ -136,7 +143,7 @@ fn ga100s_rows_hold_their_ceilings_and_count_its_ptxas_mix() {
 
 #[test]
 fn only_the_l2_rows_are_marked_peak_unconfirmed() {
-    for m in MEASURED {
+    for m in MEASURED.iter().filter(|m| !matches!(m.on, On::Table(_))) {
         assert_eq!(
             m.peak_unconfirmed,
             m.unit == "L2",
@@ -199,7 +206,7 @@ fn every_compute_capability_calibrate_accepts_has_a_row_for_every_workload() {
 }
 
 #[test]
-fn l1_rows_off_gb205_are_starting_values_copied_from_blackwell() {
+fn the_b200_l1_row_is_a_starting_value_copied_from_blackwell() {
     let l1 = |cc| {
         (MEASURED.iter())
             .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(a, b) if (a, b) == cc))
@@ -207,20 +214,17 @@ fn l1_rows_off_gb205_are_starting_values_copied_from_blackwell() {
     };
     let gb205 = l1((12, 0));
     assert_eq!(gb205.copied_from, None);
-    for cc in [(8, 6), (9, 0), (10, 0)] {
-        let m = l1(cc);
-        assert_eq!(m.copied_from, Some("Blackwell"), "{cc:?}");
-        assert_eq!(
-            (m.ceiling_pct, m.per_step, m.alu_peak, m.spread_min_sms),
-            (
-                gb205.ceiling_pct,
-                gb205.per_step,
-                gb205.alu_peak,
-                gb205.spread_min_sms
-            ),
-            "{cc:?}"
-        );
-    }
+    let m = l1((10, 0));
+    assert_eq!(m.copied_from, Some("Blackwell"));
+    assert_eq!(
+        (m.ceiling_pct, m.per_step, m.alu_peak, m.spread_min_sms),
+        (
+            gb205.ceiling_pct,
+            gb205.per_step,
+            gb205.alu_peak,
+            gb205.spread_min_sms
+        ),
+    );
 }
 
 #[test]
@@ -251,4 +255,76 @@ fn the_a100_l1_row_is_measured_and_keeps_the_starting_ceiling() {
         .unwrap();
     assert_eq!((m.copied_from, m.ceiling_pct), (None, 90.0));
     assert!(m.set_by.contains("A100"), "{}", m.set_by);
+}
+
+#[test]
+fn the_h100_and_a10_l1_rows_are_measured_and_keep_the_starting_ceiling() {
+    for (cc, chip) in [((9, 0), "H100"), ((8, 6), "A10")] {
+        let m = MEASURED
+            .iter()
+            .find(|m| m.unit == "L1" && matches!(m.on, On::Cc(a, b) if (a, b) == cc))
+            .unwrap();
+        assert_eq!((m.copied_from, m.ceiling_pct), (None, 90.0), "{cc:?}");
+        assert!(m.set_by.contains(chip), "{}", m.set_by);
+    }
+}
+
+#[test]
+fn only_the_b200_l1_row_is_still_copied() {
+    let copied: Vec<_> = (MEASURED.iter())
+        .filter(|m| m.unit == "L1" && m.copied_from.is_some())
+        .map(|m| match m.on {
+            On::Cc(a, b) => (a, b),
+            On::EveryFp32Cc | On::Table(_) => unreachable!(),
+        })
+        .collect();
+    assert_eq!(copied, [(10, 0)]);
+}
+
+#[test]
+fn gfx942_has_five_rows_and_every_peak_without_a_document_is_unconfirmed() {
+    let rows: Vec<_> = (MEASURED.iter())
+        .filter(|m| matches!(m.on, On::Table("gfx942")))
+        .map(|m| (m.unit, m.ceiling_pct, m.peak_unconfirmed))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("Matrix", 90.0, false),
+            ("Vector (FP32, int)", 95.0, true),
+            ("L2", 60.0, true),
+            ("LDS", 95.0, false),
+            ("HBM", 70.0, true),
+        ]
+    );
+    let names: Vec<_> = crate::collect::amd::units::UNITS
+        .iter()
+        .map(|u| u.name)
+        .collect();
+    assert_eq!(names, rows.iter().map(|r| r.0).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_table_row_never_answers_a_compute_capability_and_the_reverse() {
+    use crate::calibrate::judge::measured_on;
+    for cc in [(8, 0), (9, 0), (12, 0), (0, 0)] {
+        assert!(measured_on("L2", cc, Some("gfx942")).is_some_and(|m| m.ceiling_pct == 60.0));
+        assert!(measured_on("Matrix", cc, None).is_none());
+    }
+    assert!(measured_on("FP32", (9, 0), Some("gfx942")).is_none());
+    assert_eq!(table_name("gfx942"), Some("gfx942"));
+    assert_eq!(table_name("gfx90a"), None);
+}
+
+#[test]
+fn only_the_matrix_and_l2_gfx942_rows_are_still_starting_values() {
+    let rows: Vec<_> = (MEASURED.iter())
+        .filter(|m| matches!(m.on, On::Table(_)))
+        .collect();
+    assert_eq!(rows.len(), 5);
+    for m in rows {
+        let starting = m.set_by.starts_with("Starting value");
+        assert_eq!(m.copied_from.is_some(), starting, "{}", m.unit);
+        assert_eq!(starting, ["Matrix", "L2"].contains(&m.unit), "{}", m.unit);
+    }
 }

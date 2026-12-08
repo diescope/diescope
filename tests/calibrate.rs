@@ -3,6 +3,8 @@
 //! anywhere, without a GPU. Each test is named for the scenario in
 //! `docs/features/calibration/` it covers.
 
+mod common;
+
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -524,6 +526,66 @@ fn the_recorded_a100_l1_run_passes_all_seven_units_and_exits_0() {
     assert!(
         out.lines()
             .any(|l| l == "L2: pass 43.6% (ceiling 40, set from the run; peak unconfirmed)"),
+        "{out}"
+    );
+    assert!(
+        out.contains("L1 peak: 1.00 wavefronts per SM per cycle"),
+        "{out}"
+    );
+    assert!(!out.contains("copied from"), "{out}");
+    assert_eq!(
+        unit(&json(&record), "L1")["loads"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+}
+
+#[test]
+fn the_recorded_h100_l1_run_passes_all_seven_units_and_exits_0() {
+    let record = scratch("gh100_full_l1-l1").join("cal.json");
+    let o = calibrate("gh100_full_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(
+        out.lines()
+            .any(|l| l == "L2: pass 63.0% (ceiling 60, set from the run; peak unconfirmed)"),
+        "{out}"
+    );
+    assert!(
+        out.contains("L1 peak: 1.00 wavefronts per SM per cycle"),
+        "{out}"
+    );
+    assert!(!out.contains("copied from"), "{out}");
+    assert_eq!(
+        unit(&json(&record), "L1")["loads"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+}
+
+#[test]
+fn the_recorded_a10_l1_run_passes_all_seven_units_and_exits_0() {
+    let record = scratch("ga10x_a10_full_l1-l1").join("cal.json");
+    let o = calibrate("ga10x_a10_full_l1", &["--out", record.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert_eq!(o.status.code(), Some(0), "{out}{}", stderr(&o));
+    for name in ["Tensor", "FP32", "Int/logic", "Load/store", "L1", "DRAM"] {
+        assert!(out.lines().any(|l| l == format!("{name}: pass")), "{out}");
+    }
+    assert!(
+        out.lines()
+            .any(|l| l == "L2: pass 61.7% (ceiling 55, set from the run; peak unconfirmed)"),
         "{out}"
     );
     assert!(
@@ -1090,4 +1152,236 @@ fn a_gb100_replay_says_its_starting_rows_are_copied_not_measured() {
             .any(|l| l.starts_with("Load/store: pass (a starting value copied from Hopper")),
         "{out}"
     );
+}
+
+/// Each NVIDIA recording's whole calibration record, digested after the three fields that
+/// differ from run to run (`date`, `diescope` and `commit`) are set to fixed values, as it
+/// was before the Mac and AMD hooks and the rig backend existed. The two compact
+/// recordings, which calibrate refuses, are in the next test.
+#[test]
+fn every_replayable_recording_is_byte_identical_to_before_the_hooks() {
+    let recordings = [
+        "ad10x_full",
+        "ad10x_full_l1",
+        "full_inconclusive",
+        "full_pass",
+        "ga100_full",
+        "ga100_full_l1",
+        "ga10x_a10",
+        "ga10x_a10_full_l1",
+        "ga10x_a10_l1",
+        "gb100_synthetic",
+        "gb110_b300",
+        "gb110_b300_l1",
+        "gb205_full",
+        "gb205_full_l1",
+        "gb205_l1",
+        "gb205_loads_as_7_5",
+        "gb205_loads_as_ada",
+        "gh100_full",
+        "gh100_full_l1",
+        "quick_fp32_fail",
+    ];
+    let mut got = Vec::new();
+    for recording in recordings {
+        let record = scratch("unchanged").join("cal.json");
+        calibrate(recording, &["--out", record.to_str().unwrap()])
+            .output()
+            .unwrap();
+        let mut r = json(&record);
+        for field in ["date", "diescope", "commit"] {
+            r[field] = "fixed".into();
+        }
+        let text = serde_json::to_string(&r).unwrap();
+        got.push((recording, common::fnv(text.as_bytes())));
+    }
+    let want = vec![
+        ("ad10x_full", 10142184119557899926),
+        ("ad10x_full_l1", 3610803057607884354),
+        ("full_inconclusive", 4136820551180735391),
+        ("full_pass", 17763108641978806591),
+        ("ga100_full", 16268963917888327695),
+        ("ga100_full_l1", 7443211426052254851),
+        ("ga10x_a10", 1759717504271133790),
+        ("ga10x_a10_full_l1", 791090548771360831),
+        ("ga10x_a10_l1", 10507967944087512719),
+        ("gb100_synthetic", 9097946924292133597),
+        ("gb110_b300", 14300977339334438046),
+        ("gb110_b300_l1", 14694544357509412760),
+        ("gb205_full", 7925751953987240441),
+        ("gb205_full_l1", 700967975425558463),
+        ("gb205_l1", 6220854355512357367),
+        ("gb205_loads_as_7_5", 982320535301350728),
+        ("gb205_loads_as_ada", 4857983273283882428),
+        ("gh100_full", 10489361911701780738),
+        ("gh100_full_l1", 6135334206906346740),
+        ("quick_fp32_fail", 14291912975919459541),
+    ];
+    assert_eq!(got, want);
+}
+
+/// The compact GB205 recordings hold `l1_loads` only: calibrate refuses them, naming the
+/// load it misses, and writes no record.
+#[test]
+fn the_compact_recordings_are_refused_naming_the_missing_load() {
+    for recording in ["gb205_l1_run2", "gb205_l1_run3"] {
+        let record = scratch("compact").join("cal.json");
+        let o = calibrate(recording, &["--out", record.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert_eq!(o.status.code(), Some(2), "{recording}: {}", stderr(&o));
+        assert!(
+            stderr(&o).contains("the recording has no \"fp32_loads\""),
+            "{recording}: {}",
+            stderr(&o)
+        );
+        assert!(!record.exists(), "{recording}");
+    }
+}
+
+#[test]
+fn the_mi300x_recording_replays_its_recorded_verdicts_by_the_gfx942_table() {
+    let out = scratch("mi300x").join("m.json");
+    let o = calibrate("mi300x_full", &["--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
+    let text = stdout(&o);
+    let first = text.lines().next().unwrap();
+    assert_eq!(
+        first,
+        "Calibration mode: full; eligible for validation: true; Vector (FP32, int), HBM peak unconfirmed"
+    );
+    let line = |n: &str| {
+        text.lines()
+            .find(|l| l.starts_with(&format!("{n}: ")))
+            .unwrap_or_else(|| panic!("{n}\n{text}"))
+            .to_string()
+    };
+    assert!(line("Matrix").starts_with("Matrix: inconclusive (a starting value"));
+    assert!(line("Vector (FP32, int)").starts_with(
+        "Vector (FP32, int): pass 100.1% (ceiling 95, set from the run; peak unconfirmed)"
+    ));
+    assert!(line("L2").starts_with("L2: fail 43.7% (ceiling 60, a starting value"));
+    assert_eq!(line("LDS"), "LDS: pass");
+    assert!(
+        line("HBM").starts_with("HBM: pass 72.8% (ceiling 70, set from the run; peak unconfirmed)")
+    );
+    for coverage in ["304 CUs: 97.1%", "152 CUs: 98.1%", "76 CUs: 98.9%"] {
+        let want = format!("  Matrix block coverage at {coverage}; minimum: 99%");
+        assert!(text.lines().any(|l| l == want), "{want}\n{text}");
+    }
+    let record = json(&out);
+    assert_eq!(record["gpu"]["unit_table"], "gfx942");
+    assert!(record.get("compute_capability").is_none());
+    assert!(record.get("fp32_lanes_per_sm").is_none());
+    assert_eq!(record["sms"], 304);
+    let names: Vec<&str> = record["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|u| u["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Matrix", "Vector (FP32, int)", "L2", "LDS", "HBM"]);
+    for (name, verdict, unconfirmed) in [
+        ("Matrix", "inconclusive", false),
+        ("Vector (FP32, int)", "pass", true),
+        ("L2", "fail", true),
+        ("LDS", "pass", false),
+        ("HBM", "pass", true),
+    ] {
+        let u = unit(&record, name);
+        assert_eq!(u["verdict"], verdict, "{name}");
+        assert_eq!(
+            u["peak_unconfirmed"].as_bool().unwrap_or(false),
+            unconfirmed,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_recording_with_neither_a_compute_capability_nor_a_table_is_refused() {
+    let dir = scratch("neither");
+    let path = dir.join("r.json");
+    let mut v = json(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src/calibrate/testdata/mi300x_full.json"),
+    );
+    v.as_object_mut().unwrap().remove("table");
+    std::fs::write(&path, v.to_string()).unwrap();
+    let o = calibrate(path.to_str().unwrap(), &[]).output().unwrap();
+    assert_eq!(o.status.code(), Some(2), "{}", stdout(&o));
+    assert!(
+        stderr(&o).contains("the recording has no compute_capability"),
+        "{}",
+        stderr(&o)
+    );
+}
+
+#[test]
+fn the_hbm_record_carries_the_peaks_the_judge_compared() {
+    let dir = scratch("mi300x-hbm");
+    let mut v = json(&std::path::PathBuf::from(format!(
+        "{}/src/calibrate/testdata/mi300x_full.json",
+        env!("CARGO_MANIFEST_DIR")
+    )));
+    v["hbm_loads"][3]["counter_pct"] = 0.90.into();
+    let rec = dir.join("rec.json");
+    std::fs::write(&rec, v.to_string()).unwrap();
+    let out = dir.join("m.json");
+    let o = calibrate(rec.to_str().unwrap(), &["--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}{}", stdout(&o), stderr(&o));
+    let record = json(&out);
+    let hbm = record["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|u| u["name"] == "HBM")
+        .unwrap();
+    let peaks: Vec<f64> = hbm["loads"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["implied_peak_bytes_per_s"].as_f64().unwrap())
+        .collect();
+    let spread = (peaks.iter().cloned().fold(0.0, f64::max)
+        - peaks.iter().cloned().fold(f64::INFINITY, f64::min))
+        / peaks.iter().cloned().fold(0.0, f64::max);
+    assert!(spread < 0.001, "{peaks:?}");
+    assert!(hbm["checks"].as_array().unwrap().iter().any(|c| c
+        .as_str()
+        .unwrap()
+        .starts_with("HBM implied peak spread: 0.0")));
+}
+
+/// The Mac check replayed over the folder `diescope calibrate` left on an M4 Max (lando,
+/// 2026-12-05): the Apple module compiles into the binary on macOS only.
+#[cfg(target_os = "macos")]
+#[test]
+fn the_mac_check_judges_the_recorded_lando_run_and_writes_its_record() {
+    let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/testdata/m4max_cal_proof");
+    let out = scratch("mac").join("cal");
+    let recording = format!("apple:{}", proof.display());
+    let o = calibrate(&recording, &["--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let text = stdout(&o);
+    for check in [
+        "fp32       pass",
+        "edge       pass",
+        "copy_2048  reported",
+        "memory     pass",
+    ] {
+        assert!(text.lines().any(|l| l.starts_with(check)), "{text}");
+    }
+    let record = json(&out.join("calibration.json"));
+    for name in ["FP32", "External memory"] {
+        let u = unit(&record, name);
+        assert_eq!(u["verdict"], "pass", "{u}");
+        assert_eq!(u["peak_unconfirmed"], true, "{u}");
+    }
+    assert_eq!(record["known_load"]["step"]["result"], "pass");
 }
