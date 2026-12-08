@@ -4,7 +4,7 @@
   "method": 1,
   "quick": false,
   "date": "2026-12-06T00:18:18Z",
-  "diescope": "0.5.1",
+  "diescope": "0.5.0",
   "gpu": {
     "name": "Apple M4 Max (40-core GPU)",
     "driver": "macOS 27.2.1",
