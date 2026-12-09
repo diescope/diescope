@@ -101,6 +101,7 @@ NVIDIA GPUs on Linux with one of these chips:
 | Ada | AD102, AD103, AD104, AD106, AD107 |
 | Hopper | GH100 |
 | Blackwell | GB202, GB203, GB205, GB206, GB207 |
+| Blackwell GB100 | GB100, GB102, GB110, GB112 |
 
 On any other chip, `diescope run` stops before it starts your command and names the chips
 it supports.
