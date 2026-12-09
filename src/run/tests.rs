@@ -305,7 +305,8 @@ fn counterless_run_with(script: Script) -> (String, std::path::PathBuf) {
     let opener = Box::new(|_| Ok(Box::new(NoChip) as Box<dyn collect::ChipSource>));
     let gpu = collect::Gpu::new(Box::new(device), collect::Layout::empty(), opener);
     let chip = gpu.open_chip(cadence(opts.interval_ms)).unwrap();
-    let mut live = Live::begin(&opts, gpu, chip).unwrap();
+    let layout = gpu.layout.clone();
+    let mut live = Live::begin(&opts, gpu, layout, chip).unwrap();
     let status = live.wait();
     let t_end = live.stop();
     live.chip_stop = chip_failed.then(|| ChipStop::Failed("counters lost".into()));
@@ -407,4 +408,49 @@ fn a_dropout_keeps_the_reading_with_its_coverage_and_note() {
     assert!(shown.contains("readings cover "), "{shown}");
     assert!(shown.contains("of the run"), "{shown}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn refused(args: &[&str]) -> String {
+    parse(args).unwrap().validate().unwrap_err().to_string()
+}
+
+#[test]
+fn the_capture_options_need_the_xctrace_counters() {
+    for flag in [
+        ["--capture-s", "5"],
+        ["--capture-at", "2"],
+        ["--keep-capture", "/x"],
+    ] {
+        let e = refused(&[flag[0], flag[1], "true"]);
+        assert_eq!(e, format!("{} needs --counters xctrace", flag[0]));
+    }
+}
+
+#[test]
+fn the_capture_length_and_start_have_limits() {
+    for s in ["0", "21", "-1"] {
+        let e = refused(&["--counters", "xctrace", "--capture-s", s, "true"]);
+        assert_eq!(e, format!("--capture-s takes 1 to 20, got {s}"));
+    }
+    for at in ["0", "-2", "inf"] {
+        let e = refused(&["--counters", "xctrace", "--capture-at", at, "true"]);
+        assert_eq!(e, format!("--capture-at takes seconds above 0, got {at}"));
+    }
+}
+
+#[test]
+fn a_capture_length_in_fractions_of_a_second_is_not_a_number_of_seconds() {
+    let e = parse(&["--counters", "xctrace", "--capture-s", "2.5", "true"]).err();
+    let said = e.unwrap().to_string();
+    assert!(
+        said.contains("invalid value '2.5' for '--capture-s <S>'"),
+        "{said}"
+    );
+}
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn xctrace_is_refused_off_macos_naming_the_platform() {
+    let e = refused(&["--counters", "xctrace", "true"]);
+    assert_eq!(e, "--counters xctrace reads Apple GPUs on macOS only");
 }

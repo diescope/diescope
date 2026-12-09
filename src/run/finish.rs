@@ -1,7 +1,8 @@
 //! What happens once the command has ended: the checks, the summary, the report.
 
-use super::live::{remove_created_dir, Ended, Live};
+use super::live::{release_records, remove_created_dir, Ended, Live};
 use super::*;
+use crate::collect::CounterRow;
 use crate::collect::UtilSource;
 use crate::metrics::{self, Summary, UtilWindow};
 use std::ops::ControlFlow;
@@ -26,6 +27,10 @@ impl Live<'_> {
             return Ok(self.abandoned(count, signalled));
         };
         let exit = exit_of(status);
+        if let (Some(at), None) = (self.opts.capture_at, self.capture_from) {
+            let why = capture::no_capture_reason(at, span_ns(self.t_start, t_end));
+            return Ok(self.failed(exit, format!("{why}, so there's no DIE-Util")));
+        }
         let died = match self.check_chip(exit, t_end) {
             ControlFlow::Break(code) => return Ok(code),
             ControlFlow::Continue(died) => died,
@@ -33,7 +38,21 @@ impl Live<'_> {
         if let Some(why) = self.device.util_error() {
             return Ok(self.failed(exit, why));
         }
-        let m = self.measure(t_end, died);
+        let (rows, discarded) = self.keep_eligible(t_end);
+        if self.counters.capture_facts().is_some()
+            && self.samples.is_empty()
+            && self.cut.is_empty()
+            && count == 0
+        {
+            return Ok(self.failed(
+                exit,
+                format!(
+                    "chip counters stopped during the run, so DIE-Util can't be measured and no report was written: {}",
+                    collect::NO_SAMPLES_IN_RUN
+                ),
+            ));
+        }
+        let m = self.measure(t_end, died, &rows, &discarded);
         let (name, chip) = (
             self.device.identity().name.clone(),
             self.counters.chip().to_owned(),
@@ -82,6 +101,11 @@ impl Live<'_> {
                 shell_word(&dir.to_string_lossy())
             );
         }
+        if let Err(e) = self.counters.keep_records(self.opts.report.is_some()) {
+            collect::say(format!("diescope: {e:#}"));
+            eprintln!("diescope: the command {}", exit.describe());
+            return Ok(ExitCode::from(MEASUREMENT_FAILED));
+        }
         if count > 0 {
             eprintln!(
                 "diescope: stopped by signal {sig}; the command {}",
@@ -94,6 +118,7 @@ impl Live<'_> {
     /// The run's exit when the command's end couldn't be observed.
     fn abandoned(&mut self, count: u32, signalled: Option<u8>) -> ExitCode {
         self.counters.abort();
+        release_records(&mut self.counters);
         remove_created_dir(self.opts, self.created_dir);
         if count >= 2 {
             eprintln!(
@@ -106,7 +131,8 @@ impl Live<'_> {
     }
 
     /// Anything that fails after the command ran still reports how the command ended.
-    fn failed(&self, exit: Exit, why: String) -> ExitCode {
+    fn failed(&mut self, exit: Exit, why: String) -> ExitCode {
+        release_records(&mut self.counters);
         collect::say(format!("diescope: {why}"));
         eprintln!("diescope: the command {}", exit.describe());
         remove_created_dir(self.opts, self.created_dir);
@@ -152,16 +178,42 @@ impl Live<'_> {
         }
     }
 
+    /// Keeps the capture's bins that count for the run and returns every bin's record with
+    /// the bins left out.
+    fn keep_eligible(&mut self, t_end: u64) -> (Vec<CounterRow>, Vec<capture::Discard>) {
+        let rows = self.counters.counter_rows();
+        if rows.is_empty() && self.cut.is_empty() {
+            return (rows, Vec::new());
+        }
+        let layout = self.counters.layout();
+        let window = (self.t_start, t_end);
+        let discarded = capture::eligible(layout, &mut self.samples, &self.cut, &rows, window);
+        (rows, discarded)
+    }
+
     /// The run's numbers, with the notes that go with them.
-    fn measure(&mut self, t_end: u64, died: Option<String>) -> Measure {
+    fn measure(
+        &mut self,
+        t_end: u64,
+        died: Option<String>,
+        rows: &[CounterRow],
+        discarded: &[capture::Discard],
+    ) -> Measure {
         let t_start = self.t_start;
         let layout = self.counters.layout();
+        let facts = self.counters.capture_facts();
         let summary = metrics::summarize(layout, &self.samples, t_start, t_end);
         let reads = self.counters.reads();
         let gpu_util = gpu_util_window(reads, layout, &self.util, &self.samples, (t_start, t_end));
         let mut notes = self.counters.take_notes();
         if !reads {
             notes.push(render::NO_COUNTERS.into());
+        }
+        let at = self.opts.capture_at.unwrap_or(0.0);
+        match &facts {
+            Some(f) => notes.extend(capture::notes(f, &self.samples, discarded, t_start, at)),
+            None if !rows.is_empty() => notes.push(capture::left_out_note(discarded, None)),
+            None => {}
         }
         notes.extend(
             (self.device.libraries().iter()).map(|(name, version)| format!("{name} {version}")),
