@@ -777,6 +777,7 @@ mod tests {
 
     /// Companions beside the chosen library are loaded by full path and kept, so the
     /// loader reuses them when libcupti asks for them by name. Only those that exist load.
+    #[cfg(target_os = "linux")]
     #[test]
     fn companions_beside_the_library_are_preloaded() {
         // A real shared library, found by its full path.

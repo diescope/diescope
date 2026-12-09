@@ -143,6 +143,9 @@ struct Counterless {
     util: f64,
     error: Option<&'static str>,
     libraries: Vec<(&'static str, &'static str)>,
+    /// Spans it still gives; after them every read is lost.
+    spans_left: usize,
+    util_notes: Vec<String>,
     last_ns: Option<u64>,
 }
 
@@ -152,7 +155,9 @@ impl collect::DeviceSource for Counterless {
     }
 
     fn read_util(&mut self, now_ns: u64, out: &mut Vec<collect::UtilSpan>) {
-        if let Some(start_ns) = self.last_ns.replace(now_ns).filter(|s| *s < now_ns) {
+        let start = self.last_ns.replace(now_ns).filter(|s| *s < now_ns);
+        if let Some(start_ns) = start.filter(|_| self.spans_left > 0) {
+            self.spans_left -= 1;
             out.push(collect::UtilSpan {
                 start_ns,
                 end_ns: now_ns,
@@ -184,6 +189,14 @@ impl collect::DeviceSource for Counterless {
 
     fn compute_holders(&self) -> Option<Vec<u32>> {
         None
+    }
+
+    fn gpu_util_label(&self) -> &'static str {
+        "GPU-Util (test-label)"
+    }
+
+    fn util_notes(&self) -> Vec<String> {
+        self.util_notes.clone()
     }
 
     fn libraries(&self) -> Vec<(&'static str, String)> {
@@ -221,21 +234,52 @@ impl collect::ChipSource for NoChip {
     }
 }
 
-/// Runs `sleep 0.3` on a counterless GPU into a new report folder, and says how `run`
-/// ended and what the folder holds.
-fn counterless_run(error: Option<&'static str>) -> (String, std::path::PathBuf) {
-    counterless_run_with(error, &[])
+/// What a counterless run's device does, and the name of the run's folder.
+struct Script {
+    name: &'static str,
+    error: Option<&'static str>,
+    libraries: Vec<(&'static str, &'static str)>,
+    chip_failed: bool,
+    /// Spans it gives before every read is lost.
+    spans_left: usize,
+    util_notes: Vec<String>,
 }
 
-fn counterless_run_with(
-    error: Option<&'static str>,
-    libraries: &[(&'static str, &'static str)],
-) -> (String, std::path::PathBuf) {
+impl Script {
+    fn new(name: &'static str) -> Script {
+        Script {
+            name,
+            error: None,
+            libraries: Vec::new(),
+            chip_failed: false,
+            spans_left: usize::MAX,
+            util_notes: Vec::new(),
+        }
+    }
+}
+
+fn counterless_run(error: Option<&'static str>) -> (String, std::path::PathBuf) {
+    let name = if error.is_some() { "fails" } else { "reads" };
+    counterless_run_with(Script {
+        error,
+        ..Script::new(name)
+    })
+}
+
+/// Runs `sleep 0.3` on a counterless GPU into a new report folder, and says how `run`
+/// ended and what the folder holds.
+fn counterless_run_with(script: Script) -> (String, std::path::PathBuf) {
+    let Script {
+        name,
+        error,
+        libraries,
+        chip_failed,
+        spans_left,
+        util_notes,
+    } = script;
     let dir = std::env::temp_dir().join(format!(
-        "diescope-counterless-{}-{}-{}",
-        std::process::id(),
-        error.is_some(),
-        libraries.len()
+        "diescope-counterless-{}-{name}",
+        std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
     let report = dir.to_str().unwrap();
@@ -253,7 +297,9 @@ fn counterless_run_with(
         ident,
         util: 40.0,
         error,
-        libraries: libraries.to_vec(),
+        libraries,
+        spans_left,
+        util_notes,
         last_ns: None,
     };
     let opener = Box::new(|_| Ok(Box::new(NoChip) as Box<dyn collect::ChipSource>));
@@ -262,6 +308,7 @@ fn counterless_run_with(
     let mut live = Live::begin(&opts, gpu, chip).unwrap();
     let status = live.wait();
     let t_end = live.stop();
+    live.chip_stop = chip_failed.then(|| ChipStop::Failed("counters lost".into()));
     let code = live.conclude(status, t_end).unwrap();
     (format!("{code:?}"), dir)
 }
@@ -269,7 +316,10 @@ fn counterless_run_with(
 /// The libraries a source names are notes, one `name version` each.
 #[test]
 fn the_libraries_a_source_names_are_notes() {
-    let (_, dir) = counterless_run_with(None, &[("amd_smi", "26.2.2"), ("hsa", "1.0")]);
+    let (_, dir) = counterless_run_with(Script {
+        libraries: vec![("amd_smi", "26.2.2"), ("hsa", "1.0")],
+        ..Script::new("libraries")
+    });
     let report: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(dir.join("report.json")).unwrap()).unwrap();
     let notes = report["notes"].as_array().unwrap();
@@ -278,6 +328,22 @@ fn the_libraries_a_source_names_are_notes() {
     }
     assert!(report["measurement"].get("libraries").is_none());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The line a failed chip prints names GPU-Util as its device does.
+#[test]
+fn a_stalled_run_names_gpu_util_as_the_device_does() {
+    let (_, dir) = counterless_run_with(Script {
+        chip_failed: true,
+        ..Script::new("stalled")
+    });
+    let said = collect::SAID.with(|s| s.borrow().clone());
+    let line = said.iter().find(|l| l.contains("over the run:")).unwrap();
+    assert!(
+        line.starts_with("  GPU-Util (test-label) over the run: "),
+        "{line}"
+    );
+    assert!(!dir.exists());
 }
 
 /// A device that never read GPU-Util fails the run with its reason and writes no report.
@@ -316,5 +382,29 @@ fn a_counterless_run_reports_gpu_util_over_the_whole_run() {
     let row = chart.lines().nth(1).unwrap();
     assert!(row.split(',').nth(2).is_some_and(|v| v == "40"), "{chart}");
     assert_eq!(read("samples.csv").lines().count(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Reads lost after the first span leave GPU-Util with the share of the run it covers,
+/// and the device's note of the dropout, both in the report and on the page.
+#[test]
+fn a_dropout_keeps_the_reading_with_its_coverage_and_note() {
+    let note = "2 IOReport reads failed during the run; the last: IOReport gave no sample";
+    let (code, dir) = counterless_run_with(Script {
+        spans_left: 1,
+        util_notes: vec![note.to_string()],
+        ..Script::new("dropout")
+    });
+    assert_eq!(code, format!("{:?}", ExitCode::SUCCESS));
+    let text = std::fs::read_to_string(dir.join("report.json")).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(report["results"]["gpu_util_pct"], 40.0);
+    let coverage = report["results"]["gpu_util_coverage"].as_f64().unwrap();
+    assert!(coverage < 0.9, "{coverage}");
+    let notes = report["notes"].as_array().unwrap();
+    assert!(notes.iter().any(|n| n == note), "{notes:?}");
+    let shown = crate::view::headline(&report);
+    assert!(shown.contains("readings cover "), "{shown}");
+    assert!(shown.contains("of the run"), "{shown}");
     let _ = std::fs::remove_dir_all(&dir);
 }
