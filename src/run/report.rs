@@ -5,6 +5,7 @@
 //! - `gpu_util.csv`: each usable GPU-Util span, cut to the run and timed the same way.
 //! - `chart.csv`: the bins `diescope view` draws from the two CSVs, one row per bin.
 
+use super::capture::Discard;
 use super::render::Measured;
 use super::Exit;
 use crate::calibrate::lookup::Found;
@@ -84,6 +85,74 @@ pub(super) fn write(dir: &Path, r: &Input) -> Result<()> {
     put("chart.csv", chart)?;
 
     put("report.json", report_json(r)?)
+}
+
+/// What `calibrate` reads beyond the four files: the GPU's clock and powered ticks in
+/// `gpu_util.csv`'s intervals, every counter's mean in every bin of the
+/// capture, kept or not, as `counters.csv`, and the run's start in `report.json`. Only a run
+/// `calibrate` launches asks for it.
+pub(super) fn write_calibration_files(
+    dir: &Path,
+    r: &Input,
+    rows: &[collect::CounterRow],
+    discarded: &[Discard],
+    spans: &[collect::Span],
+) -> Result<()> {
+    let put = |name: &str, text: String| {
+        let path = dir.join(name);
+        write_atomic(&path, text).with_context(|| format!("could not write {}", path.display()))
+    };
+    put("counters.csv", counters_csv(r, rows, discarded))?;
+    if !spans.is_empty() {
+        put("gpu_util.csv", gpu_util_clocked_csv(r, spans))?;
+    }
+    let path = dir.join("report.json");
+    let mut report: Value = serde_json::from_slice(
+        &std::fs::read(&path).with_context(|| format!("could not read {}", path.display()))?,
+    )?;
+    report["t_start_unix_ns"] = json!(r.t_start);
+    put("report.json", serde_json::to_string_pretty(&report)?)
+}
+
+/// Times are seconds from the run's start, negative before it. `mean` is the counter's own,
+/// before any powered fraction; `rows` is what the 95% rule reads.
+fn counters_csv(r: &Input, rows: &[collect::CounterRow], discarded: &[Discard]) -> String {
+    let mut o = String::from(
+        "t_start_s,t_end_s,counter_id,counter_name,samples,incomplete_samples,mean,kept,reason,rows\n",
+    );
+    let at = |t: u64| csv_num((i128::from(t) - i128::from(r.t_start)) as f64 / 1e9);
+    for c in rows {
+        let bounds = (c.start_ns, c.end_ns);
+        let kept = r.samples.iter().any(|s| (s.start_ns, s.end_ns) == bounds);
+        let reason = (discarded.iter())
+            .find(|d| (d.start_ns, d.end_ns) == bounds)
+            .map_or("", |d| d.reason);
+        let _ = writeln!(
+            o,
+            "{},{},{},{},{},{},{},{},{},{}",
+            at(c.start_ns),
+            at(c.end_ns),
+            c.id,
+            csv_text(&c.name),
+            c.samples,
+            c.incomplete,
+            c.mean
+                .filter(|m| m.is_finite())
+                .map_or(String::new(), |m| m.to_string()),
+            kept,
+            reason,
+            c.rows
+        );
+    }
+    o
+}
+
+fn csv_text(s: &str) -> String {
+    if s.contains([',', '"', '\n']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
 }
 
 fn secs(r: &Input, t_ns: u64) -> f64 {
@@ -316,6 +385,42 @@ fn gpu_util_csv(r: &Input) -> String {
                 u.value,
                 (r.util_label)(u.source)
             );
+        }
+    }
+    o
+}
+
+/// `gpu_util.csv` with the GPU's mean clock over each interval, the ticks that weigh it and
+/// all the powered ticks, as the interval's span gave them, cut to the run.
+fn gpu_util_clocked_csv(r: &Input, spans: &[collect::Span]) -> String {
+    let plain = gpu_util_csv(r);
+    let mut o = String::new();
+    let mut rows = plain.lines();
+    let _ = writeln!(
+        o,
+        "{},gpu_clock_mhz,gpu_powered_ticks,gpu_all_powered_ticks",
+        rows.next().unwrap_or_default()
+    );
+    let usable = r.util.iter().filter(|u| u.is_usable());
+    let cut = usable.filter(|u| u.end_ns.min(r.t_end) > u.start_ns.max(r.t_start));
+    for (line, u) in rows.zip(cut) {
+        o.push_str(line);
+        match spans
+            .iter()
+            .find(|s| (s.start_ns, s.end_ns) == (u.start_ns, u.end_ns))
+        {
+            Some(s) => {
+                let share = s.share(r.t_start, r.t_end);
+                let clock = (s.covered > 0).then(|| s.mhz_ticks / s.covered as f64);
+                let _ = writeln!(
+                    o,
+                    ",{},{},{}",
+                    clock.map_or(String::new(), |c| c.to_string()),
+                    s.covered as f64 * share,
+                    s.powered as f64 * share
+                );
+            }
+            None => o.push_str(",,,\n"),
         }
     }
     o

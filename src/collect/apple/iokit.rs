@@ -34,6 +34,7 @@ struct Lib {
     number_type: unsafe extern "C" fn() -> usize,
     number_get: unsafe extern "C" fn(CfRef, isize, *mut c_void) -> u8,
     service_matching: unsafe extern "C" fn(*const c_char) -> CfMut,
+    service_by_name: unsafe extern "C" fn(*const c_char) -> CfMut,
     matching_service: unsafe extern "C" fn(u32, CfMut) -> u32,
     entry_property: unsafe extern "C" fn(u32, CfRef, CfRef, u32) -> CfRef,
     object_class: unsafe extern "C" fn(u32, *mut c_char) -> c_int,
@@ -85,6 +86,7 @@ fn load() -> Result<Lib> {
         number_type: sym!(cf, "CFNumberGetTypeID"),
         number_get: sym!(cf, "CFNumberGetValue"),
         service_matching: sym!(iokit, "IOServiceMatching"),
+        service_by_name: sym!(iokit, "IOServiceNameMatching"),
         matching_service: sym!(iokit, "IOServiceGetMatchingService"),
         entry_property: sym!(iokit, "IORegistryEntryCreateCFProperty"),
         object_class: sym!(iokit, "IOObjectGetClass"),
@@ -137,6 +139,9 @@ pub(crate) struct GpuInfo {
     /// The AGX accelerator's class, for example "AGXAcceleratorG13X".
     pub(crate) agx_class: Option<String>,
     pub(crate) cores: Option<u32>,
+    /// The P-state frequency table, MHz, from pmgr's `voltage-states9`; empty when it
+    /// isn't there or isn't a frequency table.
+    pub(crate) mhz: Vec<u32>,
 }
 
 pub(crate) fn gpu_info() -> Result<GpuInfo> {
@@ -152,7 +157,21 @@ pub(crate) fn gpu_info() -> Result<GpuInfo> {
     let agx_class = agx_class.map(|c| c.to_string_lossy().into_owned());
     let cores = property(lib, agx, "gpu-core-count").and_then(|p| number(lib, &p));
     unsafe { (lib.object_release)(agx) };
-    Ok(GpuInfo { agx_class, cores })
+    let pmgr = service(unsafe { (lib.service_by_name)(c"pmgr".as_ptr()) });
+    let mhz = (pmgr != 0)
+        .then(|| property(lib, pmgr, "voltage-states9"))
+        .flatten()
+        .and_then(|p| data(lib, &p))
+        .and_then(|raw| ioreport::freq_table_mhz(&raw))
+        .unwrap_or_default();
+    if pmgr != 0 {
+        unsafe { (lib.object_release)(pmgr) };
+    }
+    Ok(GpuInfo {
+        agx_class,
+        cores,
+        mhz,
+    })
 }
 
 fn property(lib: &'static Lib, entry: u32, key: &str) -> Option<Owned> {

@@ -1,0 +1,18 @@
+start_epoch=1796518445.542
+second=0 tflops=1.804
+second=1 tflops=2.062
+second=2 tflops=1.718
+second=3 tflops=1.718
+second=4 tflops=1.718
+second=5 tflops=1.718
+second=6 tflops=1.804
+second=7 tflops=1.976
+second=8 tflops=1.718
+second=9 tflops=1.890
+second=10 tflops=1.718
+second=11 tflops=1.804
+second=12 tflops=1.804
+second=13 tflops=1.718
+second=14 tflops=1.632
+second=15 tflops=1.804
+mode=fma dispatches=333 wall_s=16.020 gpu_s=7.046 tflops_wall=1.786 tflops_gpu=4.060

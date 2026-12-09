@@ -6,6 +6,8 @@ use crate::collect::{self, ChipSource, DeviceSource, Identity, Layout, Sample};
 use crate::collect::{UtilSource, UtilSpan};
 
 #[cfg(any(target_os = "macos", test))]
+pub(crate) mod calibrate;
+#[cfg(any(target_os = "macos", test))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod iokit;
 mod ioreport;
@@ -100,6 +102,10 @@ struct Device<R> {
     error: Option<String>,
     /// A read failed, so the next good one only sets the baseline again.
     stale: bool,
+    /// The P-state frequency table, MHz; empty when the chip has none.
+    mhz: Vec<u32>,
+    /// Each interval's clock and powered ticks, in the order read.
+    spans: Vec<collect::Span>,
 }
 
 impl<R: Intervals> DeviceSource for Device<R> {
@@ -125,6 +131,8 @@ impl<R: Intervals> DeviceSource for Device<R> {
         }
         let end_ns = now_ns + iv.taken_after_ns;
         let start_ns = end_ns.saturating_sub(iv.dt_ns);
+        self.spans
+            .push(ioreport::span(&iv, &self.mhz, start_ns, end_ns));
         if let Some(r) = ioreport::decode(&iv) {
             self.usable += 1;
             self.reached_ns = Some(end_ns);
@@ -174,6 +182,10 @@ impl<R: Intervals> DeviceSource for Device<R> {
         failed.or_else(|| (self.intervals > 0).then(|| NO_RESIDENCY.to_string()))
     }
 
+    fn spans(&self) -> &[collect::Span] {
+        &self.spans
+    }
+
     fn util_notes(&self) -> Vec<String> {
         let last = self.error.as_deref().filter(|_| self.usable > 0);
         let named = |e: &str| {
@@ -218,6 +230,7 @@ fn gpu_from<R: Intervals + 'static>(
     names: Names,
     driver: Option<String>,
     architecture: Option<String>,
+    mhz: Vec<u32>,
     reader: R,
 ) -> collect::Gpu {
     let ident = Identity {
@@ -240,6 +253,8 @@ fn gpu_from<R: Intervals + 'static>(
         failures: 0,
         error: None,
         stale: false,
+        mhz,
+        spans: Vec::new(),
     };
     let opener = Box::new(move |_| Ok(Box::new(NoCounters { chip: chip.clone() }) as _));
     collect::Gpu::new(Box::new(device), Layout::empty(), opener)
@@ -259,6 +274,7 @@ pub(crate) fn open_gpu() -> anyhow::Result<collect::Gpu> {
         names,
         (!macos.is_empty()).then(|| format!("macOS {macos}")),
         family,
+        info.mhz,
         iokit::Reader::open()?,
     );
     let xctrace: collect::OptInOpener = Box::new(move |_, capture| {

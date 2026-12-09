@@ -7,6 +7,7 @@ fn want() -> Want<'static> {
         name: "GPU",
         driver: Some("1.2"),
         table: "Ampere".into(),
+        known: Vec::new(),
         units: vec![
             ("Tensor", "tensor".into(), metric("t")),
             ("FP32", "fp32".into(), metric("f")),
@@ -285,6 +286,7 @@ fn label_of_recording(name: &str, key: &str) -> String {
         name: "GPU",
         driver: Some("1.2"),
         table: key.into(),
+        known: Vec::new(),
         units: units.collect(),
     };
     let dir = folder(&[("a.json", record)]);
@@ -409,12 +411,80 @@ fn mi300x_note(edit: impl FnOnce(&mut Value)) -> String {
     note
 }
 
+const M4_INFO: &str = include_str!("../../collect/apple/testdata/m4max_counter_info.xml");
+const M1_INFO: &str = include_str!("../../collect/apple/testdata/m1ultra_counter_info.xml");
+
+fn recorded_layout(info: &str, family: &str, chip: &str, cores: u32) -> Layout {
+    let counters = crate::collect::apple::xctrace_parse::counters(info.as_bytes()).unwrap();
+    let names: Vec<String> = counters.iter().map(|c| c.name.clone()).collect();
+    crate::collect::apple::units::layout_for(&names, Some(family), Some(chip), Some(cores))
+        .unwrap()
+        .0
+}
+
+#[test]
+fn a_recorded_mac_calibration_reads_validated_with_the_peak_unconfirmed() {
+    let done = crate::collect::apple::calibrate::tests::recorded_done();
+    let record =
+        serde_json::to_value(super::super::record::build_apple(&done, 1_760_205_065)).unwrap();
+    assert_eq!(record["gpu"]["unit_table"], "xctrace");
+    let id = Identity {
+        index: 0,
+        name: done.gpu.name.clone(),
+        pci_bus_id: String::new(),
+        driver: done.gpu.driver.clone(),
+        architecture: Some("G16X".into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    assert_eq!(crate::collect::unit_table(&id).as_deref(), Some("xctrace"));
+    let layout = recorded_layout(M4_INFO, "G16X", "Apple M4 Max", 40);
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, &layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(
+        note,
+        "Calibration: validated, FP32, External memory peak unconfirmed; pass: FP32, \
+         External memory; record: m.json"
+    );
+}
+
+fn replayed_note(set: &str, chip: (&str, u32), family: &str, layout: &Layout) -> String {
+    let done = crate::collect::apple::calibrate::tests::replayed(set);
+    let record =
+        serde_json::to_value(super::super::record::build_apple(&done, 1_765_000_000)).unwrap();
+    let id = Identity {
+        index: 0,
+        name: done.gpu.name.clone(),
+        pci_bus_id: String::new(),
+        driver: done.gpu.driver.clone(),
+        architecture: Some(family.into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    assert_eq!(done.gpu.chip, chip.0);
+    let dir = folder(&[("m.json", record)]);
+    let note = found_in(&dir, &id, layout).note;
+    std::fs::remove_dir_all(dir).unwrap();
+    note
+}
+
 #[test]
 fn the_mi300x_record_of_the_box_reads_partial() {
     assert_eq!(
         mi300x_note(|_| {}),
         "Calibration: partial; pass: Vector (FP32, int), LDS, HBM; fail: L2; \
          inconclusive: Matrix; record: m.json"
+    );
+}
+
+#[test]
+fn the_recorded_m4_max_check_reads_validated_with_fp32() {
+    let layout = recorded_layout(M4_INFO, "G16X", "Apple M4 Max", 40);
+    assert_eq!(
+        replayed_note("m4max_cal_proof", ("Apple M4 Max", 40), "G16X", &layout),
+        "Calibration: validated, FP32, External memory peak unconfirmed; pass: FP32, \
+         External memory; record: m.json"
     );
 }
 
@@ -436,5 +506,15 @@ fn another_unit_table_finds_no_mi300x_record() {
     assert_eq!(
         mi300x_note(|r| r["gpu"]["unit_table"] = json!("Ampere")),
         NONE
+    );
+}
+
+#[test]
+fn the_recorded_m1_ultra_check_reads_validated_with_fp32_fp16() {
+    let layout = recorded_layout(M1_INFO, "G13X", "Apple M1 Ultra", 48);
+    assert_eq!(
+        replayed_note("m1ultra_cal_proof", ("Apple M1 Ultra", 48), "G13X", &layout),
+        "Calibration: validated, FP32+FP16, External memory peak unconfirmed; pass: \
+         FP32+FP16, External memory; record: m.json"
     );
 }

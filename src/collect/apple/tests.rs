@@ -67,6 +67,7 @@ fn scripted(ivs: Vec<Result<ioreport::Interval, String>>) -> collect::Gpu {
         n,
         Some("macOS 27.0.1".into()),
         Some("G16X".into()),
+        vec![0, 389, 1296],
         Scripted(ivs.into_iter()),
     )
 }
@@ -81,6 +82,21 @@ fn spans_of(ivs: Vec<[u64; 3]>) -> Vec<UtilSpan> {
         gpu.device.read_util(BASE + n * 100_000_000, &mut out);
     }
     out
+}
+
+/// Each interval read leaves a span clocked by the chip's frequency table.
+#[test]
+fn each_interval_read_leaves_a_clocked_span() {
+    let mut gpu = scripted(vec![Ok(interval([0, 0, 1])), Ok(interval([0, 100, 100]))]);
+    let mut out = Vec::new();
+    for n in 0..2u64 {
+        gpu.device.read_util(BASE + n * 100_000_000, &mut out);
+    }
+    let [s] = gpu.device.spans() else {
+        panic!("{:?}", gpu.device.spans())
+    };
+    assert_eq!((s.covered, s.powered), (200, 200));
+    assert_eq!(s.mhz_ticks, 389.0 * 100.0 + 1296.0 * 100.0);
 }
 
 #[test]

@@ -50,6 +50,9 @@ pub(crate) struct Options {
     /// must be new or empty (a trace is large)
     #[arg(long, value_name = "DIR")]
     keep_capture: Option<PathBuf>,
+    /// For `calibrate`: also write counters.csv and the run's start into the report
+    #[arg(long, hide = true, requires = "report")]
+    calibration_files: bool,
     /// Write report.json, samples.csv, gpu_util.csv and chart.csv to DIR, which must be new or empty
     #[arg(long, value_name = "DIR")]
     report: Option<PathBuf>,

@@ -85,3 +85,21 @@ fn a_record_without_a_heat_limit_has_no_hotspot_limit_field() {
     let v: Value = serde_json::to_value(mi300x_record(None)).unwrap();
     assert!(v.get("hotspot_limit").is_none(), "{v}");
 }
+
+#[test]
+fn a_recorded_mac_check_writes_passes_with_the_peak_unconfirmed() {
+    let done = crate::collect::apple::calibrate::tests::recorded_done();
+    let r = serde_json::to_value(build_apple(&done, 1_760_205_065)).unwrap();
+    assert_eq!(r["date"], "2025-10-11T17:51:05Z");
+    let fp32 = r["units"][0]["ceiling_pct"].as_f64().unwrap();
+    assert!((fp32 - 89.365437).abs() < 1e-5, "{fp32}");
+    assert_eq!(r["known_load"]["establishes_peak"], false);
+    assert!(r["known_load"]["swiftc_version"].is_string());
+    let units = r["units"].as_array().unwrap();
+    assert!(!units.is_empty());
+    for u in units {
+        assert_eq!(u["verdict"], "pass", "{u}");
+        assert_eq!(u["peak_unconfirmed"], true);
+        assert!(u["ceiling_pct"].is_number());
+    }
+}
