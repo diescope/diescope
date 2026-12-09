@@ -1,0 +1,90 @@
+name: release
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: check the ref is a tested version tag
+        run: packaging/ref-check.sh Cargo.toml
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: test the packaging scripts
+        run: |
+          bash packaging/ref-check-test.sh
+          bash packaging/archive-test.sh
+          bash packaging/attach-test.sh
+
+  # The oldest image ci.yml can use: it sets the binary's glibc floor.
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runs-on: ubuntu-22.04
+          - arch: aarch64
+            runs-on: ubuntu-22.04-arm
+    name: linux-${{ matrix.arch }}
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: install the pinned toolchain
+        run: rustup install
+      - run: cargo build --release --locked
+      - name: say the glibc the binary needs
+        run: objdump -T target/release/diescope | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -n 1
+      - name: pack the archive
+        run: packaging/archive.sh target/release/diescope "$ARCH" "$GITHUB_REF_NAME" "$GITHUB_SHA" dist
+        env:
+          ARCH: ${{ matrix.arch }}
+      - name: check the archive's binary runs without a GPU
+        run: |
+          mkdir unpacked
+          tar -xzf dist/*.tar.gz -C unpacked
+          unpacked/diescope --version
+          test "$(unpacked/diescope --help | grep -cE '^  (run|view|setup) ')" = 3
+          DIESCOPE_TEST=fake-device unpacked/diescope run --report out -- true
+          test -s out/report.json -a -s out/samples.csv -a -s out/gpu_util.csv -a -s out/chart.csv
+          grep -q 'Fake device (diescope test)' out/report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: archive-${{ matrix.arch }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  attach:
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: archive-*
+          merge-multiple: true
+          path: dist
+      - name: write SHA256SUMS
+        working-directory: dist
+        run: sha256sum -- *.tar.gz > SHA256SUMS
+      - name: attach the files to a draft release
+        run: packaging/attach.sh dist "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

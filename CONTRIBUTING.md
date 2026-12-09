@@ -66,6 +66,21 @@ Diescope is licensed under [Apache-2.0](https://github.com/diescope/diescope/blo
 
 Link your pull request's issue in its description. A maintainer adds the labels.
 
+## Releases
+
+A maintainer cuts a release by pushing a tag `vX.Y.Z` whose number matches `version` in `Cargo.toml`, on a commit that has a passing `ci` run. The `release` workflow runs on tag pushes only. It tests the packaging scripts, builds the binary on Ubuntu 22.04 for x86_64 and aarch64, runs it on the fake device, and attaches the archives and `SHA256SUMS` to a draft release. Nothing is published: a maintainer reads the draft and publishes it.
+
+Each archive is named `diescope-<version>-<commit>-<arch>-unknown-linux-gnu.tar.gz`, with the first 12 characters of the commit, and holds `diescope` and `LICENSE`. To pack one by hand, from a release build:
+
+```sh
+packaging/archive.sh target/release/diescope x86_64 vX.Y.Z "$(git rev-parse HEAD)" dist
+bash packaging/archive-test.sh
+bash packaging/attach-test.sh
+bash packaging/ref-check-test.sh
+```
+
+`archive.sh` refuses a binary whose `--version` is not `diescope X.Y.Z` for the tag.
+
 ## The design
 
 - [README.md](README.md#what-the-numbers-mean): what each number means.
