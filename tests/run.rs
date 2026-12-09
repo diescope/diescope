@@ -113,6 +113,7 @@ fn a_report_folder_holds_the_record_the_samples_the_gpu_util_spans_and_the_chart
     );
     let j = report(&dir);
     assert_eq!(j["schema"], 1);
+    assert_eq!(j["method"], 1);
     assert_eq!(j["command"], serde_json::json!(["sleep", "2.2"]));
     assert_eq!(j["exit_code"], 0);
     assert_eq!(j["gpu"]["name"], "Fake device (diescope test)");
@@ -269,4 +270,87 @@ fn a_sampler_that_hangs_fails_the_measurement_with_gpu_util_alone() {
     assert_eq!(o.status.code(), Some(0), "{err}");
     assert!(err.contains("the sampler stopped responding"), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A records folder: `data/diescope/calibrations` under a new scratch folder.
+fn records(name: &str) -> (PathBuf, PathBuf) {
+    let data = scratch(name);
+    let dir = data.join("diescope/calibrations");
+    std::fs::create_dir_all(&dir).unwrap();
+    (data, dir)
+}
+
+/// A record `calibrate` writes on the fake device from `recording`, as `dir/file`.
+fn record_from(recording: &str, dir: &Path, file: &str) {
+    let out = dir.join(file);
+    let o = Command::new(env!("CARGO_BIN_EXE_diescope"))
+        .args(["calibrate", "--out", out.to_str().unwrap()])
+        .env("DIESCOPE_TEST", "fake-device")
+        .env("DIESCOPE_CALIBRATE_RECORDING", recording)
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+}
+
+/// The report's one calibration note, which `run` also prints, and its `calibration` block,
+/// from `run --report out -- true` with `data` as the data folder.
+fn calibrated(data: &Path) -> (String, serde_json::Value) {
+    let out = data.join("out");
+    let o = Command::new(env!("CARGO_BIN_EXE_diescope"))
+        .args(["run", "--report", out.to_str().unwrap(), "--", "true"])
+        .env("DIESCOPE_TEST", "fake-device")
+        .env("XDG_DATA_HOME", data)
+        .output()
+        .unwrap();
+    let err = stderr(&o);
+    assert_eq!(o.status.code(), Some(0), "{err}");
+    let json = report(&out);
+    let notes = json["notes"].as_array().unwrap();
+    let found: Vec<&str> = (notes.iter().filter_map(|n| n.as_str()))
+        .filter(|n| n.starts_with("Calibration: "))
+        .collect();
+    assert_eq!(found.len(), 1, "{notes:?}");
+    assert!(err.contains(&format!("Note: {}.", found[0])), "{err}");
+    (found[0].to_string(), json["calibration"].clone())
+}
+
+#[test]
+fn a_run_with_no_record_says_its_counters_are_unvalidated() {
+    let data = scratch("cal-none");
+    let (note, block) = calibrated(&data);
+    assert_eq!(
+        note,
+        "Calibration: unvalidated; record: none for this GPU, driver and unit table"
+    );
+    assert_eq!(
+        block,
+        serde_json::json!({ "label": "unvalidated", "record": null, "method": null })
+    );
+    let _ = std::fs::remove_dir_all(&data);
+}
+
+#[test]
+fn a_record_with_no_l1_verdict_reads_validated_and_names_its_method() {
+    let (data, dir) = records("cal-no-l1");
+    record_from("ga10x_a10_l1", &dir, "v.json");
+    let (note, block) = calibrated(&data);
+    assert_eq!(
+        note,
+        "Calibration: validated, L2 peak unconfirmed; pass: Tensor, FP32, Int/logic, \
+         Load/store, L2, DRAM; record: v.json"
+    );
+    assert_eq!(block["label"], "validated, L2 peak unconfirmed");
+    assert_eq!(block["record"], "v.json");
+    assert_eq!(block["method"], 1);
+    let _ = std::fs::remove_dir_all(&data);
+}
+
+#[test]
+fn a_record_with_an_l1_verdict_lists_l1_among_the_passes() {
+    let (data, dir) = records("cal-l1");
+    record_from("ga10x_a10_full_l1", &dir, "w.json");
+    let (note, block) = calibrated(&data);
+    assert!(note.contains("Load/store, L1, L2, DRAM"), "{note}");
+    assert_eq!(block["record"], "w.json");
+    let _ = std::fs::remove_dir_all(&data);
 }
