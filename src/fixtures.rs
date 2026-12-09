@@ -85,6 +85,17 @@ pub(crate) fn extent(samples: &[Sample]) -> (u64, u64) {
     (start, end)
 }
 
+/// A value of a recording's front matter: the text after `key: ` on its first line,
+/// without quotes.
+pub(crate) fn front_value<'a>(front: &'a str, key: &str) -> &'a str {
+    let prefix = format!("{key}: ");
+    let line = front
+        .lines()
+        .find_map(|l| l.trim_start().strip_prefix(&prefix))
+        .unwrap_or_else(|| panic!("no {key} in the front matter"));
+    line.trim_matches('"')
+}
+
 /// A Mac capture's recorded bins, run through the analyzer the capture uses: the layout
 /// its chip gets, the samples and counter rows that come out, and the recorded run's
 /// bounds on the same clock.

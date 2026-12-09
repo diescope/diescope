@@ -363,6 +363,40 @@ fn gpu_util_csv_writes_each_usable_span_cut_to_the_run() {
     );
 }
 
+/// The clocked form adds the clock and the ticks to each span's row, and leaves them blank
+/// for a span no interval was read for.
+#[test]
+fn the_clocked_gpu_util_csv_adds_each_intervals_clock_and_ticks() {
+    let r = recorded();
+    let m = measured(&r);
+    let (t0, s) = (r.start, 1_000_000_000);
+    let util = |a, b| UtilSpan {
+        start_ns: t0 + a * s,
+        end_ns: t0 + b * s,
+        value: 50.0,
+        source: UtilSource::Samples,
+    };
+    let spans = [crate::collect::Span {
+        start_ns: t0,
+        end_ns: t0 + s,
+        mhz_ticks: 400.0 * 600.0,
+        covered: 600,
+        powered: 1_000,
+    }];
+    let csv = gpu_util_clocked_csv(
+        &Input {
+            util: &[util(0, 1), util(1, 2)],
+            ..input(&r, &m)
+        },
+        &spans,
+    );
+    assert_eq!(
+        csv,
+        "t_start_s,t_end_s,gpu_util_pct,source,gpu_clock_mhz,gpu_powered_ticks,\
+         gpu_all_powered_ticks\n0,1,50,nvml-samples,400,600,1000\n1,2,50,nvml-samples,,,\n"
+    );
+}
+
 /// A write that fails leaves no report.json, so a folder that holds one holds the rest.
 #[test]
 fn a_failed_write_leaves_no_report_json() {

@@ -411,6 +411,46 @@ mod runs {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// `--calibration-files`, which `calibrate` passes, adds counters.csv and the run's
+    /// start in nanoseconds to the folder.
+    #[test]
+    fn calibration_files_add_the_counters_and_the_start() {
+        use crate::collect::Capture;
+        let dir = std::env::temp_dir().join(format!("diescope-calfiles-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let layout = one_unit_layout();
+        let layout2 = layout.clone();
+        let gpu = fake::open().with_opt_in(
+            crate::collect::XCTRACE,
+            Box::new(move |_, c: Capture| {
+                let chip = Fake {
+                    fixture: Fixture {
+                        limit_s: c.limit.as_secs(),
+                        ..FIXTURE
+                    },
+                    ..Fake::new(&layout2, &[(0, 100), (100, 200), (200, 300)])
+                };
+                Ok((layout2.clone(), Box::new(chip) as Box<dyn ChipSource>))
+            }),
+        );
+        let args = [
+            "--counters",
+            "xctrace",
+            "--calibration-files",
+            "--report",
+            dir.to_str().unwrap(),
+            "sleep",
+            "0.5",
+        ];
+        let opts = crate::parse_args::<crate::run::Options>(&args).unwrap();
+        crate::run::run_on(opts, gpu).unwrap();
+        let (folder, report) = replayed(&dir);
+        assert!(folder.contains_key("counters.csv"), "{:?}", folder.keys());
+        assert!(folder["counters.csv"].starts_with("t_start_s,t_end_s,counter_id,"));
+        assert!(report["t_start_unix_ns"].as_u64().is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// `--report` pointing at a folder that is not empty refuses before the command runs,
     /// and the source's records are released exactly once.
     #[test]

@@ -16,6 +16,8 @@ report and capture scenarios linked below.
 - In this repository: `diescope run` on a Mac in both shapes, and the report
   folder it writes. `diescope view` reads that folder as it reads any other
   ([local_view](../local_view/)).
+- `diescope calibrate` on a Mac: the known-load check and its record
+  ([05_known_load_check.feature](05_known_load_check.feature)).
 - Out of scope: `setup` lines for the Mac, and any chip-counter source on a Mac
   other than `xctrace`.
 
@@ -50,6 +52,12 @@ the file that holds them.
   those folders once you no longer need them.
   [02_run_with_xctrace.feature](02_run_with_xctrace.feature)
 
+### The known-load check
+
+- Run the FP32 load, the step, the idle level, half duty and the copy loads, judge
+  each and write the record as the scenarios specify.
+  [05_known_load_check.feature](05_known_load_check.feature)
+
 ## Rollout
 
 1. [01_run_without_xctrace.feature](01_run_without_xctrace.feature): GPU-Util
@@ -63,6 +71,9 @@ the file that holds them.
 4. [04_errors.feature](04_errors.feature): the capture flags' limits, missing
    tools, and the runs that write no report. Each scenario ships with the step
    whose flag or reading it names.
+
+5. [05_known_load_check.feature](05_known_load_check.feature): `diescope
+   calibrate` on a Mac, its verdicts and the record `run` reads.
 
 The `@gpu` scenarios need a Mac with Apple silicon, and full Xcode where they
 name it. Those about the Mac itself (no Xcode, no root, a missing tool, a kept

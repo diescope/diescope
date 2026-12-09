@@ -95,7 +95,20 @@ impl Live<'_> {
                 util_label: &|s| self.device.util_label(s),
                 calibration: &m.calibration,
             };
-            if let Err(e) = report::write(dir, &input) {
+            let written = report::write(dir, &input).and_then(|()| {
+                if self.opts.calibration_files {
+                    report::write_calibration_files(
+                        dir,
+                        &input,
+                        &rows,
+                        &discarded,
+                        self.device.spans(),
+                    )
+                } else {
+                    Ok(())
+                }
+            });
+            if let Err(e) = written {
                 return Ok(self.failed(exit, format!("{e:#}")));
             }
             eprintln!("  Report: {}", dir.display());

@@ -40,6 +40,9 @@ joined=$(IFS='|'; printf '%s' "${blocked_words[*]}")
 allow=(
     $'docs/persona.md\trental|rented|vast|runpod\tdescribes the product users and where they rent'
     $'*.sh\t\\$[0-9]\tshell positional parameter, not a price'
+    $'src/collect/apple/calibrate*\t\\$[0-9]\tshell positional parameter in the load wrapper script, not a price'
+    $'src/testdata/*_cal_proof/*/report.json\t\\$[0-9]\tshell positional parameter in the recorded command, not a price'
+    $'src/collect/apple/load.swift\tstorageModePrivate\tMetal storage mode constant'
     $'tests/run_stop.rs\t\\$[0-9]\tshell positional parameter in a test script, not a price'
     $'tests/gpu.rs\t\\$[0-9]\tshell positional parameter in a test script, not a price'
     $'Cargo.lock\tclap_builder\tcrate name clap_builder'

@@ -191,6 +191,7 @@ static FAKE: Lib = Lib {
     number_type: no_type,
     number_get: no_number,
     service_matching: no_matching,
+    service_by_name: no_matching,
     matching_service: no_service,
     entry_property: no_property,
     object_class: no_class,

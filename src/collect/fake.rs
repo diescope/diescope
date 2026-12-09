@@ -29,6 +29,22 @@ pub(crate) fn recording() -> String {
     std::env::var(crate::env::CALIBRATE_RECORDING).unwrap_or_else(|_| "ga10x_a10_full_l1".into())
 }
 
+/// The folder of a Mac calibrate run to judge, when the test hook asks for the fake device
+/// and the recording is `apple:<folder>`.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn apple_replay() -> Option<std::path::PathBuf> {
+    if !requested() {
+        return None;
+    }
+    let recording = recording();
+    recording.strip_prefix("apple:").map(Into::into)
+}
+
+#[cfg(not(any(target_os = "macos", test)))]
+pub(crate) fn apple_replay() -> Option<std::path::PathBuf> {
+    None
+}
+
 pub(crate) fn open() -> Gpu {
     let (architecture, cc) = match std::env::var(crate::env::FAKE_ARCH).as_deref() {
         Ok("Turing") => ("Turing", (7, 5)),

@@ -409,6 +409,34 @@ pub(crate) trait ChipSource {
     }
 }
 
+/// One interval of a source's clock and power readings placed in time. `start_ns` and
+/// `end_ns` are on the caller's clock, whatever it is, as long as a window uses the same.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Span {
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    /// MHz times ticks, summed over the powered states the frequency table covers.
+    pub(crate) mhz_ticks: f64,
+    /// Those ticks.
+    pub(crate) covered: u64,
+    /// Ticks in every powered state, whether or not the frequency table covers it.
+    pub(crate) powered: u64,
+}
+
+impl Span {
+    /// The share of the span inside `start_ns` to `end_ns`, 0 to 1.
+    pub(crate) fn share(&self, start_ns: u64, end_ns: u64) -> f64 {
+        let inside = self
+            .end_ns
+            .min(end_ns)
+            .saturating_sub(self.start_ns.max(start_ns));
+        match self.end_ns.checked_sub(self.start_ns) {
+            Some(len) if len > 0 => inside as f64 / len as f64,
+            _ => 0.0,
+        }
+    }
+}
+
 /// One counter's mean over one bin of a capture: a row of counters.csv.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct CounterRow {
@@ -501,6 +529,12 @@ pub(crate) trait DeviceSource {
     /// that failed after a reading was taken. Empty when there is nothing to say.
     fn util_notes(&self) -> Vec<String> {
         Vec::new()
+    }
+
+    /// The clock and powered ticks of each interval `read_util` read, which `calibrate`
+    /// asks the report to carry; empty when this source reads neither.
+    fn spans(&self) -> &[Span] {
+        &[]
     }
 
     /// Why GPU-Util couldn't be read for the run, when the device never read it; the run
@@ -671,6 +705,21 @@ pub(crate) fn unit_table(id: &Identity) -> Option<String> {
     nvidia::units::key_for(id.architecture.as_deref(), id.compute_capability)
         .map(str::to_string)
         .or_else(|| amd::units::table_key(id.architecture.as_deref(), &id.name))
+        .or_else(|| apple_table(id))
+}
+
+#[cfg(not(any(target_os = "macos", test)))]
+fn apple_table(_: &Identity) -> Option<String> {
+    None
+}
+
+/// A Mac GPU's table: the checked chip's key, else "xctrace". The chip is the name
+/// without its "(N-core GPU)".
+#[cfg(any(target_os = "macos", test))]
+fn apple_table(id: &Identity) -> Option<String> {
+    let chip = apple::units::chip_of(&id.name)?;
+    let checked = apple::units::checked(id.architecture.as_deref(), Some(chip));
+    Some(checked.map_or("xctrace", |c| c.key).to_string())
 }
 
 /// Opens device `index` of `count`, and no other.
