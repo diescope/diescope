@@ -91,9 +91,22 @@ pub(crate) fn recipe_json(r: &Recipe) -> Value {
         Recipe::Metric(a) => json!({ "metric": a }),
         Recipe::MeanOf(a, b) => json!({ "mean_of": [a, b] }),
         Recipe::Scaled { metric, factor } => json!({ "metric": metric, "times": factor }),
+        Recipe::SumOf(a, b) => json!({ "sum_of": [a, b] }),
         Recipe::BytesOverPeak { read, write } => json!({
             "bytes_over_peak": { "read": read, "write": write, "peak": "memory bus width x highest memory clock x 2" }
         }),
+        Recipe::GibPerSecOverPeak {
+            counter,
+            plus,
+            peak_gbs,
+        } => {
+            let mut j =
+                json!({ "counter": counter, "peak_gbs": peak_gbs, "gb_per_gib": 1.073_741_824 });
+            if let Some(plus) = plus {
+                j["plus"] = json!(plus);
+            }
+            json!({ "gib_per_sec_over_peak": j })
+        }
         Recipe::Device { tool, field } => json!({ "device": { "tool": tool, "field": field } }),
         Recipe::Count { metric, quantity } => json!({ "count": metric, "quantity": quantity }),
     }
@@ -110,10 +123,12 @@ fn units_json(layout: &Layout, s: &metrics::Summary) -> Vec<Value> {
                 "key": key,
                 "name": name,
                 "class": layout.class(i).name(),
-                "meaning": collect::catalog::kind_of(&key).map(|k| k.meaning),
+                "meaning": info
+                    .and_then(|u| u.meaning)
+                    .or_else(|| collect::catalog::kind_of(&key).map(|k| k.meaning)),
                 "pct": s.units[i],
                 "available": s.available[i],
-                "recipe": info.map(|u| recipe_json(&u.recipe)),
+                "recipe": info.and_then(|u| u.recipe.as_ref().map(recipe_json)),
                 "note": info.and_then(|u| u.note),
             })
         })
