@@ -3,6 +3,8 @@
 //! GPU-Util doesn't count, holders). The rest of Diescope works only with
 //! these traits and the types here, never with NVML or CUPTI directly.
 
+#[cfg(any(target_os = "macos", test))]
+mod apple;
 pub(crate) mod catalog;
 pub(crate) mod fake;
 pub(crate) mod nvidia;
