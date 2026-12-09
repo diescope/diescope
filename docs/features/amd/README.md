@@ -62,8 +62,6 @@ Supply these MI300X recordings for the `@recorded` scenarios:
 
 ## Open questions
 
-- Matrix's `meaning` and every unit's `recipe` in `report.json`: no scenario pins
-  them until the owner decides them.
 - The MI300X's own note text in [03_notes.feature](03_notes.feature) is `# Proposed`:
   the glitch filter, the HBM source, and the reasons samples are dropped.
 

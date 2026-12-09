@@ -86,6 +86,11 @@ pub(crate) const DRAM: UnitKind = UnitKind {
     meaning: "The GPU's device memory: HBM or GDDR.",
     class: UnitClass::Memory,
 };
+pub(crate) const LDS: UnitKind = UnitKind {
+    slug: "lds",
+    meaning: "On-chip shared memory: LDS on AMD, shared memory on NVIDIA.",
+    class: UnitClass::Memory,
+};
 pub(crate) const VIDEO_ENCODE: UnitKind = UnitKind {
     slug: "video_encode",
     meaning: "The fixed-function video encoder.",
@@ -106,6 +111,7 @@ pub(crate) const CATALOG: &[&UnitKind] = &[
     &L1,
     &L2,
     &DRAM,
+    &LDS,
     &VIDEO_ENCODE,
     &VIDEO_DECODE,
 ];
