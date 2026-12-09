@@ -30,6 +30,9 @@ impl Live<'_> {
             ControlFlow::Break(code) => return Ok(code),
             ControlFlow::Continue(died) => died,
         };
+        if let Some(why) = self.device.util_error() {
+            return Ok(self.failed(exit, why));
+        }
         let m = self.measure(t_end, died);
         let (name, chip) = (
             self.device.identity().name.clone(),
@@ -42,6 +45,8 @@ impl Live<'_> {
             layout: self.counters.layout(),
             elapsed_ns: span_ns(self.t_start, t_end),
             gpu_util: m.gpu_util,
+            gpu_util_label: render::GPU_UTIL,
+            chip_reads: self.counters.reads(),
             util_note: m.util_note.clone(),
             summary: m.summary.as_ref(),
             notes: &m.notes,
@@ -102,7 +107,7 @@ impl Live<'_> {
 
     /// Anything that fails after the command ran still reports how the command ended.
     fn failed(&self, exit: Exit, why: String) -> ExitCode {
-        eprintln!("diescope: {why}");
+        collect::say(format!("diescope: {why}"));
         eprintln!("diescope: the command {}", exit.describe());
         remove_created_dir(self.opts, self.created_dir);
         ExitCode::from(MEASUREMENT_FAILED)
@@ -151,9 +156,15 @@ impl Live<'_> {
         let t_start = self.t_start;
         let layout = self.counters.layout();
         let summary = metrics::summarize(layout, &self.samples, t_start, t_end);
-        let gpu_util =
-            metrics::gpu_util_over_samples(layout, &self.util, &self.samples, t_start, t_end);
+        let reads = self.counters.reads();
+        let gpu_util = gpu_util_window(reads, layout, &self.util, &self.samples, (t_start, t_end));
         let mut notes = self.counters.take_notes();
+        if !reads {
+            notes.push(render::NO_COUNTERS.into());
+        }
+        notes.extend(
+            (self.device.libraries().iter()).map(|(name, version)| format!("{name} {version}")),
+        );
         notes.extend(died);
         notes.extend(self.others.note());
         let util_note = render::util_note(
@@ -173,6 +184,22 @@ impl Live<'_> {
             notes,
             sampler_cpu_s,
         }
+    }
+}
+
+/// GPU-Util over the time the chip samples cover, or, for a source that never reads
+/// counters and so has no samples to restrict it to, over the whole run.
+fn gpu_util_window(
+    reads: bool,
+    layout: &collect::Layout,
+    util: &[collect::UtilSpan],
+    samples: &[collect::Sample],
+    (t_start, t_end): (u64, u64),
+) -> UtilWindow {
+    if reads {
+        metrics::gpu_util_over_samples(layout, util, samples, t_start, t_end)
+    } else {
+        metrics::gpu_util_over_window(util, t_start, t_end)
     }
 }
 

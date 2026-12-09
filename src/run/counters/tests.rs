@@ -146,3 +146,13 @@ fn a_failed_call_keeps_its_samples() {
     assert_eq!(samples.len(), 1);
     assert_eq!(samples[0].values.len(), units::layout().len());
 }
+
+/// A source that reads no counters says so, and keeps no engine readings that nothing
+/// would drain.
+#[test]
+fn a_source_with_no_counters_keeps_no_engine_readings() {
+    let mut off = Counters::new(Box::new(crate::run::tests::NoChip), Layout::empty());
+    off.read_engines(100, vec![Some(1.0)]);
+    assert!(!off.reads());
+    assert!(off.engine_reads.reads.is_empty());
+}

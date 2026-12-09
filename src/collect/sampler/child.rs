@@ -6,7 +6,10 @@ use super::{Cadence, Served};
 use crate::collect::{ChipSource, Sample};
 use crate::env;
 use anyhow::{bail, Context as _, Result};
-use std::io::{BufRead, BufReader, BufWriter, Write};
+use std::io::{BufRead, Write};
+#[cfg(target_os = "linux")]
+use std::io::{BufReader, BufWriter};
+#[cfg(target_os = "linux")]
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -170,7 +173,10 @@ fn raise_sigfpe() {
     // for the decoder's.
     // SAFETY: prctl is variadic; PR_SET_DUMPABLE reads one unsigned long, 0 or 1, and no
     // pointers.
-    unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0 as std::ffi::c_ulong) };
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::prctl(libc::PR_SET_DUMPABLE, 0 as std::ffi::c_ulong)
+    };
     // SAFETY: raise has no preconditions; it delivers SIGFPE to this process, which is
     // the point.
     unsafe { libc::raise(libc::SIGFPE) };
@@ -260,13 +266,17 @@ impl Served for FakeChip {
 /// terminal can't stop it, and stdout goes to stderr, so a library that prints can't
 /// corrupt the protocol, which keeps the original stdout on a descriptor that closes on
 /// exec. Returns the protocol's writer.
+#[cfg(target_os = "linux")]
 fn become_child() -> Result<std::fs::File> {
     use std::os::fd::FromRawFd as _;
     // The signal comes when the thread that spawned this process ends, not the parent
     // process: `run` spawns from its main thread, which lives as long.
     // SAFETY: prctl is variadic; PR_SET_PDEATHSIG reads one unsigned long, a signal
     // number, and no pointers.
-    unsafe { libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as std::ffi::c_ulong) };
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as std::ffi::c_ulong)
+    };
     // The child has its own process group, which the terminal treats as background:
     // with `stty tostop`, a write to it would stop the child with SIGTTOU. Blocked, the
     // write goes through. Threads CUDA and CUPTI start later inherit the mask.
@@ -301,6 +311,7 @@ fn become_child() -> Result<std::fs::File> {
 
 /// Whether the environment lets the fake source run, so it can't stand in for counters
 /// by accident.
+#[cfg(target_os = "linux")]
 fn fake_allowed() -> bool {
     matches!(
         std::env::var(env::TEST).as_deref(),
@@ -309,6 +320,7 @@ fn fake_allowed() -> bool {
 }
 
 /// `diescope sampler`: serves one chip source to the parent until it quits or goes.
+#[cfg(target_os = "linux")]
 pub(crate) fn serve(args: impl Iterator<Item = String>) -> Result<ExitCode> {
     let a = Args::parse(args)?;
     let out = become_child()?;
