@@ -71,7 +71,7 @@ impl Recording {
     pub(super) fn runs(&self, arch: &str, tensor: [&'static str; 2]) -> Result<Vec<UnitRun>> {
         let geometry = self.geometry(tensor);
         if geometry.table.is_some() {
-            bail!("a recording with a unit table has no NVIDIA workloads to judge");
+            return self.amd_runs(geometry);
         }
         let (major, minor) = geometry.cc;
         judge::lanes_per_sm(major, minor).with_context(|| {
@@ -96,6 +96,24 @@ impl Recording {
             let judged = (w.judge)(&points, geometry);
             runs.push(UnitRun {
                 unit: w.unit,
+                points,
+                judged,
+            });
+        }
+        Ok(runs)
+    }
+
+    /// The loads of a recording with a unit table, judged by that table's units.
+    fn amd_runs(&self, geometry: Geometry) -> Result<Vec<UnitRun>> {
+        let mut runs = Vec::new();
+        for j in &judge::amd::JUDGES {
+            let points = self
+                .loads(j.recording_key)
+                .with_context(|| format!("the recording has no \"{}\"", j.recording_key))?;
+            let counted: Vec<Point> = points.iter().map(|p| j.counted(p)).collect();
+            let judged = (j.judge)(&counted, geometry);
+            runs.push(UnitRun {
+                unit: j.unit,
                 points,
                 judged,
             });
@@ -149,3 +167,6 @@ pub(super) fn parse(text: &str) -> Result<Recording> {
     }
     Ok(r)
 }
+
+#[cfg(test)]
+mod tests;

@@ -185,7 +185,8 @@ type Implied = Box<dyn Fn(&Point) -> Option<(&'static str, f64)>>;
 /// a GPU keyed by one, over the work as they count it, else by the unit's workload.
 fn implied_of(unit: &str, geometry: Geometry) -> Option<Implied> {
     if geometry.table.is_some() {
-        return None;
+        let j = judge::amd::JUDGES.iter().find(|j| j.unit == unit)?;
+        return Some(Box::new(move |p| (j.implied)(&j.counted(p), geometry)));
     }
     let w = WORKLOADS.iter().find(|w| w.unit == unit)?;
     Some(Box::new(move |p| (w.implied)(p, geometry)))

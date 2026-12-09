@@ -18,8 +18,12 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+mod calibrate;
 mod counting;
 mod sdk;
+
+#[allow(unused_imports)]
+pub(crate) use calibrate::{calibrate_layout, open_calibrate};
 
 pub(crate) use sdk::probe as sdk_version;
 
@@ -50,6 +54,18 @@ impl RocprofChip {
         cus: f64,
         interval: Duration,
         hbm: Hbm,
+    ) -> Result<Self> {
+        Self::open_counted(bus_id, arch, cus, interval, hbm, Vec::new())
+    }
+
+    /// `open`, with each sample also carrying the increase of the `COUNTERS` at `counts`.
+    fn open_counted(
+        bus_id: &str,
+        arch: &str,
+        cus: f64,
+        interval: Duration,
+        hbm: Hbm,
+        counts: Vec<usize>,
     ) -> Result<Self> {
         let (domain, loc) = location(bus_id)?;
         let (agent, ctx, version) = load(domain, loc, bus_id)?;
@@ -84,11 +100,12 @@ impl RocprofChip {
             records: records as usize,
             retry_wait: Duration::from_millis(20),
         });
-        Ok(Self::with(
-            counting, slots, cus, hbm, arch, version, interval,
+        Ok(Self::with_counts(
+            counting, slots, cus, hbm, arch, version, interval, counts,
         ))
     }
 
+    #[cfg(test)]
     fn with(
         counting: Box<dyn Counting>,
         slots: Vec<Slot>,
@@ -97,6 +114,29 @@ impl RocprofChip {
         arch: &str,
         version: String,
         interval: Duration,
+    ) -> Self {
+        Self::with_counts(
+            counting,
+            slots,
+            cus,
+            hbm,
+            arch,
+            version,
+            interval,
+            Vec::new(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn with_counts(
+        counting: Box<dyn Counting>,
+        slots: Vec<Slot>,
+        cus: f64,
+        hbm: Hbm,
+        arch: &str,
+        version: String,
+        interval: Duration,
+        counts: Vec<usize>,
     ) -> Self {
         RocprofChip {
             shared: Arc::new(Shared {
@@ -107,6 +147,7 @@ impl RocprofChip {
                 }),
                 slots,
                 cus,
+                counts,
                 hbm: hbm.read,
                 hbm_restart: hbm.restart,
                 state: Mutex::new(State::default()),
@@ -207,7 +248,7 @@ impl ChipSource for RocprofChip {
 
 impl Served for RocprofChip {
     fn values(&self) -> usize {
-        UNITS.len() + DIAGNOSTICS.len()
+        UNITS.len() + DIAGNOSTICS.len() + self.shared.counts.len()
     }
 
     fn room(&self) -> Option<u32> {

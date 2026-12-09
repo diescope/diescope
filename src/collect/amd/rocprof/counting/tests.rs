@@ -104,6 +104,7 @@ fn shared(replay: Replay, hbm: Result<f64, String>) -> Shared {
             on: false,
             epoch: 0,
         }),
+        counts: Vec::new(),
         slots: (0..COUNTERS.len())
             .map(|i| Slot {
                 id: i as u64,

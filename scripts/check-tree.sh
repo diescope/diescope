@@ -46,6 +46,7 @@ allow=(
     $'scripts/site-fixtures.py\tlambda run\tpython lambda, not a rental'
     $'README.md\t~/\\.(cache|cargo|local/share/diescope)\tdocumented user-home install and cache folders'
     $'CHANGELOG.md\t~/\\.local/share/diescope\tdocumented user-home folder'
+    $'src/calibrate/testdata/README.md\ton a rented box\tthe provenance line of a recording names how its run was made'
     $'docs/features/*\t~/(\\.cache|\\.local/share/diescope|fleet)\tdocumented user-home folders and an example folder'
     $'src/collect/apple/testdata/*\tprivate memory accesses\tApple\'s counter description'
     $'src/*\t~/\\.(cache|local/share/diescope)\tdocumented user-home folders in help and install text'

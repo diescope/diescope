@@ -14,6 +14,7 @@ use super::launch::{Buffer, Context, Function};
 use anyhow::Result;
 use std::fmt::Write as _;
 
+pub(super) mod amd;
 pub(super) mod dram;
 pub(super) mod int;
 pub(super) mod l1;
@@ -516,9 +517,8 @@ pub(super) const MEASURED: [Measured; 42] = [
         copied_from: None,
         per_step: None,
     },
-    // The five unit names below match consts in `judge::amd` and `judge::hbm`.
     Measured {
-        unit: "Matrix",
+        unit: judge::amd::MATRIX,
         set_by: "Starting value, not measured by calibrate: the ceiling is 90% of the documented 2048 FP16 FLOPs per CU per clock; 90% is the NVIDIA pipes' ceiling",
         on: On::Table("gfx942"),
         ceiling_pct: 90.0,
@@ -529,7 +529,7 @@ pub(super) const MEASURED: [Measured; 42] = [
         per_step: None,
     },
     Measured {
-        unit: "Vector (FP32, int)",
+        unit: judge::amd::VECTOR,
         set_by: "Set from the run, by the 9.0 L2 row's rule (the largest multiple of 5 at or below the lowest reading minus 2): the scalar FMA load reads 100.07 to 100.11% at 1.63 vector instructions per CU per clock, which is that load's issue rate and not a documented peak, so the reading stays a lower bound; 100.07 - 2 = 98.07, so 95 (MI300X VF, ROCm 7.2.4, 2026-12-05, three runs)",
         on: On::Table("gfx942"),
         ceiling_pct: 95.0,
@@ -540,7 +540,7 @@ pub(super) const MEASURED: [Measured; 42] = [
         per_step: None,
     },
     Measured {
-        unit: "L2",
+        unit: judge::amd::L2,
         set_by: "Starting value, not measured by calibrate: AMD publishes no L2 peak, so the ceiling is a placeholder the first run sets, at the H100 L2 row's 60%",
         on: On::Table("gfx942"),
         ceiling_pct: 60.0,
@@ -551,7 +551,7 @@ pub(super) const MEASURED: [Measured; 42] = [
         per_step: None,
     },
     Measured {
-        unit: "LDS",
+        unit: judge::amd::LDS,
         set_by: "Set from the run, by the 9.0 L2 row's rule (the largest multiple of 5 at or below the lowest reading minus 2): MI300X VF reads 97.46 to 97.68% of the 128 bytes per CU per clock rocprof-compute gives, each load within tolerance of the work it launched; 97.46 - 2 = 95.46, so 95 (ROCm 7.2.4, 2026-12-05, three runs)",
         on: On::Table("gfx942"),
         ceiling_pct: 95.0,
@@ -562,7 +562,7 @@ pub(super) const MEASURED: [Measured; 42] = [
         per_step: None,
     },
     Measured {
-        unit: "HBM",
+        unit: judge::hbm::UNIT,
         set_by: "Set from the run, by the 9.0 L2 row's rule (the largest multiple of 5 at or below the lowest reading minus 2): AMD publishes no value for amd-smi's HBM figure at 100% and the stream copy reads 72.76 to 74.56%, so the reading stays a lower bound; 72.76 - 2 = 70.76, so 70 (MI300X VF, ROCm 7.2.4, 2026-12-05, three runs)",
         on: On::Table("gfx942"),
         ceiling_pct: 70.0,

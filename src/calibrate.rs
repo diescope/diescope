@@ -16,6 +16,7 @@ pub(crate) mod judge;
 mod kernels;
 mod launch;
 mod live;
+mod live_amd;
 #[allow(dead_code)]
 pub(crate) mod lookup;
 mod record;
@@ -35,8 +36,9 @@ pub(crate) const USAGE: &str = "\
 Usage: diescope calibrate [--device N] [--out FILE] [--quick] [--allow-no-fan]
                           [--allow-vm]
 
-Checks the chip counters, on NVIDIA GPUs only: drives FP32, DRAM, Int/logic,
-Load/store, Tensor and L2 each with a workload whose work Diescope counts itself, at full
+Checks the chip counters, on NVIDIA GPUs and AMD Instinct MI300X (gfx942): drives FP32,
+DRAM, Int/logic, Load/store, Tensor and L2 on NVIDIA, and Matrix, Vector, L2, LDS and HBM
+on AMD, each with a workload whose work Diescope counts itself, at full
 load and on fewer SMs, and checks that the counter reads what that work implies. Takes
 under a minute and keeps the GPU fully busy, so nothing else should run on it. A unit of
 the table with no workload is listed as not calibrated.
@@ -56,7 +58,8 @@ Options:
                cooling or the other tenants
 
 calibrate also refuses a GPU that other processes compute on, and a Turing GPU, which
-has no workloads: it runs on Ampere, Ada, Hopper and Blackwell.
+has no workloads: it runs on Ampere, Ada, Hopper, Blackwell and the MI300X. The NVIDIA
+checks of a GPU's fan, VM and other processes are not made on AMD.
 
 Exit status: 0 when every unit checked passed, 1 when one failed or was inconclusive.";
 
@@ -95,7 +98,8 @@ pub(crate) fn run(opts: Options) -> Result<ExitCode> {
     };
     let id = gpu.device.identity();
     let unit_table = refuse::unit_table(id)?;
-    if !replay {
+    let amd = id.architecture.as_deref().is_some_and(refuse::is_amd);
+    if !replay && !amd {
         let facts = refuse::read(id.index, opts.allow_no_fan, opts.allow_vm)?;
         for warning in refuse::decide(&facts).map_err(anyhow::Error::msg)? {
             eprintln!("diescope: {warning}");
@@ -143,7 +147,11 @@ pub(crate) fn run(opts: Options) -> Result<ExitCode> {
         replayed = Some(collect::layout_for(&recorded));
         (r.geometry(tensor), r.runs(arch, tensor)?)
     } else {
-        let live = live::run(&gpu, steps, opts.quick)?;
+        let live = if amd {
+            live_amd::run(&gpu, steps, opts.quick)?
+        } else {
+            live::run(&gpu, steps, opts.quick)?
+        };
         info.chip = live.chip;
         heat_limit = live.heat_limit;
         (live.geometry, live.runs)

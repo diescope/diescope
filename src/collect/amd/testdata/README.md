@@ -45,6 +45,5 @@ in the version files are the capture script's own wrapper lines. Nothing was cut
 | Fixture | Reason |
 |---|---|
 | `amdsmi-copy-acc.csv` | needs a copy workload and amd-smi's accumulator; neither ran |
-| `calib-*.csv` | calibrate is out of scope; no calibration ran |
 | `rocprof-abi-1.1.0-headers.txt`, `rocprof-abi-1.4.1.txt` | printouts made on other machines, not on this box |
 | `amdsmi-fma-start.csv` | amd-smi's poll stream was captured as a text table (`amdsmi-monitor-run*.txt`), not as a CSV |

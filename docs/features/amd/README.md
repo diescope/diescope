@@ -50,6 +50,8 @@ diagnostics from rocprofiler-sdk's device counting service.
 - [04_version_refusals.feature](04_version_refusals.feature): rocprofiler-sdk and
   libamd_smi versions, and a missing library.
 - [05_errors.feature](05_errors.feature): GPUs, modes and readings without a table.
+- [06_calibrate.feature](06_calibrate.feature): `diescope calibrate` on an MI300X: the
+  five units judged, the recorded run's verdicts, and the refusals.
 
 ## Recordings
 

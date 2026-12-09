@@ -313,3 +313,18 @@ fn every_compute_capability_calibrate_accepts_has_a_row_for_every_workload() {
     }
     assert_eq!(accepted, 7);
 }
+
+#[test]
+fn every_workload_has_a_row_and_no_row_names_another_unit() {
+    for w in &WORKLOADS {
+        assert!(MEASURED.iter().any(|m| m.unit == w.unit), "{}", w.unit);
+    }
+    for m in &MEASURED {
+        let workload = WORKLOADS.iter().any(|w| w.unit == m.unit);
+        let judged = crate::calibrate::judge::amd::JUDGES
+            .iter()
+            .any(|j| j.unit == m.unit);
+        let table = matches!(m.on, On::Table(_));
+        assert!(if table { judged } else { workload }, "{}", m.unit);
+    }
+}
