@@ -166,15 +166,6 @@ fn a_sample_dropped_at_a_drain_on_the_window_edge_is_not_a_dropped_source() {
     assert_eq!(judge::judge(&[p], g).verdict, Verdict::Pass);
 }
 
-/// Where a count is among the layout's: the table's DRAM bytes, then the calibrate counts.
-fn count_at(layout: &Layout, metric: &str) -> usize {
-    let metrics = layout.counts.iter().map(|c| match c.recipe {
-        Recipe::Count { metric, .. } => metric,
-        _ => "",
-    });
-    metrics.into_iter().position(|m| m == metric).unwrap()
-}
-
 /// A load with `blank` unit blanked in every second sample: `sampled_s` is the
 /// calibrated unit's own coverage, so another unit's blanks don't lower it.
 fn blanked_load(blank: usize) -> Point {
@@ -302,4 +293,96 @@ fn realtime_stamps_through_finish_give_coverage_duration_and_clock() {
     assert_eq!(p.window_s, 0.1);
     assert!((p.clock_mhz.unwrap() - 1900.0).abs() < 1e-9);
     assert!(p.smids_distinct);
+}
+
+/// A one-second load on the Ampere layout with the calibrate counts, 100 samples of 10 ms
+/// whose counts `edit` sets: it gets the sample's index and its count values, which are 0
+/// to begin with.
+fn counted_load(edit: impl Fn(usize, &mut [f64])) -> (Point, Layout) {
+    let mut layout = layout();
+    let table = TABLES.iter().find(|t| t.key == "Ampere").unwrap();
+    layout.counts.extend(table.calibrate_counts());
+    let first = layout.diagnostic_range().end - layout.engines.len();
+    let samples: Vec<Sample> = (0..100)
+        .map(|i| {
+            let mut s = sample(&layout, i as u64 * 10, 10, 100.0);
+            s.values.resize(layout.len() - layout.engines.len(), 0.0);
+            edit(i, &mut s.values[first..]);
+            s
+        })
+        .collect();
+    (finished(&layout, samples, 1.0), layout)
+}
+
+#[test]
+fn a_load_missing_a_count_it_does_not_judge_notes_it_and_keeps_its_verdict() {
+    let lts = "lts__cycles_elapsed.sum";
+    let at = count_at(&counted_load(|_, _| {}).1, lts);
+    let (p, _) = counted_load(|_, v| v[at] = f64::NAN);
+    assert!(!p.count_rates.contains_key(lts));
+    assert_eq!(p.count_shortfalls[lts], "no reading");
+    assert!(p.notes.contains(&format!("count {lts}: no reading")));
+    let g = geometry();
+    let (whole, _) = counted_load(|_, _| {});
+    let (kept, was) = (judge::judge(&[p], g), judge::judge(&[whole], g));
+    assert_eq!(kept.verdict, was.verdict);
+    assert_eq!(kept.checks, was.checks);
+}
+
+#[test]
+fn a_count_that_starts_late_is_a_shortfall_for_its_edge_gap() {
+    let lsu = "sm__inst_executed_pipe_lsu.sum";
+    let at = count_at(&counted_load(|_, _| {}).1, lsu);
+    let (p, _) = counted_load(|i, v| {
+        v[at] = if i < 10 { f64::NAN } else { 1.0 };
+    });
+    assert!(
+        p.count_shortfalls[lsu].starts_with("first sample 0.100 s"),
+        "{:?}",
+        p.count_shortfalls
+    );
+}
+
+#[test]
+fn a_count_read_in_only_the_first_sample_is_a_shortfall_not_a_rate() {
+    let lsu = "sm__inst_executed_pipe_lsu.sum";
+    let layout = counted_load(|_, _| {}).1;
+    let at = count_at(&layout, lsu);
+    let (p, _) = counted_load(|i, v| {
+        v[at] = if i == 0 { 7.0 } else { f64::NAN };
+    });
+    assert!(!p.count_rates.contains_key(lsu));
+    let why = "samples cover 1.0% of the counter window; minimum: 80%";
+    assert_eq!(p.count_shortfalls[lsu], why);
+    assert!(p.notes.contains(&format!("count {lsu}: {why}")));
+    let g = geometry();
+    let j = judge::lsu::judge(&[p], g);
+    assert_eq!(j.verdict, Verdict::Inconclusive);
+    assert!(j
+        .reasons
+        .contains(&format!("Load/store at 4 SMs: the count {lsu}: {why}")));
+}
+
+#[test]
+fn a_loads_count_rates_are_the_layouts_counts_over_the_counter_window() {
+    let (p, layout) = counted_load(|_, v| {
+        let at = v.len() - 2;
+        v[at] = 5.0;
+    });
+    assert_eq!(p.unit_readings["FP32"], 100.0);
+    assert_eq!(p.unit_readings["Load/store"], 0.0);
+    assert_eq!(p.unit_readings.len(), layout.chip_units.len());
+    assert_eq!(p.count_rates["sm__cycles_elapsed.sum"], 500.0);
+    assert_eq!(p.count_rates["sm__inst_executed_pipe_lsu.sum"], 0.0);
+    assert_eq!(p.count_rates.len(), layout.counts.len());
+    assert!(p.count_shortfalls.is_empty());
+}
+
+/// Where a count is among the layout's: the table's DRAM bytes, then the calibrate counts.
+fn count_at(layout: &Layout, metric: &str) -> usize {
+    let metrics = layout.counts.iter().map(|c| match c.recipe {
+        Recipe::Count { metric, .. } => metric,
+        _ => "",
+    });
+    metrics.into_iter().position(|m| m == metric).unwrap()
 }

@@ -187,6 +187,65 @@ fn the_implied_peak_is_per_sm_cycle_whatever_the_clock() {
     assert_eq!(implied_peak(&a, g), implied_peak(&b, g));
 }
 
+fn gb205() -> Vec<Point> {
+    let r = crate::calibrate::recording::parse(include_str!("../../testdata/gb205_l1.json"));
+    r.unwrap().loads("l1_loads").unwrap()
+}
+
+#[test]
+fn the_recorded_gb205_loads_pass_at_one_wavefront_per_sm_cycle() {
+    let j = judge(&gb205(), G);
+    assert_eq!(j.verdict, Verdict::Pass, "{:?}", j.reasons);
+    assert!(j
+        .checks
+        .contains(&"L1 peak: 1.00 wavefronts per SM per cycle".to_string()));
+    assert!(j
+        .checks
+        .iter()
+        .any(|l| l.starts_with("L1 implied peak spread: 0.1% across 2584 to 2794 MHz")));
+}
+
+fn run_loads(text: &str) -> Vec<Point> {
+    let r = crate::calibrate::recording::parse(text).unwrap();
+    r.loads("l1_loads").unwrap()
+}
+
+#[test]
+fn the_three_recorded_gb205_runs_read_99_78_to_99_81_and_each_passes() {
+    let runs = [
+        (include_str!("../../testdata/gb205_l1.json"), 99.8114),
+        (include_str!("../../testdata/gb205_l1_run2.json"), 99.7936),
+        (include_str!("../../testdata/gb205_l1_run3.json"), 99.7761),
+    ];
+    for (text, want) in runs {
+        let points = run_loads(text);
+        let full = points[0].counter_pct.unwrap();
+        assert!((full - want).abs() < 0.0005, "{full}");
+        let j = judge(&points, G);
+        assert_eq!(j.verdict, Verdict::Pass, "{:?}", j.reasons);
+        assert!(j
+            .checks
+            .contains(&"L1 peak: 1.00 wavefronts per SM per cycle".to_string()));
+        assert!(j
+            .checks
+            .iter()
+            .any(|l| l.contains("implied peak spread: 0.")));
+    }
+}
+
+#[test]
+fn the_recorded_gb205_loads_with_their_counts_doubled_fail() {
+    let mut points = gb205();
+    for p in &mut points {
+        *p.count_rates.get_mut(COUNT).unwrap() *= 2.0;
+    }
+    let j = judge(&points, G);
+    assert_eq!(j.verdict, Verdict::Fail);
+    assert!(j
+        .reasons
+        .contains(&"L1 counted over launched at 46 SMs: 2.00; tolerance: 1%".to_string()));
+}
+
 #[test]
 fn a_single_load_with_a_doubled_count_fails_rather_than_reading_inconclusive() {
     let mut points = loads();

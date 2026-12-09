@@ -13,6 +13,7 @@ use anyhow::Result;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::calibrate) enum StampClock {
     GlobalTimer,
+    #[allow(dead_code)]
     Realtime,
 }
 

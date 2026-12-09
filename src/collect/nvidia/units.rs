@@ -98,6 +98,97 @@ const COUNTS: &[Count] = &[Count {
     },
 }];
 
+/// A count calibrate reads beside a table: the unit it is for, its metric, and what it counts.
+const fn calibrate_count(
+    unit: &'static str,
+    metric: &'static str,
+    quantity: &'static str,
+) -> Count {
+    Count {
+        unit,
+        recipe: Recipe::Count { metric, quantity },
+    }
+}
+
+/// What the calibrate pass adds beside a table (`UnitTable::calibrate_counts`): the `.sum`
+/// count and the `.sum.peak_sustained_elapsed` of Load/store, L1, L2 and Tensor, and the
+/// elapsed cycles of the SMs and the L2 slices, so a record says what peak each counter
+/// was a share of. The Tensor pair is the second version's on Ada.
+const fn calibrate_counts_with(tensor: [&'static str; 2]) -> [Count; 10] {
+    [
+        calibrate_count(
+            "load_store",
+            "sm__inst_executed_pipe_lsu.sum",
+            "warp instructions",
+        ),
+        calibrate_count(
+            "load_store",
+            "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
+            "warp instructions",
+        ),
+        calibrate_count("l1", "l1tex__data_pipe_lsu_wavefronts.sum", "wavefronts"),
+        calibrate_count(
+            "l1",
+            "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
+            "wavefronts",
+        ),
+        calibrate_count("l2", "lts__t_sectors.sum", "sectors"),
+        calibrate_count("l2", "lts__t_sectors.sum.peak_sustained_elapsed", "sectors"),
+        calibrate_count("tensor", tensor[0], "cycles"),
+        calibrate_count("tensor", tensor[1], "cycles"),
+        calibrate_count("sm", "sm__cycles_elapsed.sum", "cycles"),
+        calibrate_count("lts", "lts__cycles_elapsed.sum", "cycles"),
+    ]
+}
+
+const CALIBRATE_COUNTS: [Count; 10] = calibrate_counts_with([
+    "sm__pipe_tensor_cycles_active_realtime.sum",
+    "sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed",
+]);
+/// GA100's and GH100's: L2's sectors are the SMs' (`L2_GA100`, `L2_GH100`), with
+/// the plain count beside them, so a record shows what crossed between partitions.
+const CALIBRATE_COUNTS_GA100: [Count; 11] = [
+    calibrate_count(
+        "load_store",
+        "sm__inst_executed_pipe_lsu.sum",
+        "warp instructions",
+    ),
+    calibrate_count(
+        "load_store",
+        "sm__inst_executed_pipe_lsu.sum.peak_sustained_elapsed",
+        "warp instructions",
+    ),
+    calibrate_count("l1", "l1tex__data_pipe_lsu_wavefronts.sum", "wavefronts"),
+    calibrate_count(
+        "l1",
+        "l1tex__data_pipe_lsu_wavefronts.sum.peak_sustained_elapsed",
+        "wavefronts",
+    ),
+    calibrate_count("l2", "lts__t_sectors_srcunit_tex.sum", "sectors"),
+    calibrate_count(
+        "l2",
+        "lts__t_sectors_srcunit_tex.sum.peak_sustained_elapsed",
+        "sectors",
+    ),
+    calibrate_count("l2", "lts__t_sectors.sum", "sectors"),
+    calibrate_count(
+        "tensor",
+        "sm__pipe_tensor_cycles_active_realtime.sum",
+        "cycles",
+    ),
+    calibrate_count(
+        "tensor",
+        "sm__pipe_tensor_cycles_active_realtime.sum.peak_sustained_elapsed",
+        "cycles",
+    ),
+    calibrate_count("sm", "sm__cycles_elapsed.sum", "cycles"),
+    calibrate_count("lts", "lts__cycles_elapsed.sum", "cycles"),
+];
+const CALIBRATE_COUNTS_ADA: [Count; 10] = calibrate_counts_with([
+    "sm__pipe_tensor_cycles_active_realtime_v2.sum",
+    "sm__pipe_tensor_cycles_active_realtime_v2.sum.peak_sustained_elapsed",
+]);
+
 /// DRAM throughput, the higher of DRAM active cycles and bytes moved: how busy DRAM is,
 /// rather than the bytes it moved.
 const DRAM_THROUGHPUT: (&str, &str, &str) = (
@@ -525,12 +616,51 @@ impl UnitTable {
 
     /// The plan, for a GPU whose memory moves at most `memory_peak` bytes per second. A
     /// table with a unit read as traffic needs it, or this is an error saying so.
+    #[cfg(test)]
     pub(crate) fn plan(&self, memory_peak: Option<f64>) -> Result<Plan, String> {
+        self.plan_with(memory_peak, &[])
+    }
+
+    /// `plan`, with `extra` counts after the table's own.
+    pub(crate) fn plan_with(
+        &self,
+        memory_peak: Option<f64>,
+        extra: &[Count],
+    ) -> Result<Plan, String> {
         let units: Vec<(&str, Recipe)> = self.units.iter().map(|u| (u.name, u.recipe)).collect();
         let diagnostics: Vec<(&str, Recipe)> = (self.diagnostic_names().into_iter())
             .zip(self.diagnostic_metrics().map(Recipe::Metric))
             .collect();
-        Plan::new(&units, &diagnostics, self.counts, memory_peak)
+        let counts: Vec<Count> = self.counts.iter().chain(extra).copied().collect();
+        Plan::new(&units, &diagnostics, &counts, memory_peak)
+    }
+
+    /// The names of the Tensor count and its peak among `calibrate_counts`: the family
+    /// the table collects them under.
+    pub(crate) fn tensor_counts(&self) -> [&'static str; 2] {
+        let mut names = (self.calibrate_counts().iter())
+            .filter(|c| c.unit == "tensor")
+            .filter_map(|c| match c.recipe {
+                Recipe::Count { metric, .. } => Some(metric),
+                _ => None,
+            });
+        [names.next().unwrap_or(""), names.next().unwrap_or("")]
+    }
+
+    /// The counts the calibrate pass adds to this table's: the sectors the SMs sent where
+    /// calibrate judges L2 on them (GA100, Hopper, GB100), and the second version's Tensor
+    /// pair on Ada.
+    pub(crate) fn calibrate_counts(&self) -> &'static [Count] {
+        let v2 = self.units.iter().any(|u| {
+            matches!(u.recipe, Recipe::Metric(m) if m.contains("tensor_cycles_active_realtime_v2"))
+        });
+        if matches!(self.key, "Ampere GA100" | "Hopper" | "Blackwell GB100") {
+            &CALIBRATE_COUNTS_GA100
+        } else if v2 {
+            &CALIBRATE_COUNTS_ADA
+        } else {
+            &CALIBRATE_COUNTS
+        }
     }
 
     /// Diagnostics, as (name, metric), whose metric no unit or count reads. Only these may
@@ -592,6 +722,11 @@ pub(crate) fn key_for(arch: Option<&str>, cc: Option<(u32, u32)>) -> Option<&'st
         .find(|t| cc.is_some_and(|c| t.compute.contains(&c)))
         .or_else(|| of_arch().find(|t| t.compute.is_empty()))
         .map(|t| t.key)
+}
+
+/// The table with key `key` (`key_for`).
+pub(crate) fn table_by_key(key: Option<&str>) -> Option<&'static UnitTable> {
+    TABLES.iter().find(|t| Some(t.key) == key)
 }
 
 /// The layout of table `key` (`key_for`), or the base layout when no table has it. Every

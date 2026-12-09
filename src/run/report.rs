@@ -18,6 +18,8 @@ use std::path::Path;
 
 /// The layout of `report.json`, which changes when a field's name or meaning does.
 pub(crate) const SCHEMA: u32 = 1;
+/// The method version a calibration record names.
+pub(crate) const METHOD: u32 = 1;
 
 /// Everything one report needs, gathered by `run`.
 pub(super) struct Input<'a> {
