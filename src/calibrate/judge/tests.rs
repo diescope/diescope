@@ -30,19 +30,6 @@ fn an_empty_measurement_is_inconclusive() {
     assert_eq!(j.reasons, ["nothing was measured"]);
 }
 
-mod dram_tests {
-    use super::*;
-
-    const G: Geometry = Geometry {
-        cc: (12, 0),
-        table: None,
-        sms: 1,
-        lanes: 1,
-        alu_peak: None,
-        tensor: crate::calibrate::judge::FIRST_VERSION,
-    };
-}
-
 #[test]
 fn a_load_keeps_its_buffer_bytes_and_copies_in_the_record() {
     let p = Point {

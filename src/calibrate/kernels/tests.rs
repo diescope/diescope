@@ -291,3 +291,25 @@ fn only_the_matrix_and_l2_gfx942_rows_are_still_starting_values() {
         assert_eq!(starting, ["Matrix", "L2"].contains(&m.unit), "{}", m.unit);
     }
 }
+
+#[test]
+fn every_compute_capability_calibrate_accepts_has_a_row_for_every_workload() {
+    let mut accepted = 0;
+    for major in 0..20 {
+        for minor in 0..10 {
+            if crate::calibrate::refuse::family((major, minor)).is_none() {
+                continue;
+            }
+            accepted += 1;
+            for w in &WORKLOADS {
+                let cc = (major, minor);
+                assert!(
+                    crate::calibrate::judge::measured(w.unit, cc).is_some(),
+                    "{} has no row on {major}.{minor}",
+                    w.unit
+                );
+            }
+        }
+    }
+    assert_eq!(accepted, 7);
+}

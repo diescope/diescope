@@ -30,6 +30,8 @@ pub(crate) struct Args {
     pub(crate) values: usize,
     /// The GPU's peak memory bandwidth, bytes per second, when the parent knows it.
     pub(crate) memory_peak: Option<f64>,
+    /// Sample the table's calibrate counts too (`UnitTable::calibrate_counts`).
+    pub(crate) calibrate_counts: bool,
     /// A synthetic source for tests: samples per drain (0 for as many as the time since
     /// the last drain holds), and the drain that raises SIGFPE or hangs, if one does.
     pub(crate) fake: Option<usize>,
@@ -98,6 +100,7 @@ impl Args {
                     let s = v()?;
                     a.memory_peak = Some(s.parse().with_context(|| format!("{k} {s}"))?);
                 }
+                "--calibrate-counts" => a.calibrate_counts = true,
                 "--fake" => a.fake = Some(num()? as usize),
                 "--fake-crash-after" => a.crash_after = Some(num()?),
                 "--fake-hang-after" => a.hang_after = Some(num()?),
@@ -359,6 +362,7 @@ pub(crate) fn serve(args: impl Iterator<Item = String>) -> Result<ExitCode> {
                     cadence,
                     a.values,
                     a.memory_peak,
+                    a.calibrate_counts,
                 ),
             }
         }

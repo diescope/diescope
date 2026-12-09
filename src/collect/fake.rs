@@ -17,6 +17,18 @@ pub(crate) fn requested() -> bool {
     std::env::var(crate::env::TEST).as_deref() == Ok(HOOK_VALUE)
 }
 
+/// Whether `calibrate` replays a recording: `DIESCOPE_CALIBRATE_RECORDING` is set, or the
+/// test hook asks for the fake device.
+pub(crate) fn replaying() -> bool {
+    requested() || std::env::var_os(crate::env::CALIBRATE_RECORDING).is_some()
+}
+
+/// The recording `calibrate` judges: the one `DIESCOPE_CALIBRATE_RECORDING` names, or
+/// `ga10x_a10_full_l1`.
+pub(crate) fn recording() -> String {
+    std::env::var(crate::env::CALIBRATE_RECORDING).unwrap_or_else(|_| "ga10x_a10_full_l1".into())
+}
+
 pub(crate) fn open() -> Gpu {
     let (architecture, cc) = match std::env::var(crate::env::FAKE_ARCH).as_deref() {
         Ok("Turing") => ("Turing", (7, 5)),

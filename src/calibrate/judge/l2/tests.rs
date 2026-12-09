@@ -277,3 +277,27 @@ fn a_load_without_the_peak_count_keeps_its_reading() {
     read_counts(&mut p, G);
     assert_eq!(p.counter_pct, Some(55.0));
 }
+
+#[test]
+fn the_counts_the_judge_reads_are_the_ones_each_table_samples() {
+    use crate::collect::nvidia::units::TABLES;
+    for (key, cc) in [
+        ("Ampere GA100", (8, 0)),
+        ("Hopper", (9, 0)),
+        ("Blackwell", (12, 0)),
+        ("Ampere", (8, 6)),
+    ] {
+        let table = TABLES.iter().find(|t| t.key == key).unwrap();
+        let sampled: Vec<&str> = (table.calibrate_counts().iter())
+            .filter_map(|c| match c.recipe {
+                crate::collect::Recipe::Count { metric, .. } => Some(metric),
+                _ => None,
+            })
+            .collect();
+        let (sectors, peak) = sector_counts(cc);
+        assert!(
+            sampled.contains(&sectors) && sampled.contains(&peak),
+            "{key}"
+        );
+    }
+}

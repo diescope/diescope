@@ -11,10 +11,6 @@ pub(super) fn blocks_span(smid: u64, from: u64, to: u64, ns: u64) -> Stamp {
     }
 }
 
-pub(super) fn recorded(json: &str) -> Timing {
-    serde_json::from_str(json).unwrap()
-}
-
 #[test]
 fn loads_are_all_sms_then_half_a_quarter_and_one() {
     assert_eq!(block_counts(72), [72, 36, 18, 1]);

@@ -1,7 +1,6 @@
 //! Tests of the batch loop against a simulated GPU and recorded loads.
 
 use super::*;
-use crate::calibrate::rig::tests::recorded;
 
 /// A simulated GPU and counter source for the batch loop: batches run back to back, the
 /// `n`th queued taking `lengths_ms[n]` (the last repeats); a wait advances the clock to
@@ -89,31 +88,6 @@ fn replay(lengths_ms: Vec<f64>, drains_ms: &[f64], pool: usize) -> (Sim, Batches
     };
     let out = run_batches(&mut sim, pace, &mut Point::default()).unwrap();
     (sim, out)
-}
-
-fn recorded_drains_ms(json: &str) -> Vec<f64> {
-    let t = recorded(json);
-    let n = t.drains.len() - 1;
-    (t.drains[..n].iter())
-        .map(|d| d.duration_us as f64 / 1e3)
-        .collect()
-}
-
-/// The recorded load's measured batches' GPU times in ms, in order.
-fn recorded_lengths_ms(json: &str) -> Vec<f64> {
-    let t = recorded(json);
-    let steady = t.batches.iter().filter(|b| b.steady);
-    let spans: Vec<f64> = steady
-        .filter_map(|b| Some((b.gpu_end_us? - b.gpu_start_us?) as f64 / 1e3))
-        .collect();
-    let settling = t.batches.iter().filter(|b| !b.steady).count();
-    std::iter::repeat_n(spans[0], settling)
-        .chain(spans)
-        .collect()
-}
-
-fn replay_recorded(json: &str) -> (Sim, Batches) {
-    replay(recorded_lengths_ms(json), &recorded_drains_ms(json), 258)
 }
 
 /// Each drain after the first found at least twice the longest drain before it of work

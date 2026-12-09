@@ -1,0 +1,47 @@
+use super::*;
+use std::ffi::OsString;
+
+fn gpu(driver: Option<&str>) -> GpuInfo {
+    GpuInfo {
+        name: "NVIDIA GeForce RTX 5070 Ti Laptop GPU".into(),
+        driver: driver.map(String::from),
+        chip: "GB205".into(),
+        unit_table: "Blackwell".into(),
+    }
+}
+
+#[test]
+fn utc_writes_a_known_epoch_value_in_the_old_records_form() {
+    assert_eq!(utc(0), "1970-01-01T00:00:00Z");
+    assert_eq!(utc(1_760_205_065), "2025-10-11T17:51:05Z");
+    assert_eq!(utc(1_709_208_000), "2024-02-29T12:00:00Z");
+}
+
+#[test]
+fn the_data_folder_is_xdg_data_home_else_under_home() {
+    let os = |s: &str| Some(OsString::from(s));
+    assert_eq!(
+        data_dir(os("/x"), os("/h")).unwrap(),
+        Path::new("/x/diescope/calibrations")
+    );
+    assert_eq!(
+        data_dir(os(""), os("/h")).unwrap(),
+        Path::new("/h/.local/share/diescope/calibrations")
+    );
+    let e = data_dir(None, os("")).unwrap_err().to_string();
+    assert_eq!(
+        e,
+        "no folder for the record: HOME and XDG_DATA_HOME are unset, and --out isn't given"
+    );
+}
+
+#[test]
+fn a_record_file_is_named_for_the_gpu_driver_and_table() {
+    let out = path(Some(Path::new("c.json")), &gpu(None)).unwrap();
+    assert_eq!(out, Path::new("c.json"));
+    assert_eq!(
+        words("NVIDIA GeForce RTX 5070 Ti Laptop GPU"),
+        "nvidia-geforce-rtx-5070-ti-laptop-gpu"
+    );
+    assert_eq!(words("610.57.04"), "610.57.04");
+}
