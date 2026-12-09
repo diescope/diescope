@@ -266,3 +266,22 @@ fn polled_gpu_util_says_so() {
     );
     assert_eq!(note(Some(reason), &stalled, 0.95), None);
 }
+
+/// A run with no chip counters says how much of the run its GPU-Util readings cover; one
+/// with counters and no samples does not.
+#[test]
+fn a_counterless_headline_names_the_coverage_of_gpu_util() {
+    let headline = |counterless| Headline {
+        gpu_util: UtilWindow {
+            mean: Some(100.0),
+            coverage: 0.012,
+        },
+        gpu_util_label: GPU_UTIL,
+        counterless,
+        util_note: None,
+        die: None,
+    };
+    let rows = headline_rows(&headline(true));
+    assert_eq!(rows[0].4, "readings cover 1.2% of the run");
+    assert_eq!(headline_rows(&headline(false))[0].4, "");
+}

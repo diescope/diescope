@@ -439,6 +439,17 @@ pub(crate) trait DeviceSource {
         Vec::new()
     }
 
+    /// What GPU-Util is called in a run's text: the tool whose number it is.
+    fn gpu_util_label(&self) -> &'static str {
+        "GPU-Util (nvidia-smi)"
+    }
+
+    /// What a reader should know about how GPU-Util was read, one line each, such as reads
+    /// that failed after a reading was taken. Empty when there is nothing to say.
+    fn util_notes(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Why GPU-Util couldn't be read for the run, when the device never read it; the run
     /// then fails with this instead of reporting nothing.
     fn util_error(&self) -> Option<String> {
@@ -499,9 +510,26 @@ pub(crate) fn open(index: u32) -> Result<Gpu> {
         gpu.index = index;
         return Ok(gpu);
     }
+    #[cfg(target_os = "macos")]
+    if let Some(mut gpu) = apple_gpu(index, apple::open_gpu())? {
+        gpu.index = index;
+        return Ok(gpu);
+    }
     let mut gpu = pick(nvidia::count(), || nvidia::open(index), || amd::open(index))?;
     gpu.index = index;
     Ok(gpu)
+}
+
+/// The Apple GPU `index` names, if the Mac has one: `None` where it has none, so the
+/// NVIDIA path may still find `index`. A Mac with an Apple GPU has only GPU 0. Any other
+/// failure keeps its text.
+#[cfg(any(target_os = "macos", test))]
+fn apple_gpu(index: u32, opened: Result<Gpu>) -> Result<Option<Gpu>> {
+    match opened {
+        Ok(gpu) => open_one(1, index, |_| Ok(gpu)).map(Some),
+        Err(e) if e.is::<apple::NoAppleGpu>() => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 /// The GPU to open: NVIDIA's where NVML counts any, else AMD's. When NVML can't be used
@@ -635,6 +663,24 @@ mod tests {
         assert_eq!(&v[..3], &[1.0, 2.0, 50.0]);
         assert!(v[3].is_nan(), "unavailable engine is NaN");
         assert_eq!(v[4], 9.0);
+    }
+
+    #[test]
+    fn only_a_missing_apple_gpu_falls_through_to_nvidia() {
+        for index in [0, 3] {
+            let none = apple_gpu(index, Err(apple::NoAppleGpu.into()));
+            assert!(none.unwrap().is_none(), "device {index}");
+        }
+        let lost = "couldn't subscribe to IOReport's GPU channels";
+        let e = apple_gpu(0, Err(anyhow::anyhow!(lost))).err().unwrap();
+        assert_eq!(e.to_string(), lost);
+    }
+
+    #[test]
+    fn a_mac_with_an_apple_gpu_has_only_gpu_0() {
+        assert!(apple_gpu(0, Ok(fake::open())).unwrap().is_some());
+        let e = apple_gpu(3, Ok(fake::open())).err().unwrap();
+        assert_eq!(e.to_string(), "no GPU 3 here; GPUs are numbered 0 to 0");
     }
 
     #[test]

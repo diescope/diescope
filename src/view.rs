@@ -362,7 +362,15 @@ pub(crate) fn headline(record: &Value) -> String {
             mean: pct("gpu_util_pct"),
             coverage: pct("gpu_util_coverage").unwrap_or(0.0),
         },
-        gpu_util_label: render::GPU_UTIL,
+        counterless: counterless(record),
+        gpu_util_label: if record["measurement"]["gpu_util_source"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("ioreport"))
+        {
+            "GPU-Util (IOReport)"
+        } else {
+            render::GPU_UTIL
+        },
         util_note: record["measurement"]["gpu_util_note"].as_str(),
         die: pct("die_util_pct").map(|util| Die {
             util,

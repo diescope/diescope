@@ -95,6 +95,9 @@ pub(crate) struct Headline<'a> {
     pub(crate) gpu_util: UtilWindow,
     /// What GPU-Util is called.
     pub(crate) gpu_util_label: &'static str,
+    /// The chip source reads no counters: GPU-Util is over the whole run and says how much
+    /// of it the readings cover.
+    pub(crate) counterless: bool,
     /// How GPU-Util was polled and why, if it was (`util_note`).
     pub(crate) util_note: Option<&'a str>,
     /// `None` when the run had no chip samples.
@@ -126,6 +129,7 @@ impl<'a> Headline<'a> {
         Headline {
             gpu_util: m.gpu_util,
             gpu_util_label: m.gpu_util_label,
+            counterless: !m.chip_reads,
             util_note: m.util_note.as_deref(),
             die,
         }
@@ -138,8 +142,18 @@ pub(crate) type Row = (usize, &'static str, Option<f64>, &'static str, String);
 /// The headline's rows, as `run` prints them and `view` shows them.
 pub(crate) fn headline_rows(h: &Headline) -> Vec<Row> {
     let Some(d) = &h.die else {
+        let covers = h.counterless.then(|| {
+            let covered = metrics::floored_pct(h.gpu_util.coverage);
+            format!("readings cover {covered} of the run")
+        });
         return vec![
-            (2, h.gpu_util_label, h.gpu_util.mean, "%", String::new()),
+            (
+                2,
+                h.gpu_util_label,
+                h.gpu_util.mean,
+                "%",
+                covers.unwrap_or_default(),
+            ),
             (2, DIE_UTIL, None, "%", "no chip samples in the run".into()),
         ];
     };

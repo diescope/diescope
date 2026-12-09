@@ -45,7 +45,7 @@ impl Live<'_> {
             layout: self.counters.layout(),
             elapsed_ns: span_ns(self.t_start, t_end),
             gpu_util: m.gpu_util,
-            gpu_util_label: render::GPU_UTIL,
+            gpu_util_label: self.device.gpu_util_label(),
             chip_reads: self.counters.reads(),
             util_note: m.util_note.clone(),
             summary: m.summary.as_ref(),
@@ -139,7 +139,8 @@ impl Live<'_> {
                     self.device.identity().name
                 );
                 eprintln!();
-                eprintln!("  {} over the run: {gpu_util}", render::GPU_UTIL);
+                let label = self.device.gpu_util_label();
+                collect::say(format!("  {label} over the run: {gpu_util}"));
                 eprintln!();
                 ControlFlow::Break(self.failed(
                     exit,
@@ -165,6 +166,7 @@ impl Live<'_> {
         notes.extend(
             (self.device.libraries().iter()).map(|(name, version)| format!("{name} {version}")),
         );
+        notes.extend(self.device.util_notes());
         notes.extend(died);
         notes.extend(self.others.note());
         let util_note = render::util_note(
