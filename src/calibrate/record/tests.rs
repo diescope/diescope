@@ -45,3 +45,43 @@ fn a_record_file_is_named_for_the_gpu_driver_and_table() {
     );
     assert_eq!(words("610.57.04"), "610.57.04");
 }
+
+fn mi300x_record(heat_limit: Option<String>) -> Record {
+    let layout = crate::collect::amd::units::layout_for(Some("gfx942"), "AMD Instinct MI300X");
+    let r = crate::calibrate::recording::load("mi300x_full").unwrap();
+    let tensor = Default::default();
+    build(
+        Input {
+            gpu: GpuInfo {
+                name: "AMD Instinct MI300X".into(),
+                driver: None,
+                chip: r.chip.clone(),
+                unit_table: "gfx942".into(),
+            },
+            layout: &layout,
+            quick: false,
+            steps: crate::calibrate::rig::FULL,
+            geometry: r.geometry(tensor),
+            runs: r.runs("gfx942", tensor).unwrap(),
+            heat_limit,
+        },
+        0,
+    )
+}
+
+#[test]
+fn a_record_states_the_hotspot_limit_and_its_source_and_the_report_prints_it() {
+    let line = "hotspot limit 100 °C from table; amd-smi reports none on this VF";
+    let record = mi300x_record(Some(line.into()));
+    let v: Value = serde_json::to_value(&record).unwrap();
+    assert_eq!(v["hotspot_limit"], line);
+    assert!(crate::calibrate::report::render(&record)
+        .lines()
+        .any(|l| l == line));
+}
+
+#[test]
+fn a_record_without_a_heat_limit_has_no_hotspot_limit_field() {
+    let v: Value = serde_json::to_value(mi300x_record(None)).unwrap();
+    assert!(v.get("hotspot_limit").is_none(), "{v}");
+}

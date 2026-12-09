@@ -79,11 +79,18 @@ fn a_counter_valid_run_gives_its_die_util_and_unit_means() {
 }
 
 #[test]
-fn a_sampler_with_no_cu_count_from_amd_smi_names_the_gpu() {
-    let why = cu_count(None, "0000:c1:00.0").unwrap_err();
+fn the_sampler_normalizes_by_the_count_the_parent_passed() {
+    let bus = "0000:c1:00.0";
+    assert_eq!(sampler_cus(Some(304), None, bus).unwrap(), 304);
+    assert_eq!(sampler_cus(Some(304), Some(228), bus).unwrap(), 304);
+    assert_eq!(sampler_cus(None, Some(304), bus).unwrap(), 304);
+}
+
+#[test]
+fn a_sampler_with_no_cu_count_from_the_parent_or_amd_smi_names_the_gpu() {
+    let why = sampler_cus(None, None, "0000:c1:00.0").unwrap_err();
     assert_eq!(
         why.to_string(),
         "amd-smi has no CU count for the GPU at 0000:c1:00.0"
     );
-    assert_eq!(cu_count(Some(304), "0000:c1:00.0").unwrap(), 304);
 }

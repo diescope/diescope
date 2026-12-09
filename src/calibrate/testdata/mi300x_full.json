@@ -1,0 +1,852 @@
+{
+ "chip": "AMD Instinct MI300X VF",
+ "table": "gfx942",
+ "architecture": "gfx942",
+ "sms": 304,
+ "matrix_loads": [
+  {
+   "blocks": 304,
+   "window_s": 2.51178166,
+   "counter_window_s": 2.511781,
+   "sampled_s": 2.509602246,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.002178754,
+   "work": 1964643266330624.0,
+   "unit_readings": {
+    "HBM": 0.010405044506696806,
+    "L2": 0.0015567486472557643,
+    "LDS": 7.41663143446876e-05,
+    "Matrix": 95.77873907117412,
+    "Vector (FP32, int)": 7.352434812082991
+   },
+   "count_rates": {
+    "GRBM_COUNT": 10501248974.76259,
+    "SQ_ACTIVE_INST_VALU": 47686572891.47876,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 372125.90221757395,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 1524404172939.74,
+    "TCP_TCC_READ_REQ": 2466088.0065214923,
+    "TCP_TCC_WRITE_REQ": 4107921.0924486876
+   },
+   "counter_pct": 95.77873907117412,
+   "clock_mhz": 1306.728603200035,
+   "coverage": 0.9714757230960491,
+   "smids_distinct": true,
+   "temp_max_c": 68,
+   "mem_clock_reads": 121,
+   "mem_clock_failed": 121,
+   "passes": 770407,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 152,
+   "window_s": 1.49568768,
+   "counter_window_s": 1.495687,
+   "sampled_s": 1.493591157,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.002095843,
+   "work": 798503945109504.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 1.66253281604104e-06,
+    "LDS": 0.0,
+    "Matrix": 49.021405097934725,
+    "Vector (FP32, int)": 3.762101839506158
+   },
+   "count_rates": {
+    "GRBM_COUNT": 13962746183.979376,
+    "SQ_ACTIVE_INST_VALU": 32533431203.42306,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 1040294450660.1451,
+    "TCP_TCC_READ_REQ": 0.0,
+    "TCP_TCC_WRITE_REQ": 7465.509143194028
+   },
+   "counter_pct": 49.021405097934725,
+   "clock_mhz": 1747.910131724099,
+   "coverage": 0.9811934390079704,
+   "smids_distinct": true,
+   "temp_max_c": 75,
+   "mem_clock_reads": 74,
+   "mem_clock_failed": 74,
+   "passes": 626244,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 76,
+   "window_s": 1.50932292,
+   "counter_window_s": 1.509322,
+   "sampled_s": 1.506234599,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.003087401,
+   "work": 474182005555200.0,
+   "unit_readings": {
+    "HBM": 0.001350276350372733,
+    "L2": 0.0002435756724143016,
+    "LDS": 1.1602169813864185e-05,
+    "Matrix": 24.552938436836953,
+    "Vector (FP32, int)": 1.8841304979822533
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16408536523.406841,
+    "SQ_ACTIVE_INST_VALU": 19143886589.589336,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 77501.87127390505,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 612202171268.495,
+    "TCP_TCC_READ_REQ": 513601.26803195284,
+    "TCP_TCC_WRITE_REQ": 856285.8595546286
+   },
+   "counter_pct": 24.552938436836953,
+   "clock_mhz": 2052.8254528314637,
+   "coverage": 0.9886958835122817,
+   "smids_distinct": true,
+   "temp_max_c": 77,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 743775,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 1,
+   "window_s": 1.50281838,
+   "counter_window_s": 1.502818,
+   "sampled_s": 1.502107732,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.000710268,
+   "work": 6414768537600.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 1.1543355461240305e-06,
+    "LDS": 5.3335916552805374e-08,
+    "Matrix": 0.32674079745455914,
+    "Vector (FP32, int)": 0.025072463004012325
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16746443455.16122,
+    "SQ_ACTIVE_INST_VALU": 260096083.6921775,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 340.854380210327,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 8317884740.8084955,
+    "TCP_TCC_READ_REQ": 2258.8260001047647,
+    "TCP_TCC_WRITE_REQ": 3798.8025612813235
+   },
+   "counter_pct": 0.32674079745455914,
+   "clock_mhz": 2091.432415303034,
+   "coverage": 0.9995717646200202,
+   "smids_distinct": true,
+   "temp_max_c": 69,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 764700,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  }
+ ],
+ "vector_loads": [
+  {
+   "blocks": 304,
+   "window_s": 2.47728704,
+   "counter_window_s": 2.477287,
+   "sampled_s": 2.474797637,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.002489363,
+   "work": 218600119992320.0,
+   "unit_readings": {
+    "HBM": 0.0008222981976136567,
+    "L2": 8.664608635681551e-05,
+    "LDS": 1.1127452702672678e-05,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 100.11171286304268
+   },
+   "count_rates": {
+    "GRBM_COUNT": 11187681853.329117,
+    "SQ_ACTIVE_INST_VALU": 687948327304.2828,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 62893.22313588422,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 141632.59038217677,
+    "TCP_TCC_WRITE_REQ": 266372.7940636737
+   },
+   "counter_pct": 100.11171286304268,
+   "clock_mhz": 1389.0256551706334,
+   "coverage": 0.9813221979421148,
+   "smids_distinct": true,
+   "temp_max_c": 75,
+   "mem_clock_reads": 121,
+   "mem_clock_failed": 121,
+   "passes": 1371535,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 152,
+   "window_s": 1.49261088,
+   "counter_window_s": 1.49261,
+   "sampled_s": 1.492315244,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.000294756,
+   "work": 87408171286528.0,
+   "unit_readings": {
+    "HBM": 0.0006836014797761519,
+    "L2": 6.524464527405587e-05,
+    "LDS": 8.579653426259342e-06,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 50.491954897584534
+   },
+   "count_rates": {
+    "GRBM_COUNT": 14694391895.537477,
+    "SQ_ACTIVE_INST_VALU": 456790047844.5731,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 52149.8391930921,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 117438.99333913122,
+    "TCP_TCC_WRITE_REQ": 216058.80069127944
+   },
+   "counter_pct": 50.491954897584534,
+   "clock_mhz": 1835.6768601398023,
+   "coverage": 0.9855498852982683,
+   "smids_distinct": true,
+   "temp_max_c": 78,
+   "mem_clock_reads": 74,
+   "mem_clock_failed": 74,
+   "passes": 1096828,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 76,
+   "window_s": 1.49858722,
+   "counter_window_s": 1.498587,
+   "sampled_s": 1.49520454,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.00338246,
+   "work": 49748348239872.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 7.1652847453667e-07,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 25.35179704232032
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16488403302.098167,
+    "SQ_ACTIVE_INST_VALU": 258853978482.21115,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 0.0,
+    "TCP_TCC_WRITE_REQ": 3787.898968308958
+   },
+   "counter_pct": 25.35179704232032,
+   "clock_mhz": 2064.9404615822514,
+   "coverage": 0.989597604574457,
+   "smids_distinct": true,
+   "temp_max_c": 77,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 1248519,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 1,
+   "window_s": 1.51041384,
+   "counter_window_s": 1.510413,
+   "sampled_s": 1.510251145,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.000161855,
+   "work": 676646092800.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 9.142423478687309e-09,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 0.33684992340583675
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16756831106.797478,
+    "SQ_ACTIVE_INST_VALU": 3496199078.879231,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 0.0,
+    "TCP_TCC_WRITE_REQ": 49.014938101858924
+   },
+   "counter_pct": 0.33684992340583675,
+   "clock_mhz": 2092.6081317325466,
+   "coverage": 0.9995765134143633,
+   "smids_distinct": true,
+   "temp_max_c": 67,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 1290600,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  }
+ ],
+ "l2_loads": [
+  {
+   "blocks": 304,
+   "window_s": 2.48207576,
+   "counter_window_s": 2.482075,
+   "sampled_s": 2.482075,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 72847846277120.0,
+   "unit_readings": {
+    "HBM": 0.0003893850105254676,
+    "L2": 43.69547428323384,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 3.450070937206702
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16310740389.56887,
+    "SQ_ACTIVE_INST_VALU": 34852717126.171745,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 228045522901.86746,
+    "TCP_TCC_WRITE_REQ": 15174.20678640158
+   },
+   "counter_pct": 43.69547428323384,
+   "clock_mhz": 2041.6315458320664,
+   "coverage": 0.9482900350606882,
+   "smids_distinct": true,
+   "temp_max_c": 73,
+   "mem_clock_reads": 124,
+   "mem_clock_failed": 124,
+   "passes": 457060,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 152,
+   "window_s": 1.49964864,
+   "counter_window_s": 1.499648,
+   "sampled_s": 1.49938271,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.00026529,
+   "work": 29962115481600.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 25.960544643938135,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 2.3180753099363627
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16530029430.87016,
+    "SQ_ACTIVE_INST_VALU": 23734015674.96098,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 137314432524.31543,
+    "TCP_TCC_WRITE_REQ": 7602.072650412927
+   },
+   "counter_pct": 25.960544643938135,
+   "clock_mhz": 2070.0219852395494,
+   "coverage": 0.9926683931707322,
+   "smids_distinct": true,
+   "temp_max_c": 71,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 375975,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 76,
+   "window_s": 1.49873344,
+   "counter_window_s": 1.498733,
+   "sampled_s": 1.498733,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 15139445145600.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 13.114578283510882,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 1.1635693557086297
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16644265277.798735,
+    "SQ_ACTIVE_INST_VALU": 11995753084.85637,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 69844979955.8809,
+    "TCP_TCC_WRITE_REQ": 3796.9343267934464
+   },
+   "counter_pct": 13.114578283510882,
+   "clock_mhz": 2084.979795107497,
+   "coverage": 0.9961499947722876,
+   "smids_distinct": true,
+   "temp_max_c": 65,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 379950,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 1,
+   "window_s": 1.49712992,
+   "counter_window_s": 1.497129,
+   "sampled_s": 1.492460541,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.004668459,
+   "work": 200579481600.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 0.1617523071582589,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 0.015331510951493543
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16754735239.796366,
+    "SQ_ACTIVE_INST_VALU": 159108627.28904673,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 867252051.6106789,
+    "TCP_TCC_WRITE_REQ": 49.75019593933644
+   },
+   "counter_pct": 0.1617523071582589,
+   "clock_mhz": 2094.4227867446916,
+   "coverage": 0.9995836032720528,
+   "smids_distinct": true,
+   "temp_max_c": 57,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 382575,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  }
+ ],
+ "lds_loads": [
+  {
+   "blocks": 304,
+   "window_s": 2.49600654,
+   "counter_window_s": 2.496006,
+   "sampled_s": 2.496006,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 195723001856000.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 2.864035069230526e-06,
+    "LDS": 97.68151448046193,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 7.4913060952379915
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16469254852.32999,
+    "SQ_ACTIVE_INST_VALU": 76416296029.0288,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 611298327779.8763,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 0.0,
+    "TCP_TCC_WRITE_REQ": 15102.527798410742
+   },
+   "counter_pct": 97.68151448046193,
+   "clock_mhz": 2063.0539525566037,
+   "coverage": 0.9911556400029558,
+   "smids_distinct": true,
+   "temp_max_c": 66,
+   "mem_clock_reads": 125,
+   "mem_clock_failed": 125,
+   "passes": 1228000,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 152,
+   "window_s": 1.49947083,
+   "counter_window_s": 1.49947,
+   "sampled_s": 1.49947,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 59559641088000.0,
+   "unit_readings": {
+    "HBM": 0.0006641220564599492,
+    "L2": 1.4139670645746567e-06,
+    "LDS": 49.011116981193666,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 3.758715064617398
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16625922690.47168,
+    "SQ_ACTIVE_INST_VALU": 38707596992.299324,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 309644808311.3661,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 0.0,
+    "TCP_TCC_WRITE_REQ": 7523.4858620345685
+   },
+   "counter_pct": 49.011116981193666,
+   "clock_mhz": 2082.888452618716,
+   "coverage": 0.9939158882084456,
+   "smids_distinct": true,
+   "temp_max_c": 65,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 747375,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 76,
+   "window_s": 1.50017352,
+   "counter_window_s": 1.500173,
+   "sampled_s": 1.494413529,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.005759471,
+   "work": 29956138598400.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 7.086517060726826e-07,
+    "LDS": 24.536987583158737,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 1.8817678064932184
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16693519370.334394,
+    "SQ_ACTIVE_INST_VALU": 19457403419.28051,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 155651205152.60614,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 0.0,
+    "TCP_TCC_WRITE_REQ": 3785.6896041997907
+   },
+   "counter_pct": 24.536987583158737,
+   "clock_mhz": 2091.303571734664,
+   "coverage": 0.9966218121922744,
+   "smids_distinct": true,
+   "temp_max_c": 58,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 751800,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 1,
+   "window_s": 1.5006072,
+   "counter_window_s": 1.500607,
+   "sampled_s": 1.497871295,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.002735705,
+   "work": 396401049600.0,
+   "unit_readings": {
+    "HBM": 0.0,
+    "L2": 9.311072673896813e-09,
+    "LDS": 0.3233423349620783,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 0.02479746915725926
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16757079059.931698,
+    "SQ_ACTIVE_INST_VALU": 257381153.08260003,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 2058943116.9159966,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 0.0,
+    "TCP_TCC_WRITE_REQ": 49.928563717310446
+   },
+   "counter_pct": 0.3233423349620783,
+   "clock_mhz": 2095.1473289156274,
+   "coverage": 0.9995592983960093,
+   "smids_distinct": true,
+   "temp_max_c": 54,
+   "mem_clock_reads": 75,
+   "mem_clock_failed": 75,
+   "passes": 756075,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  }
+ ],
+ "hbm_loads": [
+  {
+   "blocks": 304,
+   "window_s": 2.51392242,
+   "counter_window_s": 2.513922,
+   "sampled_s": 2.513922,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 9740985827328.0,
+   "unit_readings": {
+    "HBM": 72.76251207726803,
+    "L2": 10.0355310998181,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 1.081318025600484
+   },
+   "count_rates": {
+    "GRBM_COUNT": 14109466178.850647,
+    "SQ_ACTIVE_INST_VALU": 9448721351.006355,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 15101413788.372124,
+    "TCP_TCC_WRITE_REQ": 30202800088.5505
+   },
+   "counter_pct": 72.76251207726803,
+   "mem_acc_before": [
+    3762442818,
+    2588448634
+   ],
+   "mem_acc_after": [
+    3762624306,
+    2588451128
+   ],
+   "clock_mhz": 1767.6588424109345,
+   "coverage": 0.9947259944523373,
+   "smids_distinct": true,
+   "temp_max_c": 62,
+   "mem_clock_reads": 126,
+   "mem_clock_failed": 126,
+   "passes": 4536,
+   "buffer_bytes": 1073741824,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 152,
+   "window_s": 1.51541539,
+   "counter_window_s": 1.515415,
+   "sampled_s": 1.515415,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 5875515260928.0,
+   "unit_readings": {
+    "HBM": 72.78759190090126,
+    "L2": 9.607789786518182,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 1.0346630437160065
+   },
+   "count_rates": {
+    "GRBM_COUNT": 14746848443.533642,
+    "SQ_ACTIVE_INST_VALU": 9449415510.611467,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 15110778557.162506,
+    "TCP_TCC_WRITE_REQ": 30221565927.587204
+   },
+   "counter_pct": 72.78759190090126,
+   "mem_acc_before": [
+    3762665405,
+    2588451775
+   ],
+   "mem_acc_after": [
+    3762774336,
+    2588453271
+   ],
+   "clock_mhz": 1847.349569772938,
+   "coverage": 0.991724567938258,
+   "smids_distinct": true,
+   "temp_max_c": 63,
+   "mem_clock_reads": 76,
+   "mem_clock_failed": 76,
+   "passes": 2736,
+   "buffer_bytes": 1073741824,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 76,
+   "window_s": 1.49375323,
+   "counter_window_s": 1.493753,
+   "sampled_s": 1.493753,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 4406636445696.0,
+   "unit_readings": {
+    "HBM": 55.37862249275976,
+    "L2": 6.454039400022384,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 0.6948550079932644
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16700694948.632282,
+    "SQ_ACTIVE_INST_VALU": 7187864535.49646,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 11497270638.522463,
+    "TCP_TCC_WRITE_REQ": 22994546837.223476
+   },
+   "counter_pct": 55.37862249275976,
+   "mem_acc_before": [
+    3762806760,
+    2588453932
+   ],
+   "mem_acc_after": [
+    3762888421,
+    2588455406
+   ],
+   "clock_mhz": 2092.0703296162606,
+   "coverage": 0.9894333247646548,
+   "smids_distinct": true,
+   "temp_max_c": 64,
+   "mem_clock_reads": 76,
+   "mem_clock_failed": 76,
+   "passes": 2052,
+   "buffer_bytes": 1073741824,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  },
+  {
+   "blocks": 1,
+   "window_s": 1.49581732,
+   "counter_window_s": 1.495817,
+   "sampled_s": 1.495817,
+   "head_gap_s": 0.0,
+   "tail_gap_s": 0.0,
+   "work": 107374182400.0,
+   "unit_readings": {
+    "HBM": 1.3479289523212594,
+    "L2": 0.15657787313418642,
+    "LDS": 0.0,
+    "Matrix": 0.0,
+    "Vector (FP32, int)": 0.016853027885952485
+   },
+   "count_rates": {
+    "GRBM_COUNT": 16757637404.696974,
+    "SQ_ACTIVE_INST_VALU": 174853863.95827147,
+    "SQ_LDS_BANK_CONFLICT": 0.0,
+    "SQ_LDS_IDX_ACTIVE": 0.0,
+    "SQ_VALU_MFMA_BUSY_CYCLES": 0.0,
+    "TCP_TCC_READ_REQ": 279759832.3059424,
+    "TCP_TCC_WRITE_REQ": 559519247.5774125
+   },
+   "counter_pct": 1.3479289523212594,
+   "mem_acc_before": [
+    3762890818,
+    2588456376
+   ],
+   "mem_acc_after": [
+    3762892794,
+    2588457842
+   ],
+   "clock_mhz": 2094.0087654974245,
+   "coverage": 0.9996779285855575,
+   "smids_distinct": true,
+   "temp_max_c": 58,
+   "mem_clock_reads": 50,
+   "mem_clock_failed": 50,
+   "passes": 50,
+   "buffer_bytes": 1073741824,
+   "notes": [
+    "1 chip sample was dropped without an HBM reading: HBM had no earlier reading to compare",
+    "rocprofiler-sdk 1.1.0 device counting: cumulative reads every 10 ms, differenced; a sample's edges are each read's midpoint",
+    "Samples where a unit the CUs drive reads over 100% while the CUs are idle are dropped as glitches, and counted",
+    "HBM source: amd-smi mem_activity_acc"
+   ],
+   "stopped": null
+  }
+ ]
+}

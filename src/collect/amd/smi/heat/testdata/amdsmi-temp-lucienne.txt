@@ -1,0 +1,65 @@
+Sat Dec  5 13:17:06 UTC 2026
+AMDSMI Tool: 27.2.0+unknown | AMDSMI Library version: 27.2.0 | ROCm version: 10.2.0 | amdgpu version: N/A | ionic version: N/A
+GPU: 0
+    BDF: 0000:04:00.0
+    UUID: 0000164c-0000-1000-8000-000000000000
+    KFD_ID: 36557
+    NODE_ID: 1
+    PARTITION_ID: 0
+
+{
+    "gpu_data": [
+        {
+            "gpu": 0,
+            "temperature": {
+                "edge": {
+                    "value": 38,
+                    "unit": "C"
+                },
+                "hotspot": "N/A",
+                "mem": "N/A",
+                "hbm_stacks": "N/A",
+                "mid": "N/A",
+                "aid": "N/A",
+                "xcd": "N/A"
+            }
+        }
+    ]
+}
+{
+    "gpu_data": [
+        {
+            "gpu": 0,
+            "limit": {
+                "ppt0": {
+                    "max_power_limit": "N/A",
+                    "min_power_limit": "N/A",
+                    "socket_power_limit": "N/A"
+                },
+                "ppt1": {
+                    "max_power_limit": "N/A",
+                    "min_power_limit": "N/A",
+                    "socket_power_limit": "N/A"
+                },
+                "slowdown_edge_temperature": "N/A",
+                "slowdown_hotspot_temperature": "N/A",
+                "slowdown_vram_temperature": "N/A",
+                "shutdown_edge_temperature": "N/A",
+                "shutdown_hotspot_temperature": "N/A",
+                "shutdown_vram_temperature": "N/A",
+                "ptl_state": "N/A",
+                "ptl_format": "N/A"
+            }
+        }
+    ]
+}
+GPU: 0
+    TEMPERATURE:
+        EDGE: 38 °C
+        HOTSPOT: N/A
+        MEM: N/A
+        HBM_STACKS: N/A
+        MID: N/A
+        AID: N/A
+        XCD: N/A
+

@@ -9,7 +9,7 @@ pub(crate) mod smi;
 pub(crate) mod units;
 
 use crate::collect::sampler::{self, ChildChip, Served};
-use crate::collect::{Cadence, ChipSource, DeviceSource as _, Gpu};
+use crate::collect::{Cadence, ChipSource, DeviceSource as _, Gpu, Layout};
 use anyhow::{Context as _, Result};
 
 /// Resolves one symbol as the function type `F`.
@@ -78,20 +78,33 @@ fn open_device(s: &'static smi::Smi, index: u32) -> Result<Gpu> {
         if let Some(why) = &refusal {
             anyhow::bail!("{why}");
         }
-        spawn_chip(&bus_id, arch.as_deref(), pin.as_deref(), cadence, values)
+        spawn_chip(
+            &bus_id,
+            arch.as_deref(),
+            pin.as_deref(),
+            cadence,
+            values,
+            None,
+        )
     };
     Ok(Gpu::new(Box::new(device), layout, Box::new(opener)))
 }
 
-/// Starts the sampler child on the GPU at `bus_id` alone.
+/// Starts the sampler child on the GPU at `bus_id` alone, with the counts calibrate reads
+/// and the CU count its counters are normalized by when `calibrate` has one.
 fn spawn_chip(
     bus_id: &str,
     arch: Option<&str>,
     pin: Option<&str>,
     cadence: Cadence,
     values: usize,
+    calibrate: Option<u32>,
 ) -> Result<Box<dyn ChipSource>> {
     let mut args = sampler::Args::for_device(bus_id, arch, cadence, values, None);
+    if let Some(cus) = calibrate {
+        args.push("--calibrate-counts".into());
+        args.extend(["--cus".into(), cus.to_string()]);
+    }
     args.extend(sampler::test_args());
     let exe = std::env::current_exe().context("could not find the diescope binary")?;
     let env: Vec<(&str, &str)> = pin
@@ -102,6 +115,31 @@ fn spawn_chip(
     Ok(Box::new(ChildChip::spawn(
         &exe, &args, &env, &labels, values,
     )?))
+}
+
+/// The chip source calibrate reads for `gpu`, with the layout its samples follow: the
+/// table's units and the raw counts the judge reads. Its counters are normalized by
+/// `cus`, the count the launches and the judge use. The child refuses a GPU with no
+/// table, as `open_sampler` does.
+pub(crate) fn calibrate_chip(
+    gpu: &Gpu,
+    cadence: Cadence,
+    cus: u32,
+) -> Result<(Box<dyn ChipSource>, Layout)> {
+    units::check_interval(cadence.interval_ms).map_err(anyhow::Error::msg)?;
+    let id = gpu.device.identity();
+    let layout = rocprof::calibrate_layout(id.architecture.as_deref(), &id.name);
+    let values = layout.len() - layout.engines.len();
+    let pin = kfd::child_pin(&kfd::gpus(std::path::Path::new(kfd::NODES)), &id.pci_bus_id);
+    let chip = spawn_chip(
+        &id.pci_bus_id,
+        id.architecture.as_deref(),
+        pin.as_deref(),
+        cadence,
+        values,
+        Some(cus),
+    )?;
+    Ok((chip, layout))
 }
 
 /// Why this GPU has no table, if it has none: another part, or an MI300X-named GPU with
@@ -126,9 +164,12 @@ fn need_hbm(reader: Option<smi::HbmReader>, name: &str) -> Result<smi::HbmReader
     reader.ok_or_else(|| anyhow::anyhow!("amd-smi gives no HBM reading for {name}"))
 }
 
-/// The CUs the counters are normalized by: amd-smi's count, else an error naming the GPU.
-fn cu_count(listed: Option<u32>, bus_id: &str) -> Result<u32> {
-    listed.ok_or_else(|| anyhow::anyhow!("amd-smi has no CU count for the GPU at {bus_id}"))
+/// The CUs the counters are normalized by: the count the parent passed, whatever amd-smi
+/// lists (the parent reports a difference), else amd-smi's, else an error naming the GPU.
+fn sampler_cus(passed: Option<u32>, listed: Option<u32>, bus_id: &str) -> Result<u32> {
+    passed
+        .or(listed)
+        .ok_or_else(|| anyhow::anyhow!("amd-smi has no CU count for the GPU at {bus_id}"))
 }
 
 /// The counters `diescope sampler` serves for an AMD GPU: device counting on the GPU at
@@ -138,6 +179,8 @@ pub(crate) fn open_sampler(
     arch: &str,
     cadence: Cadence,
     values: usize,
+    calibrate: bool,
+    cus: Option<u32>,
 ) -> Result<Box<dyn Served>> {
     units::check_interval(cadence.interval_ms).map_err(anyhow::Error::msg)?;
     let s = smi::smi()?.ok_or_else(|| anyhow::anyhow!("amd-smi isn't available"))?;
@@ -150,14 +193,18 @@ pub(crate) fn open_sampler(
         anyhow::bail!("{why}");
     }
     let reader = need_hbm(smi::hbm_reader(s, index), &name)?;
-    let layout = units::layout_for(Some(arch), &name);
+    let layout = if calibrate {
+        rocprof::calibrate_layout(Some(arch), &name)
+    } else {
+        units::layout_for(Some(arch), &name)
+    };
     let expected = layout.len() - layout.engines.len();
     if values != expected {
         anyhow::bail!(
             "the parent expects {values} values a sample, and this layout has {expected}"
         );
     }
-    let cus = cu_count(device.compute_units(), bus_id)?;
+    let cus = sampler_cus(cus, device.compute_units(), bus_id)?;
     let note = units::hbm_note(reader.source());
     let reader = std::sync::Arc::new(reader);
     let restarted = std::sync::Arc::clone(&reader);
@@ -168,9 +215,11 @@ pub(crate) fn open_sampler(
     };
     let interval = std::time::Duration::from_millis(cadence.interval_ms.max(1));
     let cus = f64::from(cus);
-    Ok(Box::new(rocprof::RocprofChip::open(
-        bus_id, arch, cus, interval, hbm,
-    )?))
+    Ok(Box::new(if calibrate {
+        rocprof::open_calibrate(bus_id, arch, cus, interval, hbm)?
+    } else {
+        rocprof::RocprofChip::open(bus_id, arch, cus, interval, hbm)?
+    }))
 }
 
 #[cfg(test)]

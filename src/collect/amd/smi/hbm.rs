@@ -154,6 +154,13 @@ impl HbmReader {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     }
 
+    /// The accumulator and its tick count now, whichever source the reader uses: the
+    /// endpoints a load's HBM reading is taken between.
+    pub(crate) fn accumulator(&self) -> Result<(u32, u64), String> {
+        let now = self.smi.hbm_accumulator(self.h as Handle);
+        now.map_err(|m| m.why(|s| self.smi.status_name(s)))
+    }
+
     /// HBM utilization in percent, or why there's none.
     pub(crate) fn read(&self) -> Result<f64, String> {
         let h = self.h as Handle;
