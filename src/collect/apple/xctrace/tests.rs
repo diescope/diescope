@@ -829,6 +829,29 @@ fn scratch_folders_are_swept_only_once_their_process_is_gone() {
 }
 
 #[test]
+fn a_sweep_names_the_records_earlier_captures_retained() {
+    let mut c = Command::new("true").spawn().unwrap();
+    let pid = c.id();
+    c.wait().unwrap();
+    let kept = std::env::temp_dir().join(format!("diescope-xctrace-{pid}-2"));
+    std::fs::create_dir_all(&kept).unwrap();
+    std::fs::write(kept.join(KEEP_MARK), "").unwrap();
+    crate::collect::SAID.with(|s| s.borrow_mut().clear());
+    sweep_stale();
+    let said = crate::collect::SAID.with(|s| s.borrow().clone());
+    let _ = std::fs::remove_dir_all(&kept);
+    let line = format!(
+        "diescope: retained xctrace records from earlier captures: {}",
+        kept.display()
+    );
+    assert!(
+        said.iter()
+            .any(|m| m.contains(&line[..60]) && m.contains(&kept.display().to_string())),
+        "{said:?}"
+    );
+}
+
+#[test]
 fn a_pid_too_large_for_the_system_is_not_alive() {
     assert!(!alive(u32::MAX));
 }
@@ -1597,6 +1620,7 @@ fn the_probe_of_this_mac_chooses_a_profile() {
     if !live() {
         return;
     }
+    let _recording = crate::fixtures::recording();
     let x = xcode().unwrap();
     let dir = scratch_dir().unwrap();
     let probed = probe_with(&tpl::CANDIDATES, |p| candidate(&x, &dir, p, system_load)).unwrap();

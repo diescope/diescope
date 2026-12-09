@@ -2,7 +2,9 @@
 //! files `testdata/` holds. Tests that need numbers read them from here, so what they
 //! assert comes from hardware and not from a model of it.
 
-use crate::collect::{Layout, Sample, UtilSource, UtilSpan};
+use crate::collect::apple::units::{self, Powered};
+use crate::collect::apple::xctrace_parse::{self, Bin};
+use crate::collect::{CounterRow, Layout, Sample, UtilSource, UtilSpan};
 
 /// Recorded on an RTX 5070 Ti Laptop GPU (GB205) with the counters drained every 1 s:
 /// llama-bench `-ngl 99 -p 0 -n 128 -r 5` on Qwen2.5-7B-Instruct `Q4_K_M`. The run
@@ -81,4 +83,110 @@ pub(crate) fn extent(samples: &[Sample]) -> (u64, u64) {
     let start = samples.iter().map(|s| s.start_ns).min().unwrap();
     let end = samples.iter().map(|s| s.end_ns).max().unwrap();
     (start, end)
+}
+
+/// A Mac capture's recorded bins, run through the analyzer the capture uses: the layout
+/// its chip gets, the samples and counter rows that come out, and the recorded run's
+/// bounds on the same clock.
+pub(crate) struct AppleBins {
+    pub(crate) layout: Layout,
+    pub(crate) samples: Vec<Sample>,
+    pub(crate) rows: Vec<CounterRow>,
+    pub(crate) t_start: u64,
+    pub(crate) t_end: u64,
+}
+
+/// Where a replayed capture's trace starts, Unix ns.
+pub(crate) const APPLE_T0: u64 = 1_000_000_000_000_000;
+
+const BIN_NS: u64 = 100_000_000;
+
+fn grid(t: f64, t0: f64) -> u64 {
+    ((t - t0) * 10.0).round() as u64 * BIN_NS
+}
+
+/// `counters_csv` is a recording's counters.csv (its columns are named in
+/// `testdata/README.md`), `info` its counter table, `chip` the GPU's family, chip name
+/// and core count; `powered_csv` is the samples.csv that gives the powered share of each
+/// kept bin, else the GPU is powered throughout. The run is the span of the bins the
+/// recording did not leave out as outside the run.
+pub(crate) fn apple_bins(
+    counters_csv: &str,
+    info: &str,
+    chip: (&str, &str, u32),
+    powered_csv: Option<&str>,
+) -> AppleBins {
+    let counters = xctrace_parse::counters(info.as_bytes()).unwrap();
+    let names: Vec<String> = counters.iter().map(|c| c.name.clone()).collect();
+    let (layout, slots) =
+        units::layout_for(&names, Some(chip.0), Some(chip.1), Some(chip.2)).unwrap();
+    let rows: Vec<Vec<&str>> = counters_csv
+        .lines()
+        .skip(1)
+        .map(|l| l.split(',').collect())
+        .collect();
+    let t0: f64 = rows[0][0].parse().unwrap();
+    let mut bins = Vec::new();
+    let mut inside = Vec::new();
+    for f in &rows {
+        let at = grid(f[0].parse().unwrap(), t0);
+        if f[8] != "outside_run" {
+            inside.push(at);
+        }
+        let n: u64 = f[9].parse().unwrap();
+        if n > 0 {
+            bins.push(Bin {
+                start_ns: at,
+                counter: f[2].parse().unwrap(),
+                mean: f[6].parse().unwrap(),
+                samples: f[4].parse().unwrap(),
+                incomplete: f[5].parse().unwrap(),
+                rows: n,
+            });
+        }
+    }
+    let run = (
+        APPLE_T0 + inside.iter().min().unwrap(),
+        APPLE_T0 + inside.iter().max().unwrap() + BIN_NS,
+    );
+    let powered: Vec<Powered> = match powered_csv {
+        Some(csv) => csv
+            .lines()
+            .skip(1)
+            .map(|l| {
+                let f: Vec<&str> = l.split(',').collect();
+                let start_ns = APPLE_T0 + grid(f[0].parse().unwrap(), t0);
+                Powered {
+                    start_ns,
+                    end_ns: start_ns + BIN_NS,
+                    fraction: f.last().unwrap().parse::<f64>().unwrap() / 100.0,
+                }
+            })
+            .collect(),
+        None => vec![Powered {
+            start_ns: APPLE_T0,
+            end_ns: APPLE_T0 + 1000 * 1_000_000_000,
+            fraction: 1.0,
+        }],
+    };
+    let n_units = layout.chip_units.len();
+    let found = units::analyze(
+        &bins, &counters, &slots, n_units, APPLE_T0, BIN_NS, &powered, run,
+    )
+    .unwrap();
+    AppleBins {
+        layout,
+        samples: found.samples,
+        rows: found.rows,
+        t_start: run.0,
+        t_end: run.1,
+    }
+}
+
+/// Held by a live test while it records with xctrace: two recordings at once make
+/// xctrace fail to set its recording priority.
+pub(crate) fn recording() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }

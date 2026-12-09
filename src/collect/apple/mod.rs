@@ -2,19 +2,23 @@
 //! and sysctl. No chip counters, no root, no Xcode. The arithmetic (`ioreport`) builds on
 //! every platform; only the calls into IOKit (`iokit`) are macOS's.
 
-#![allow(dead_code)]
-
 use crate::collect::{self, ChipSource, DeviceSource, Identity, Layout, Sample};
 use crate::collect::{UtilSource, UtilSpan};
 
 #[cfg(any(target_os = "macos", test))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod iokit;
 mod ioreport;
 mod plist;
-mod units;
-mod xctrace;
-mod xctrace_parse;
+pub(crate) mod units;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) mod xctrace;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) mod xctrace_chip;
+pub(crate) mod xctrace_parse;
+#[allow(dead_code)]
 mod xctrace_store;
+#[allow(dead_code)]
 mod xctrace_template;
 
 /// The `gpu_util_source` of a Mac run: GPU Stats / GPU Performance States / GPUPH.
@@ -249,12 +253,18 @@ pub(crate) fn open_gpu() -> anyhow::Result<collect::Gpu> {
     let macos = iokit::sysctl(c"kern.osproductversion").unwrap_or_default();
     let names = names(brand.as_deref(), info.cores);
     let family = info.agx_class.as_deref().and_then(architecture);
-    Ok(gpu_from(
+    let chip = names.chip.clone().unwrap_or_default();
+    let (cores, version, fam) = (info.cores, macos.clone(), family.clone());
+    let gpu = gpu_from(
         names,
         (!macos.is_empty()).then(|| format!("macOS {macos}")),
         family,
         iokit::Reader::open()?,
-    ))
+    );
+    let xctrace: collect::OptInOpener = Box::new(move |_, capture| {
+        xctrace_chip::open(&chip, fam.as_deref(), cores, &version, capture)
+    });
+    Ok(gpu.with_opt_in(collect::XCTRACE, xctrace))
 }
 
 #[cfg(test)]
