@@ -12,6 +12,8 @@ Feature: Report Folder
     When I run "diescope run --report out -- sleep 2"
     Then "out" holds exactly "report.json", "samples.csv", "gpu_util.csv" and "chart.csv"
     And "report.json" has "schema" equal to 1
+    And "report.json" has "method" equal to 1
+    And "report.json" has a "calibration" object with "label", "record" and "method"
 
   # view's chart reads the spans, and its line has to land on the headline.
   @core @recorded @validation

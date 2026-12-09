@@ -11,6 +11,7 @@ const GPU_UTIL_HEADER: &str = "t_start_s,t_end_s,gpu_util_pct,source";
 
 const REQUIRED: &[(&str, &str)] = &[
     ("schema", "number"),
+    ("method", "number"),
     ("diescope", "object"),
     ("diescope.version", "string"),
     ("created_unix_s", "number"),
@@ -69,6 +70,10 @@ const REQUIRED: &[(&str, &str)] = &[
     ("results.rates[].unit", "string"),
     ("results.rates[].quantity", "string"),
     ("results.rates[].per_s", "number|null"),
+    ("calibration", "object"),
+    ("calibration.label", "string"),
+    ("calibration.record", "string|null"),
+    ("calibration.method", "number|null"),
     ("notes", "array"),
     ("notes[]", "string"),
 ];

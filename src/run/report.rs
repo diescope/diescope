@@ -7,6 +7,7 @@
 
 use super::render::Measured;
 use super::Exit;
+use crate::calibrate::lookup::Found;
 use crate::collect::{self, Identity, Layout, Recipe, Sample, UtilSource, UtilSpan};
 use crate::fsutil::write_atomic;
 use crate::metrics;
@@ -39,6 +40,8 @@ pub(super) struct Input<'a> {
     pub(super) util: &'a [UtilSpan],
     /// What `gpu_util.csv` calls a span's source.
     pub(super) util_label: &'a dyn Fn(UtilSource) -> &'static str,
+    /// The calibration label that applies to the measured GPU.
+    pub(super) calibration: &'a Found,
 }
 
 /// Makes sure `dir` can hold the report before the command runs, so a long measurement is
@@ -197,6 +200,7 @@ fn report_json(r: &Input) -> Result<String> {
     let id = r.identity;
     let report = json!({
         "schema": SCHEMA,
+        "method": METHOD,
         "diescope": { "version": crate::VERSION },
         "created_unix_s": r.t_start / 1_000_000_000,
         "command": m.command.iter().map(|a| without_folders(a)).collect::<Vec<_>>(),
@@ -222,6 +226,11 @@ fn report_json(r: &Input) -> Result<String> {
             "gpu_util_note": m.util_note,
         },
         "results": results,
+        "calibration": {
+            "label": r.calibration.label,
+            "record": r.calibration.record,
+            "method": r.calibration.method,
+        },
         "notes": m.notes,
     });
     let mut text = serde_json::to_string_pretty(&report)?;

@@ -28,7 +28,8 @@ keeps only the last part.
 - **The report folder.** `run --report DIR` writes four files into DIR and
   nothing else:
   - `report.json`, schema 1: what ran, on what, and the run's results at full
-    precision. [report.rs](../../../src/run/report.rs) is its reference. It
+    precision, with its method number and calibration block.
+    [report.rs](../../../src/run/report.rs) is its reference. It
     records no host name, serial number or UUID.
     The schema number changes when a field's name or meaning does
     (`src/run/report.rs`, the `SCHEMA` doc comment). A new `recipe` shape, a
