@@ -1,6 +1,6 @@
 # Apple fixtures
 
-Raw output of Instruments' GPU Counters capture, of IOReport, and of `diescope run --counters xctrace`,
+Raw output of Instruments' GPU Counters capture and of `diescope run --counters xctrace`,
 captured on two Apple Silicon Macs on 2026-12-08 and 2026-12-09 (UTC) with the public commit
 `bb2eee76138e0bfeb25240319d13c3208b34ca9e` (diescope 0.5.0, built with `cargo build --locked --release`).
 Rows are cut from the captures; no value inside a kept row or record is changed.
@@ -39,7 +39,6 @@ with `gpu-counter-info` or `gpu-counter-value` as the table.
 | `m4max_copy_full_bins.csv`, `m4max_copy_half_bins.csv` | 101 each | `counters.csv`, ids 14 and 76 only, all 50 bins, of `diescope run --counters xctrace --capture-s 5 --report R6 -- ./load copy 16 1` and `... --report R7 -- ./load copy 16 0.5` (half duty), M4 Max. |
 | `m4max_copy_full_powered.csv`, `m4max_copy_half_powered.csv` | 48 each | `samples.csv` of R6 and R7 whole: one row per kept bin, `gpu_powered_pct` the last column. |
 | `m4max_step_counters.csv` | 48 | `counters.csv` of `diescope run --counters xctrace --capture-s 10 --report R8 -- ./load step 20 5.5`, M4 Max, rows of `F32 Utilization` only, all 47 bins. |
-| `m4max_dcs_copy.csv` | 22 | `./ioreport_dcs 100 20 > dcs_copy.stdout`, started 3 s after `./load copy 16 1` began, M4 Max, whole. The tool is `src/collect/apple/testdata/ioreport_dcs.c` of the commit above, built with `clang -O2 -fblocks -o ioreport_dcs ioreport_dcs.c -framework CoreFoundation -lIOReport`. It reads IOReport's `PMP` / `DCS BW` / `AMCC RD+WR`. Columns: `dt_ns`, then the samples counted in each 32 GB/s bin; headers as recorded, padded with spaces. |
 
 The `counters.csv` fixtures keep that file's columns:
 `t_start_s,t_end_s,counter_id,counter_name,samples,incomplete_samples,mean,kept,reason,rows`.
@@ -64,11 +63,9 @@ needs: one bin of 12 samples at 8 rings for each of 17 counters) and `m4max_limi
 | `m1ultra_fma.csv` | the probe that wrote it, `ioreport_raw.c`, is not in the repository |
 | `m1ultra_sat_bins.csv` | needs an F16 or mixed kernel, which `load` does not have |
 | `m1ultra_reused_values.xml` | came from a timing accident that cannot be made to happen again |
-| `m4max_dcs_idle.csv` | no idle captures were taken on the M4 Max; the DCS run was taken under load |
 | idle-GPU xctrace captures (M1 Ultra) | no counter rows on an idle GPU with this Xcode (`-- sleep 3` and `-- sleep 15`) |
-| `m4max_generate_bins.csv`, `m4max_dcs_generate.csv`, `m4max_generate/` | need `llama-bench` and a model, which are not in the repository |
+| `m4max_generate_bins.csv`, `m4max_generate/` | need `llama-bench` and a model, which are not in the repository |
 | `m4max27_energy_channels.txt`, `m4max27_energy_deltas.txt` | need `energy_delta` and the channel list writer, which are not in the repository |
-| `m4max_dcs_synthetic.csv` | hand-built counts, not a recording |
 | `m4max_copy/`, calibrate captures | out of scope |
 | whole-run report folders (`m1ultra_full/`, `m4max_full/`) | out of scope; whole runs go to `diescope/results` after the release |
 | `ioreport_gpuph.c` | a probe source, not output |
