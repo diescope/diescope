@@ -1,0 +1,2 @@
+GPU  XCP  POWER  PWR_CAP   GPU_T   MEM_T   GFX_CLK   GFX%   MEM%  MEM_CLOCK
+  0    0  430 W    750 W   71 °C   43 °C  1083 MHz   44 %    0 %   1300 MHz

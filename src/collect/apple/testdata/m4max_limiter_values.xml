@@ -1,0 +1,1003 @@
+<?xml version="1.0"?>
+<trace-query-result>
+<node xpath='//trace-toc[1]/run[1]/data[1]/table[65]'><schema name="gpu-counter-value" documentation="GPU Counter Value"><col><mnemonic>timestamp</mnemonic><name>Timestamp</name><engineering-type>event-time</engineering-type></col><col><mnemonic>counter-id</mnemonic><name>Counter ID</name><engineering-type>uint32</engineering-type></col><col><mnemonic>value</mnemonic><name>Value</name><engineering-type>fixed-decimal</engineering-type></col><col><mnemonic>accelerator-id</mnemonic><name>Accelerator ID</name><engineering-type>uint64</engineering-type></col><col><mnemonic>sample-index</mnemonic><name>Sample ID</name><engineering-type>uint32</engineering-type></col><col><mnemonic>ring-buffer-index</mnemonic><name>Ring Buffer Index</name><engineering-type>uint32</engineering-type></col></schema><row><event-time id="1" fmt="00:00.108.764">108764458</event-time><uint32 id="2" fmt="0">0</uint32><fixed-decimal id="3" fmt="0.0000">0.000000000</fixed-decimal><uint64 id="4" fmt="4,294,968,431">4294968431</uint64><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="5" fmt="1">1</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="6" fmt="2">2</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="7" fmt="3">3</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="8" fmt="4">4</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="9" fmt="5">5</uint32><fixed-decimal id="10" fmt="100.0000">100.000000000</fixed-decimal><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="11" fmt="6">6</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="12" fmt="7">7</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="13" fmt="8">8</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="14" fmt="9">9</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="15" fmt="10">10</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="16" fmt="11">11</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="17" fmt="12">12</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="18" fmt="13">13</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="19" fmt="14">14</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="20" fmt="15">15</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="21" fmt="16">16</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="22" fmt="17">17</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="23" fmt="18">18</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="24" fmt="19">19</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="25" fmt="20">20</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="26" fmt="21">21</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="27" fmt="22">22</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="28" fmt="23">23</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="29" fmt="24">24</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="30" fmt="25">25</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="31" fmt="26">26</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="32" fmt="27">27</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="33" fmt="28">28</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="34" fmt="29">29</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="35" fmt="30">30</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="36" fmt="31">31</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="37" fmt="32">32</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="38" fmt="33">33</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="39" fmt="34">34</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="40" fmt="35">35</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="41" fmt="36">36</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="42" fmt="37">37</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="43" fmt="38">38</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="44" fmt="39">39</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="45" fmt="40">40</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="46" fmt="41">41</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="47" fmt="42">42</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="48" fmt="43">43</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="49" fmt="44">44</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="50" fmt="45">45</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="51" fmt="46">46</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="52" fmt="47">47</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="53" fmt="48">48</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="54" fmt="49">49</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="55" fmt="50">50</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="56" fmt="51">51</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="57" fmt="52">52</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="58" fmt="53">53</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="59" fmt="54">54</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="60" fmt="55">55</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="61" fmt="56">56</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="62" fmt="57">57</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="63" fmt="58">58</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="64" fmt="59">59</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="65" fmt="60">60</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="66" fmt="61">61</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="67" fmt="62">62</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="68" fmt="63">63</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="69" fmt="64">64</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="70" fmt="65">65</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="71" fmt="66">66</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="72" fmt="67">67</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="73" fmt="68">68</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="1"/><uint32 id="74" fmt="69">69</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time id="75" fmt="00:00.915.455">915455875</event-time><uint32 id="76" fmt="76">76</uint32><fixed-decimal id="77" fmt="0.0689">0.068911224</fixed-decimal><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="75"/><uint32 id="78" fmt="77">77</uint32><fixed-decimal id="79" fmt="0.0131">0.013069370</fixed-decimal><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="75"/><uint32 id="80" fmt="78">78</uint32><fixed-decimal id="81" fmt="0.0558">0.055841854</fixed-decimal><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="75"/><uint32 id="82" fmt="79">79</uint32><fixed-decimal id="83" fmt="0.0127">0.012732200</fixed-decimal><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="75"/><uint32 id="84" fmt="80">80</uint32><fixed-decimal ref="83"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="75"/><uint32 id="85" fmt="81">81</uint32><fixed-decimal ref="83"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="75"/><uint32 id="86" fmt="82">82</uint32><fixed-decimal ref="83"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="75"/><uint32 id="87" fmt="83">83</uint32><fixed-decimal id="88" fmt="0.0701">0.070099349</fixed-decimal><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time id="89" fmt="00:00.915.494">915494209</event-time><uint32 id="90" fmt="70">70</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="89"/><uint32 id="91" fmt="71">71</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="89"/><uint32 id="92" fmt="72">72</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="89"/><uint32 id="93" fmt="73">73</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="89"/><uint32 id="94" fmt="74">74</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time ref="89"/><uint32 id="95" fmt="75">75</uint32><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="2"/><uint32 ref="2"/></row>
+<row><event-time id="96" fmt="00:00.915.506">915506042</event-time><uint32 ref="76"/><fixed-decimal id="97" fmt="0.2507">0.250694282</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="96"/><uint32 ref="78"/><fixed-decimal id="98" fmt="0.1473">0.147327445</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="96"/><uint32 ref="80"/><fixed-decimal id="99" fmt="0.1034">0.103366836</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="96"/><uint32 ref="82"/><fixed-decimal id="100" fmt="0.0390">0.039048620</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="96"/><uint32 ref="84"/><fixed-decimal ref="100"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="96"/><uint32 ref="85"/><fixed-decimal id="101" fmt="0.6955">0.695472580</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="96"/><uint32 ref="86"/><fixed-decimal id="102" fmt="0.2025">0.202460618</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="96"/><uint32 ref="87"/><fixed-decimal id="103" fmt="1.2998">1.299808268</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time id="104" fmt="00:00.915.525">915525876</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="104"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="104"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="104"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="104"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="104"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time id="105" fmt="00:00.915.530">915530292</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="7"/><fixed-decimal id="106" fmt="29.2708">29.270833333</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="8"/><fixed-decimal ref="106"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="12"/><fixed-decimal id="107" fmt="34.3703">34.370279312</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="13"/><fixed-decimal id="108" fmt="10.8185">10.818543434</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="16"/><fixed-decimal id="109" fmt="40.0040">40.003967285</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="17"/><fixed-decimal id="110" fmt="19.5022">19.502220153</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="18"/><fixed-decimal id="111" fmt="38.0051">38.005142211</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="19"/><fixed-decimal id="112" fmt="34.1906">34.190616607</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="22"/><fixed-decimal id="113" fmt="6.9089">6.908912658</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="23"/><fixed-decimal id="114" fmt="4.5689">4.568901062</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="24"/><fixed-decimal id="115" fmt="4.3063">4.306316375</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="25"/><fixed-decimal id="116" fmt="4.2674">4.267444610</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="26"/><fixed-decimal id="117" fmt="0.9694">0.969429016</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="27"/><fixed-decimal id="118" fmt="0.4898">0.489845275</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="28"/><fixed-decimal id="119" fmt="0.0019">0.001907348</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="29"/><fixed-decimal ref="119"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="30"/><fixed-decimal id="120" fmt="0.0392">0.039164225</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="31"/><fixed-decimal id="121" fmt="0.0264">0.026448567</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="36"/><fixed-decimal id="122" fmt="0.0127">0.012715657</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="37"/><fixed-decimal id="123" fmt="20.0000">20.000000000</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="43"/><fixed-decimal id="124" fmt="40.0000">40.000000000</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="44"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="50"/><fixed-decimal ref="124"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="51"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="54"/><fixed-decimal id="125" fmt="1.1841">1.184082031</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="55"/><fixed-decimal id="126" fmt="28.1000">28.100000000</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="58"/><fixed-decimal ref="126"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="59"/><fixed-decimal id="127" fmt="0.0000">0.000002216</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="60"/><fixed-decimal id="128" fmt="0.0000">0.000001477</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="67"/><fixed-decimal ref="128"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="68"/><fixed-decimal ref="128"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="73"/><fixed-decimal id="129" fmt="0.0000">0.000000738</fixed-decimal><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time ref="105"/><uint32 ref="74"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="5"/><uint32 ref="2"/></row>
+<row><event-time id="130" fmt="00:00.915.556">915556292</event-time><uint32 ref="76"/><fixed-decimal id="131" fmt="0.3416">0.341614680</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="130"/><uint32 ref="78"/><fixed-decimal id="132" fmt="0.0012">0.001186162</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="130"/><uint32 ref="80"/><fixed-decimal id="133" fmt="0.3404">0.340428518</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="130"/><uint32 ref="82"/><fixed-decimal id="134" fmt="0.0553">0.055334300</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="130"/><uint32 ref="84"/><fixed-decimal id="135" fmt="0.0533">0.053298590</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="130"/><uint32 ref="85"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="130"/><uint32 ref="86"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="130"/><uint32 ref="87"/><fixed-decimal ref="131"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time id="136" fmt="00:00.915.606">915606250</event-time><uint32 ref="76"/><fixed-decimal id="137" fmt="0.0573">0.057268564</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="136"/><uint32 ref="78"/><fixed-decimal id="138" fmt="0.0012">0.001193095</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="136"/><uint32 ref="80"/><fixed-decimal id="139" fmt="0.0561">0.056075469</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="136"/><uint32 ref="82"/><fixed-decimal id="140" fmt="0.0089">0.008883624</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="136"/><uint32 ref="84"/><fixed-decimal ref="140"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="136"/><uint32 ref="85"/><fixed-decimal ref="140"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="136"/><uint32 ref="86"/><fixed-decimal ref="140"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="136"/><uint32 ref="87"/><fixed-decimal ref="137"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time id="141" fmt="00:00.915.630">915630542</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="7"/><fixed-decimal id="142" fmt="93.0564">93.056377336</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="8"/><fixed-decimal ref="142"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="12"/><fixed-decimal id="143" fmt="83.1715">83.171485452</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="13"/><fixed-decimal id="144" fmt="26.4522">26.452219345</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="16"/><fixed-decimal id="145" fmt="94.1176">94.117647058</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="17"/><fixed-decimal id="146" fmt="47.6140">47.614028033</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="18"/><fixed-decimal id="147" fmt="94.1103">94.110251034</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="19"/><fixed-decimal id="148" fmt="84.6473">84.647252699</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="22"/><fixed-decimal id="149" fmt="16.2505">16.250520593</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="23"/><fixed-decimal id="150" fmt="10.5808">10.580803366</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="24"/><fixed-decimal id="151" fmt="10.5808">10.580821317</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="25"/><fixed-decimal ref="151"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="26"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="27"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="28"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="29"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="30"/><fixed-decimal id="152" fmt="0.0919">0.091911764</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="31"/><fixed-decimal id="153" fmt="0.0613">0.061274509</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="36"/><fixed-decimal id="154" fmt="0.0306">0.030637254</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="44"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="54"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="55"/><fixed-decimal id="155" fmt="89.3341">89.334122242</fixed-decimal><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="58"/><fixed-decimal ref="155"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="60"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="141"/><uint32 ref="74"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time id="156" fmt="00:00.915.642">915642125</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="156"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="156"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="156"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="156"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time ref="156"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="6"/><uint32 ref="2"/></row>
+<row><event-time id="157" fmt="00:00.915.656">915656209</event-time><uint32 ref="76"/><fixed-decimal id="158" fmt="0.3961">0.396099643</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="157"/><uint32 ref="78"/><fixed-decimal id="159" fmt="0.0060">0.005965356</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="157"/><uint32 ref="80"/><fixed-decimal id="160" fmt="0.3901">0.390134286</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="157"/><uint32 ref="82"/><fixed-decimal id="161" fmt="0.0622">0.062181688</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="157"/><uint32 ref="84"/><fixed-decimal id="162" fmt="0.0614">0.061441430</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="157"/><uint32 ref="85"/><fixed-decimal ref="162"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="157"/><uint32 ref="86"/><fixed-decimal ref="162"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="157"/><uint32 ref="87"/><fixed-decimal ref="158"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time id="163" fmt="00:00.915.673">915673792</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="163"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="163"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="163"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="163"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="163"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time id="164" fmt="00:00.915.705">915705667</event-time><uint32 ref="76"/><fixed-decimal id="165" fmt="0.0578">0.057847526</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="164"/><uint32 ref="78"/><fixed-decimal id="166" fmt="0.0012">0.001205156</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="164"/><uint32 ref="80"/><fixed-decimal id="167" fmt="0.0566">0.056642369</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="164"/><uint32 ref="82"/><fixed-decimal id="168" fmt="0.0089">0.008883098</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="164"/><uint32 ref="84"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="164"/><uint32 ref="85"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="164"/><uint32 ref="86"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="164"/><uint32 ref="87"/><fixed-decimal ref="165"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time id="169" fmt="00:00.915.724">915724875</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="7"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="8"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="12"/><fixed-decimal id="170" fmt="88.3721">88.372148506</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="13"/><fixed-decimal id="171" fmt="28.1106">28.110575528</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="17"/><fixed-decimal id="172" fmt="50.5991">50.599061717</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="18"/><fixed-decimal id="173" fmt="99.9940">99.993987815</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="19"/><fixed-decimal id="174" fmt="89.9538">89.953772979</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="22"/><fixed-decimal id="175" fmt="17.3374">17.337384718</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="23"/><fixed-decimal id="176" fmt="11.2444">11.244350455</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="24"/><fixed-decimal id="177" fmt="11.2442">11.244178678</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="25"/><fixed-decimal ref="177"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="26"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="27"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="28"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="29"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="30"/><fixed-decimal id="178" fmt="0.0977">0.097655057</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="31"/><fixed-decimal id="179" fmt="0.0651">0.065103371</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="36"/><fixed-decimal id="180" fmt="0.0326">0.032551685</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="44"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="54"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="55"/><fixed-decimal id="181" fmt="96.0000">96.000000000</fixed-decimal><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="58"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="60"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time ref="169"/><uint32 ref="74"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="7"/><uint32 ref="2"/></row>
+<row><event-time id="182" fmt="00:00.915.745">915745625</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="7"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="8"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="12"/><fixed-decimal id="183" fmt="88.3777">88.377681371</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="13"/><fixed-decimal id="184" fmt="28.1026">28.102573581</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="17"/><fixed-decimal id="185" fmt="50.5846">50.584601268</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="18"/><fixed-decimal id="186" fmt="99.9955">99.995456812</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="19"/><fixed-decimal id="187" fmt="89.9284">89.928377993</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="22"/><fixed-decimal id="188" fmt="17.3387">17.338672320</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="23"/><fixed-decimal id="189" fmt="11.2408">11.240824543</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="24"/><fixed-decimal id="190" fmt="11.2411">11.241091790</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="25"/><fixed-decimal ref="190"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="26"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="27"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="28"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="29"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="30"/><fixed-decimal id="191" fmt="0.0977">0.097663673</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="31"/><fixed-decimal id="192" fmt="0.0651">0.065104166</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="36"/><fixed-decimal id="193" fmt="0.0326">0.032559506</fixed-decimal><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="44"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="54"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="55"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="58"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="60"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="182"/><uint32 ref="74"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time id="194" fmt="00:00.915.756">915756084</event-time><uint32 ref="76"/><fixed-decimal id="195" fmt="0.2932">0.293193801</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="194"/><uint32 ref="78"/><fixed-decimal id="196" fmt="0.0012">0.001182233</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="194"/><uint32 ref="80"/><fixed-decimal id="197" fmt="0.2920">0.292011568</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="194"/><uint32 ref="82"/><fixed-decimal id="198" fmt="0.0468">0.046821331</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="194"/><uint32 ref="84"/><fixed-decimal id="199" fmt="0.0459">0.045896008</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="194"/><uint32 ref="85"/><fixed-decimal ref="199"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="194"/><uint32 ref="86"/><fixed-decimal ref="199"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="194"/><uint32 ref="87"/><fixed-decimal ref="195"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time id="200" fmt="00:00.915.790">915790584</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="200"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="200"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="200"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="200"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time ref="200"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="8"/><uint32 ref="2"/></row>
+<row><event-time id="201" fmt="00:00.915.806">915806084</event-time><uint32 ref="76"/><fixed-decimal id="202" fmt="0.1097">0.109672546</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="201"/><uint32 ref="78"/><fixed-decimal id="203" fmt="0.0060">0.005960464</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="201"/><uint32 ref="80"/><fixed-decimal id="204" fmt="0.1037">0.103712081</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="201"/><uint32 ref="82"/><fixed-decimal id="205" fmt="0.0170">0.017025938</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="201"/><uint32 ref="84"/><fixed-decimal ref="205"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="201"/><uint32 ref="85"/><fixed-decimal ref="205"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="201"/><uint32 ref="86"/><fixed-decimal ref="205"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="201"/><uint32 ref="87"/><fixed-decimal ref="202"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time id="206" fmt="00:00.915.821">915821792</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="7"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="8"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="12"/><fixed-decimal id="207" fmt="88.3763">88.376254756</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="13"/><fixed-decimal id="208" fmt="28.1021">28.102101293</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="17"/><fixed-decimal id="209" fmt="50.5837">50.583741068</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="18"/><fixed-decimal id="210" fmt="99.9938">99.993786890</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="19"/><fixed-decimal id="211" fmt="89.9268">89.926826071</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="22"/><fixed-decimal id="212" fmt="17.3384">17.338434878</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="23"/><fixed-decimal id="213" fmt="11.2407">11.240656065</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="24"/><fixed-decimal id="214" fmt="11.2409">11.240923035</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="25"/><fixed-decimal ref="214"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="26"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="27"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="28"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="29"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="30"/><fixed-decimal id="215" fmt="0.0977">0.097658272</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="31"/><fixed-decimal ref="192"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="36"/><fixed-decimal id="216" fmt="0.0326">0.032554105</fixed-decimal><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="44"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="54"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="55"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="58"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="60"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="206"/><uint32 ref="74"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time id="217" fmt="00:00.915.822">915822251</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="217"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="217"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="217"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="217"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time ref="217"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="9"/><uint32 ref="2"/></row>
+<row><event-time id="218" fmt="00:00.915.842">915842542</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="7"/><fixed-decimal id="219" fmt="99.9864">99.986422085</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="8"/><fixed-decimal ref="219"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="12"/><fixed-decimal id="220" fmt="88.3200">88.319978251</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="13"/><fixed-decimal id="221" fmt="28.1443">28.144286134</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="17"/><fixed-decimal id="222" fmt="50.6622">50.662235275</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="18"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="19"/><fixed-decimal id="223" fmt="90.0174">90.017380918</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="22"/><fixed-decimal id="224" fmt="17.1271">17.127067883</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="23"/><fixed-decimal id="225" fmt="11.2809">11.280929121</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="24"/><fixed-decimal id="226" fmt="11.2527">11.252673987</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="25"/><fixed-decimal id="227" fmt="11.2496">11.249643468</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="26"/><fixed-decimal id="228" fmt="0.1016">0.101611523</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="27"/><fixed-decimal id="229" fmt="0.0523">0.052321021</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="28"/><fixed-decimal id="230" fmt="0.0030">0.003030519</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="29"/><fixed-decimal ref="230"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="30"/><fixed-decimal id="231" fmt="0.2433">0.243258580</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="31"/><fixed-decimal id="232" fmt="0.2107">0.210710211</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="36"/><fixed-decimal id="233" fmt="0.0325">0.032548369</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="44"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="54"/><fixed-decimal id="234" fmt="0.0485">0.048488305</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="55"/><fixed-decimal id="235" fmt="95.9870">95.986965202</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="58"/><fixed-decimal ref="235"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="60"/><fixed-decimal id="236" fmt="0.1960">0.196049012</fixed-decimal><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="218"/><uint32 ref="74"/><fixed-decimal ref="236"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time id="237" fmt="00:00.915.856">915856000</event-time><uint32 ref="76"/><fixed-decimal id="238" fmt="0.3439">0.343900506</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="237"/><uint32 ref="78"/><fixed-decimal id="239" fmt="0.0012">0.001194098</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="237"/><uint32 ref="80"/><fixed-decimal id="240" fmt="0.3427">0.342706407</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="237"/><uint32 ref="82"/><fixed-decimal id="241" fmt="0.0540">0.054038848</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="237"/><uint32 ref="84"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="237"/><uint32 ref="85"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="237"/><uint32 ref="86"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="237"/><uint32 ref="87"/><fixed-decimal ref="238"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time id="242" fmt="00:00.915.906">915906000</event-time><uint32 ref="76"/><fixed-decimal id="243" fmt="0.0572">0.057220458</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="242"/><uint32 ref="78"/><fixed-decimal id="244" fmt="0.0012">0.001192092</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="242"/><uint32 ref="80"/><fixed-decimal id="245" fmt="0.0560">0.056028366</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="242"/><uint32 ref="82"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="242"/><uint32 ref="84"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="242"/><uint32 ref="85"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="242"/><uint32 ref="86"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="242"/><uint32 ref="87"/><fixed-decimal ref="243"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time id="246" fmt="00:00.915.918">915918750</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="7"/><fixed-decimal id="247" fmt="99.9777">99.977674238</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="8"/><fixed-decimal ref="247"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="12"/><fixed-decimal id="248" fmt="88.3121">88.312099592</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="13"/><fixed-decimal id="249" fmt="28.1420">28.141977892</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="17"/><fixed-decimal id="250" fmt="50.6581">50.658082168</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="18"/><fixed-decimal id="251" fmt="99.9942">99.994175888</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="19"/><fixed-decimal id="252" fmt="90.0099">90.009852455</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="22"/><fixed-decimal id="253" fmt="17.1250">17.125048534</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="23"/><fixed-decimal id="254" fmt="11.2801">11.280066977</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="24"/><fixed-decimal id="255" fmt="11.2517">11.251747233</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="25"/><fixed-decimal id="256" fmt="11.2487">11.248689574</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="26"/><fixed-decimal id="257" fmt="0.1019">0.101946224</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="27"/><fixed-decimal id="258" fmt="0.0525">0.052489807</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="28"/><fixed-decimal id="259" fmt="0.0031">0.003057658</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="29"/><fixed-decimal ref="259"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="30"/><fixed-decimal id="260" fmt="0.2437">0.243686501</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="31"/><fixed-decimal id="261" fmt="0.2111">0.211132142</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="36"/><fixed-decimal id="262" fmt="0.0326">0.032554358</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="44"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="54"/><fixed-decimal id="263" fmt="0.0489">0.048922539</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="55"/><fixed-decimal id="264" fmt="95.9786">95.978567268</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="58"/><fixed-decimal ref="264"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="60"/><fixed-decimal id="265" fmt="0.1967">0.196705964</fixed-decimal><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="246"/><uint32 ref="74"/><fixed-decimal ref="265"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time id="266" fmt="00:00.915.938">915938500</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="266"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="266"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="266"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="266"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time ref="266"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="11"/><uint32 ref="2"/></row>
+<row><event-time id="267" fmt="00:00.915.939">915939500</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="7"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="8"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="12"/><fixed-decimal id="268" fmt="88.2906">88.290566742</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="13"/><fixed-decimal id="269" fmt="28.1394">28.139430944</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="17"/><fixed-decimal id="270" fmt="50.6511">50.651104667</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="18"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="19"/><fixed-decimal id="271" fmt="90.0457">90.045716521</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="22"/><fixed-decimal id="272" fmt="17.0182">17.018197666</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="23"/><fixed-decimal id="273" fmt="11.2564">11.256403870</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="24"/><fixed-decimal id="274" fmt="11.2555">11.255514444</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="25"/><fixed-decimal ref="274"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="26"/><fixed-decimal id="275" fmt="0.0004">0.000355770</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="27"/><fixed-decimal id="276" fmt="0.0002">0.000177885</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="28"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="29"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="30"/><fixed-decimal id="277" fmt="0.3578">0.357756984</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="31"/><fixed-decimal id="278" fmt="0.3252">0.325203975</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="36"/><fixed-decimal id="279" fmt="0.0326">0.032553009</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="44"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="54"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="55"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="58"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="60"/><fixed-decimal id="280" fmt="0.0007">0.000718128</fixed-decimal><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="267"/><uint32 ref="74"/><fixed-decimal ref="280"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time id="281" fmt="00:00.915.955">915955959</event-time><uint32 ref="76"/><fixed-decimal ref="158"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="281"/><uint32 ref="78"/><fixed-decimal ref="159"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="281"/><uint32 ref="80"/><fixed-decimal ref="160"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="281"/><uint32 ref="82"/><fixed-decimal id="282" fmt="0.0631">0.063107011</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="281"/><uint32 ref="84"/><fixed-decimal ref="162"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="281"/><uint32 ref="85"/><fixed-decimal ref="162"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="281"/><uint32 ref="86"/><fixed-decimal ref="162"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="281"/><uint32 ref="87"/><fixed-decimal ref="158"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time id="283" fmt="00:00.915.970">915970167</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="283"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="283"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="283"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="283"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time ref="283"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="12"/><uint32 ref="2"/></row>
+<row><event-time id="284" fmt="00:00.916.005">916005959</event-time><uint32 ref="76"/><fixed-decimal ref="243"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="284"/><uint32 ref="78"/><fixed-decimal ref="244"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="284"/><uint32 ref="80"/><fixed-decimal ref="245"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="284"/><uint32 ref="82"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="284"/><uint32 ref="84"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="284"/><uint32 ref="85"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="284"/><uint32 ref="86"/><fixed-decimal ref="168"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="284"/><uint32 ref="87"/><fixed-decimal ref="243"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time id="285" fmt="00:00.916.015">916015542</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="7"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="8"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="12"/><fixed-decimal id="286" fmt="88.2832">88.283179311</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="13"/><fixed-decimal id="287" fmt="28.1371">28.137103702</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="17"/><fixed-decimal id="288" fmt="50.6469">50.646914071</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="18"/><fixed-decimal id="289" fmt="99.9938">99.993787372</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="19"/><fixed-decimal id="290" fmt="90.0384">90.038416362</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="22"/><fixed-decimal id="291" fmt="17.0164">17.016410072</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="23"/><fixed-decimal id="292" fmt="11.2554">11.255411780</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="24"/><fixed-decimal id="293" fmt="11.2546">11.254586666</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="25"/><fixed-decimal ref="293"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="26"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="27"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="28"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="29"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="30"/><fixed-decimal id="294" fmt="0.3581">0.358075444</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="31"/><fixed-decimal id="295" fmt="0.3255">0.325523866</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="36"/><fixed-decimal id="296" fmt="0.0326">0.032551577</fixed-decimal><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="44"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="54"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="55"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="58"/><fixed-decimal ref="181"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="60"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time ref="285"/><uint32 ref="74"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="14"/><uint32 ref="2"/></row>
+<row><event-time id="297" fmt="00:00.916.036">916036292</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="7"/><fixed-decimal id="298" fmt="99.9440">99.943994818</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="8"/><fixed-decimal ref="298"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="12"/><fixed-decimal id="299" fmt="88.3141">88.314095479</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="13"/><fixed-decimal id="300" fmt="28.1901">28.190055886</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="17"/><fixed-decimal id="301" fmt="50.7454">50.745396284</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="18"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="19"/><fixed-decimal id="302" fmt="90.1497">90.149743297</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="22"/><fixed-decimal id="303" fmt="17.1529">17.152916428</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="23"/><fixed-decimal id="304" fmt="11.3061">11.306064603</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="24"/><fixed-decimal id="305" fmt="11.2694">11.269430975</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="25"/><fixed-decimal id="306" fmt="11.2664">11.266400456</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="26"/><fixed-decimal id="307" fmt="0.1246">0.124607815</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="27"/><fixed-decimal id="308" fmt="0.0700">0.069969338</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="28"/><fixed-decimal ref="230"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="29"/><fixed-decimal ref="230"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="30"/><fixed-decimal id="309" fmt="0.4813">0.481273174</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="31"/><fixed-decimal id="310" fmt="0.4487">0.448724805</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="36"/><fixed-decimal ref="233"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="44"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="54"/><fixed-decimal ref="234"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="55"/><fixed-decimal id="311" fmt="95.9462">95.946235025</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="58"/><fixed-decimal ref="311"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="60"/><fixed-decimal id="312" fmt="0.1964">0.196408076</fixed-decimal><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="69"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="70"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="71"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="72"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="73"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time ref="297"/><uint32 ref="74"/><fixed-decimal ref="312"/><uint64 ref="4"/><uint32 ref="15"/><uint32 ref="2"/></row>
+<row><event-time id="313" fmt="00:00.916.055">916055875</event-time><uint32 ref="76"/><fixed-decimal ref="238"/><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time ref="313"/><uint32 ref="78"/><fixed-decimal ref="239"/><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time ref="313"/><uint32 ref="80"/><fixed-decimal ref="240"/><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time ref="313"/><uint32 ref="82"/><fixed-decimal id="314" fmt="0.0546">0.054594042</fixed-decimal><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time ref="313"/><uint32 ref="84"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time ref="313"/><uint32 ref="85"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time ref="313"/><uint32 ref="86"/><fixed-decimal ref="135"/><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time ref="313"/><uint32 ref="87"/><fixed-decimal ref="238"/><uint64 ref="4"/><uint32 ref="17"/><uint32 ref="2"/></row>
+<row><event-time id="315" fmt="00:00.916.086">916086375</event-time><uint32 ref="90"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="315"/><uint32 ref="91"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="315"/><uint32 ref="92"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="315"/><uint32 ref="93"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="315"/><uint32 ref="94"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time ref="315"/><uint32 ref="95"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="13"/><uint32 ref="2"/></row>
+<row><event-time id="316" fmt="00:00.916.105">916105834</event-time><uint32 ref="76"/><fixed-decimal id="317" fmt="0.1098">0.109762551</fixed-decimal><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time ref="316"/><uint32 ref="78"/><fixed-decimal ref="159"/><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time ref="316"/><uint32 ref="80"/><fixed-decimal id="318" fmt="0.1038">0.103797195</fixed-decimal><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time ref="316"/><uint32 ref="82"/><fixed-decimal ref="205"/><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time ref="316"/><uint32 ref="84"/><fixed-decimal ref="205"/><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time ref="316"/><uint32 ref="85"/><fixed-decimal ref="205"/><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time ref="316"/><uint32 ref="86"/><fixed-decimal ref="205"/><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time ref="316"/><uint32 ref="87"/><fixed-decimal ref="317"/><uint64 ref="4"/><uint32 ref="18"/><uint32 ref="2"/></row>
+<row><event-time id="319" fmt="00:00.916.112">916112500</event-time><uint32 ref="2"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="5"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="6"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="7"/><fixed-decimal id="320" fmt="99.9353">99.935287646</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="8"/><fixed-decimal ref="320"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="9"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="11"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="12"/><fixed-decimal id="321" fmt="88.3065">88.306457483</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="13"/><fixed-decimal id="322" fmt="28.1877">28.187678970</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="14"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="15"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="16"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="17"/><fixed-decimal id="323" fmt="50.7411">50.741112162</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="18"/><fixed-decimal id="324" fmt="99.9944">99.994418559</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="19"/><fixed-decimal id="325" fmt="90.1421">90.142059794</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="20"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="21"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="22"/><fixed-decimal id="326" fmt="17.1516">17.151621044</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="23"/><fixed-decimal id="327" fmt="11.3052">11.305159192</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="24"/><fixed-decimal id="328" fmt="11.2685">11.268491555</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="25"/><fixed-decimal id="329" fmt="11.2654">11.265433896</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="26"/><fixed-decimal id="330" fmt="0.1247">0.124708794</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="27"/><fixed-decimal id="331" fmt="0.0700">0.070010677</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="28"/><fixed-decimal ref="259"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="29"/><fixed-decimal ref="259"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="30"/><fixed-decimal id="332" fmt="0.4814">0.481366886</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="31"/><fixed-decimal id="333" fmt="0.4488">0.448812528</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="32"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="33"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="34"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="35"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="36"/><fixed-decimal ref="262"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="37"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="38"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="39"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="40"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="41"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="42"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="43"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="44"/><fixed-decimal ref="10"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="45"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="46"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="47"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="48"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="49"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="50"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="51"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="52"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="53"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="54"/><fixed-decimal ref="263"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="55"/><fixed-decimal id="334" fmt="95.9379">95.937876140</fixed-decimal><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="56"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="57"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="58"/><fixed-decimal ref="334"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="59"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="60"/><fixed-decimal ref="265"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="61"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="62"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="63"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="64"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="65"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="66"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="67"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+<row><event-time ref="319"/><uint32 ref="68"/><fixed-decimal ref="3"/><uint64 ref="4"/><uint32 ref="16"/><uint32 ref="2"/></row>
+</node></trace-query-result>
