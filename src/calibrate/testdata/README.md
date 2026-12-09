@@ -1,0 +1,36 @@
+# calibrate testdata
+
+Each file is a recording: the loads of one real `diescope calibrate` run, which the command judges on the fake device in place of launching kernels (`src/calibrate/recording.rs:load`, `src/collect/fake.rs:recording`). `DIESCOPE_CALIBRATE_RECORDING` names the file; `ga10x_a10_full_l1` is the default. Each unit's loads sit under the `recording_key` of its entry in `kernels::WORKLOADS` (`src/calibrate/recording.rs:Recording`). A recording without `l1_loads` leaves L1 not calibrated (`src/calibrate/recording.rs:LEGACY_UNRECORDED`).
+
+Every recording is a record's loads as written, with `timing` and implied values left out; none is edited. The run folder is under the results tree, `Diescope/<folder>`, and the record in it is `calibration.json`. The replay tests are in `tests/calibrate.rs`.
+
+| File | Chip | Build revision | Run folder | Date |
+|---|---|---|---|---|
+| `gb205_l1.json` | RTX 5070 Ti Laptop (GB205, 46 SMs, driver 615.78.08), run 1 of 3 | `f05c0907a053283cb64b46752044c27df1ce48ee` | `2026-12-04-l1-gb205/run1` | 2026-12-04 |
+| `gb205_l1_run2.json` | The same GB205, run 2 of 3; `l1_loads` only | `f05c0907a053283cb64b46752044c27df1ce48ee` | `2026-12-04-l1-gb205/run2` | 2026-12-04 |
+| `gb205_l1_run3.json` | The same GB205, run 3 of 3; `l1_loads` only | `f05c0907a053283cb64b46752044c27df1ce48ee` | `2026-12-04-l1-gb205/run3` | 2026-12-04 |
+| `gb205_full_l1.json` | RTX 5070 Ti Laptop (GB205, 46 SMs, driver 615.78.08), run 1 of 2, on an otherwise idle machine | `f264c08ccaf763b1abfab43a272064fadea633d3` | `2026-12-05-gb205-rerun/run1` | 2026-12-05 |
+| `ga10x_a10_l1.json` | A10 (GA102, 72 SMs, driver 580.119.02), run 1 of 3, `sudo -E target/release/diescope calibrate --allow-vm --out calibration.json`, sampling 10 ms, drains 100 ms, settling 0.5 s (full loads 3.0 s, other loads 2.0 s) | `04ce8ff83eea50378168009aa766674059b1b197` | `2026-12-05-l1-runs/a10-2/run1` | 2026-12-04 |
+| `ga10x_a10_full_l1.json` | A10 (GA102, 72 SMs, driver 580.119.02, CUPTI 13.3), run 1 of 3, `sudo -E target/release/diescope calibrate --allow-vm --allow-no-fan --out calibration.json`, same sampling | `4f5aeadaf92fcca9199f0d83a7f5482dc012118b` | `2026-12-05-l1-runs/a10-3/run1` | 2026-12-05 |
+| `ga100_full_l1.json` | A100-SXM4-40GB (GA100, 108 SMs, driver 580.119.02, CUPTI 13.3), run 1 of 3, same command and sampling | `4f5aeadaf92fcca9199f0d83a7f5482dc012118b` | `2026-12-05-l1-runs/a100-2/run1` | 2026-12-05 |
+| `gh100_full_l1.json` | H100 PCIe (GH100, 114 SMs, driver 580.119.02, CUPTI 13.3), run 1 of 3, same command and sampling | `4f5aeadaf92fcca9199f0d83a7f5482dc012118b` | `2026-12-05-l1-runs/h100/run1` | 2026-12-05 |
+| `ad10x_full_l1.json` | L40S (AD102, 142 SMs, driver 595.91.07, CUPTI 13.3), run 1 of 3, same command and sampling | `4f5aeadaf92fcca9199f0d83a7f5482dc012118b` | `2026-12-05-l1-runs/l40s/run1` | 2026-12-05 |
+| `gb110_b300.json` | B300 SXM6 AC (GB110, 148 SMs, driver 580.196.07), one full run, same command and sampling | `04ce8ff83eea50378168009aa766674059b1b197` | `2026-12-05-l1-runs/b300/run1` | 2026-12-04 |
+| `gb110_b300_l1.json` | B300 SXM6 AC (GB110, 148 SMs, driver 580.196.07, CUPTI 13.3), run 1 of 2 of the same build, same command and sampling | `4f5aeadaf92fcca9199f0d83a7f5482dc012118b` | `2026-12-05-l1-runs/b300/run2` | 2026-12-05 |
+| `ad102_rtx4090_full.json` | RTX 4090 (AD102, 128 SMs, driver 580.95.05, CUPTI 13.3.75), run 2 of 3 on a one-GPU VM; power limit 450.00 W, maximum clocks 3105 MHz graphics and 10501 MHz memory at the start | `38121a32e18506dd47cc58bf6a88cb8013ea04a3` | `2026-12-05-consumer-runs/rtx4090/run2` | 2026-12-06 |
+| `gb202_rtx5090_full.json` | RTX 5090 (GB202, 170 SMs, driver 580.95.05, CUPTI 13.3.75), run 2 of 3 on a one-GPU VM; power limit 600.00 W, maximum clocks 3210 MHz graphics and 14001 MHz memory at the start | `38121a32e18506dd47cc58bf6a88cb8013ea04a3` | `2026-12-05-consumer-runs/rtx5090/run2` | 2026-12-06 |
+| `ga102_rtx3090_full.json` | RTX 3090 (GA102, 82 SMs, driver 580.95.05, CUPTI 13.3.75), run 2 of 3 on a one-GPU VM; power limit 390.00 W, maximum clocks 2130 MHz graphics and 9751 MHz memory at the start; cut from the set of three clean runs, since two earlier runs on this card stopped on heat | `f076366e9daead6984f9c4bfb90c71d44abb925f` | `2026-12-05-consumer-runs/rtx3090-c/run2` | 2026-12-07 |
+
+What each recording is for, with the test that replays it (`tests/calibrate.rs`):
+
+- `gb205_l1`: L1 passes at 99.81% and Int/logic reads inconclusive, so the label is partial (`the_recorded_gb205_l1_run_passes_l1_and_keeps_its_wavefront_counts`).
+- `gb205_l1_run2`, `gb205_l1_run3`: compact, `l1_loads` only, so `calibrate` refuses them naming the missing load (`the_compact_recordings_are_refused_naming_the_missing_load`); the judge tests read them with `gb205_l1` for the full-load readings 99.81%, 99.79% and 99.78% (`judge/l1/tests.rs:the_three_recorded_gb205_runs_read_99_78_to_99_81_and_each_passes`).
+- `gb205_full_l1`, `ga10x_a10_full_l1`, `ga100_full_l1`, `gh100_full_l1`, `ad10x_full_l1`: seven-unit runs; replay exits 0 with every unit passing and L2's peak unconfirmed (`the_recorded_seven_unit_gb205_run_passes_every_unit_and_exits_0`, `the_recorded_a10_l1_run_passes_all_seven_units_and_exits_0`, `the_recorded_a100_l1_run_passes_all_seven_units_and_exits_0`, `the_recorded_h100_l1_run_passes_all_seven_units_and_exits_0`, `the_recorded_l40s_l1_run_passes_all_seven_units_and_exits_0`).
+- `ga10x_a10_l1`: the source record's L1 unit held no loads, so replay exits 0 with six passes and L1 not calibrated (`the_recorded_a10_run_with_no_l1_loads_passes_six_units_and_exits_0`).
+- `gb110_b300`: replay exits 1; FP32, Int/logic, Load/store and L2 pass, Tensor and DRAM fail, L1 is not calibrated (`the_recorded_b300_run_judges_each_unit_by_its_measured_row`). Tensor's stored `work` counted 6 pipe-cycles an MMA, the row the run launched with, and replay judges the stored `work`, so the count reads 1.33 times it; `kernels/tensor/tests.rs:the_10_3_row_launches_the_pipe_cycles_the_b300_run_counted` checks the `(10, 3)` row's 8 against it.
+- `gb110_b300_l1`: the same B300 with L1: L1 passes at 1.00 wavefronts per SM per cycle, Tensor and DRAM still fail, replay exits 1 (`the_recorded_b300_l1_run_passes_l1_on_its_measured_row`).
+- `ad102_rtx4090_full`, `gb202_rtx5090_full`, `ga102_rtx3090_full`: seven-unit runs; replay exits 0 with the label validated and L2's peak unconfirmed (80.7% against a ceiling of 70, 77.7% against 75, 71.2% against 55), on the Ada, Blackwell and Ampere unit tables (`the_consumer_card_recordings_replay_their_recorded_verdicts`). No record shows throttling.
+
+Every file carries `compute_capability` as `[major, minor]`, which picks the row of `kernels::MEASURED` its units are judged by; a recording without it is an error (`src/calibrate/recording.rs:parse`). `gb205_l1`, `gb205_l1_run2`, `gb205_l1_run3` and `gb205_full_l1` are `[12, 0]`; `ga10x_a10_l1`, `ga10x_a10_full_l1` and `ga102_rtx3090_full` are `[8, 6]`; `gb110_b300` and `gb110_b300_l1` are `[10, 3]`; `ga100_full_l1` is `[8, 0]`; `gh100_full_l1` is `[9, 0]`; `ad10x_full_l1` and `ad102_rtx4090_full` are `[8, 9]`; `gb202_rtx5090_full` is `[12, 0]`.
+
+`every_replayable_recording_is_byte_identical_to_before_the_hooks` in `tests/calibrate.rs` pins the whole record each replayable recording writes.
