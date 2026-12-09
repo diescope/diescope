@@ -47,6 +47,7 @@ allow=(
     $'README.md\t~/\\.(cache|cargo|local/share/diescope)\tdocumented user-home install and cache folders'
     $'CHANGELOG.md\t~/\\.local/share/diescope\tdocumented user-home folder'
     $'docs/features/*\t~/(\\.cache|\\.local/share/diescope|fleet)\tdocumented user-home folders and an example folder'
+    $'src/collect/apple/testdata/*\tprivate memory accesses\tApple\'s counter description'
     $'src/*\t~/\\.(cache|local/share/diescope)\tdocumented user-home folders in help and install text'
     $'docs/features/result_sharing/*\t/home/ana\tmade-up user in the path-redaction example'
     $'tests/run.rs\t/home/ana\tmade-up user in the path-redaction test'
