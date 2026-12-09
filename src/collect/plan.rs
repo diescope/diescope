@@ -66,6 +66,12 @@ impl Plan {
                         peak,
                     })
                 }
+                Recipe::SumOf(..) => Err(format!(
+                    "{name}: a counter plan doesn't sum counters ({r:?})"
+                )),
+                Recipe::GibPerSecOverPeak { .. } => Err(format!(
+                    "{name}: a counter plan doesn't convert counters ({r:?})"
+                )),
                 Recipe::Count { .. } | Recipe::Device { .. } => {
                     Err(format!("{name}: a unit reads percents, not {r:?}"))
                 }
@@ -184,6 +190,31 @@ mod tests {
         };
         let e = Plan::new(&[], &[], &[bad], None).unwrap_err();
         assert!(e.starts_with("dram: a count is a Recipe::Count"), "{e}");
+    }
+
+    /// The recipes that need vendor code are refused whether a unit or a diagnostic names
+    /// them, and the error names that input and the recipe.
+    #[test]
+    fn vendor_recipes_are_refused_as_unit_or_diagnostic() {
+        let sum = Recipe::SumOf("a", "b");
+        let gib = Recipe::GibPerSecOverPeak {
+            counter: "c",
+            plus: Some("d"),
+            peak_gbs: 100.0,
+        };
+        let cases = [
+            ("FP", sum, "FP: a counter plan doesn't sum counters"),
+            ("DRAM", gib, "DRAM: a counter plan doesn't convert counters"),
+        ];
+        for (name, recipe, want) in cases {
+            let one = [(name, recipe)];
+            let as_unit = Plan::new(&one, &[], &[], None).unwrap_err();
+            let as_diagnostic = Plan::new(&[], &one, &[], None).unwrap_err();
+            for e in [as_unit, as_diagnostic] {
+                assert!(e.starts_with(want), "{e}");
+                assert!(e.contains(&format!("{recipe:?}")), "{e}");
+            }
+        }
     }
 
     /// DRAM on Turing: the bytes read and written over a sample, as a share of what the
