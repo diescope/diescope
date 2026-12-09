@@ -136,3 +136,185 @@ fn a_dead_sampler_is_a_note_and_other_errors_fail() {
         ChipStop::Failed("draining: decode failed".into())
     );
 }
+
+/// A GPU with no chip counters, reading `util` over every span since its last read.
+struct Counterless {
+    ident: collect::Identity,
+    util: f64,
+    error: Option<&'static str>,
+    libraries: Vec<(&'static str, &'static str)>,
+    last_ns: Option<u64>,
+}
+
+impl collect::DeviceSource for Counterless {
+    fn identity(&self) -> &collect::Identity {
+        &self.ident
+    }
+
+    fn read_util(&mut self, now_ns: u64, out: &mut Vec<collect::UtilSpan>) {
+        if let Some(start_ns) = self.last_ns.replace(now_ns).filter(|s| *s < now_ns) {
+            out.push(collect::UtilSpan {
+                start_ns,
+                end_ns: now_ns,
+                value: self.util,
+                source: collect::UtilSource::Samples,
+            });
+        }
+    }
+
+    fn util_source(&self) -> collect::UtilSource {
+        collect::UtilSource::Samples
+    }
+
+    fn util_label(&self, _: collect::UtilSource) -> &'static str {
+        "test-source"
+    }
+
+    fn util_fallback(&self) -> Option<&'static str> {
+        None
+    }
+
+    fn util_reaches(&self, t_ns: u64) -> bool {
+        self.last_ns.is_some_and(|l| l >= t_ns)
+    }
+
+    fn engines_now(&self) -> Vec<Option<f64>> {
+        Vec::new()
+    }
+
+    fn compute_holders(&self) -> Option<Vec<u32>> {
+        None
+    }
+
+    fn libraries(&self) -> Vec<(&'static str, String)> {
+        (self.libraries.iter())
+            .map(|(name, version)| (*name, version.to_string()))
+            .collect()
+    }
+
+    fn util_error(&self) -> Option<String> {
+        self.error.map(str::to_string)
+    }
+}
+
+pub(super) struct NoChip;
+
+impl collect::ChipSource for NoChip {
+    fn label(&self) -> &'static str {
+        "off"
+    }
+
+    fn chip(&self) -> &str {
+        "test chip"
+    }
+
+    fn set(&mut self, _: bool, _: bool, _: &mut Vec<collect::Sample>) -> Result<()> {
+        Ok(())
+    }
+
+    fn drain(&mut self, _: &mut Vec<collect::Sample>) -> Result<()> {
+        Ok(())
+    }
+
+    fn reads_counters(&self) -> bool {
+        false
+    }
+}
+
+/// Runs `sleep 0.3` on a counterless GPU into a new report folder, and says how `run`
+/// ended and what the folder holds.
+fn counterless_run(error: Option<&'static str>) -> (String, std::path::PathBuf) {
+    counterless_run_with(error, &[])
+}
+
+fn counterless_run_with(
+    error: Option<&'static str>,
+    libraries: &[(&'static str, &'static str)],
+) -> (String, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!(
+        "diescope-counterless-{}-{}-{}",
+        std::process::id(),
+        error.is_some(),
+        libraries.len()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    let report = dir.to_str().unwrap();
+    let opts = parse(&["--report", report, "--", "sleep", "0.3"]).unwrap();
+    let ident = collect::Identity {
+        index: 0,
+        name: "Test GPU".into(),
+        pci_bus_id: String::new(),
+        driver: None,
+        architecture: None,
+        compute_capability: None,
+        memory_peak: None,
+    };
+    let device = Counterless {
+        ident,
+        util: 40.0,
+        error,
+        libraries: libraries.to_vec(),
+        last_ns: None,
+    };
+    let opener = Box::new(|_| Ok(Box::new(NoChip) as Box<dyn collect::ChipSource>));
+    let gpu = collect::Gpu::new(Box::new(device), collect::Layout::empty(), opener);
+    let chip = gpu.open_chip(cadence(opts.interval_ms)).unwrap();
+    let mut live = Live::begin(&opts, gpu, chip).unwrap();
+    let status = live.wait();
+    let t_end = live.stop();
+    let code = live.conclude(status, t_end).unwrap();
+    (format!("{code:?}"), dir)
+}
+
+/// The libraries a source names are notes, one `name version` each.
+#[test]
+fn the_libraries_a_source_names_are_notes() {
+    let (_, dir) = counterless_run_with(None, &[("amd_smi", "26.2.2"), ("hsa", "1.0")]);
+    let report: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("report.json")).unwrap()).unwrap();
+    let notes = report["notes"].as_array().unwrap();
+    for want in ["amd_smi 26.2.2", "hsa 1.0"] {
+        assert!(notes.iter().any(|n| n == want), "{want}: {notes:?}");
+    }
+    assert!(report["measurement"].get("libraries").is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A device that never read GPU-Util fails the run with its reason and writes no report.
+#[test]
+fn a_device_that_never_read_gpu_util_fails_the_run() {
+    let (code, dir) = counterless_run(Some("no reading"));
+    assert_eq!(code, format!("{:?}", ExitCode::from(MEASUREMENT_FAILED)));
+    assert!(!dir.exists());
+    let said = collect::SAID.with(|s| s.borrow().clone());
+    assert!(
+        said.contains(&"diescope: no reading".to_string()),
+        "{said:?}"
+    );
+}
+
+/// A source with no counters has GPU-Util over the whole run, in the report and in the
+/// chart, no units, and a note that it read no chip counters.
+#[test]
+fn a_counterless_run_reports_gpu_util_over_the_whole_run() {
+    let (code, dir) = counterless_run(None);
+    assert_eq!(code, format!("{:?}", ExitCode::SUCCESS));
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&read("report.json")).unwrap();
+    assert_eq!(report["results"]["gpu_util_pct"], 40.0);
+    let shown = crate::view::headline(&report);
+    assert!(shown.contains("GPU-Util (nvidia-smi)"), "{shown}");
+    assert!(shown.contains("40.0%"), "{shown}");
+    assert!(report["results"]["die_util_pct"].is_null());
+    assert!(report["results"]["units"].is_null());
+    let notes = report["notes"].as_array().unwrap();
+    assert!(
+        notes.iter().any(|n| n == "chip counters: none"),
+        "{notes:?}"
+    );
+    let chart = read("chart.csv");
+    let row = chart.lines().nth(1).unwrap();
+    assert!(row.split(',').nth(2).is_some_and(|v| v == "40"), "{chart}");
+    assert_eq!(read("samples.csv").lines().count(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}

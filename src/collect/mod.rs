@@ -151,7 +151,7 @@ pub(crate) struct Layout {
 
 impl Layout {
     /// No units, diagnostics, or counts.
-    #[cfg(test)]
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn empty() -> Layout {
         Layout {
             chip_units: Vec::new(),
@@ -332,6 +332,12 @@ pub(crate) trait ChipSource {
         Vec::new()
     }
 
+    /// Whether this source ever yields samples. False for a GPU whose counters aren't
+    /// read: its run has GPU-Util over the whole run and no DIE-Util.
+    fn reads_counters(&self) -> bool {
+        true
+    }
+
     /// Whether the time between samples can differ from the interval asked for, so a
     /// reader needs it measured from the samples' own spans: the sys clock trigger on
     /// Turing and GA100, whose interval is a count of clocks.
@@ -385,6 +391,18 @@ pub(crate) trait DeviceSource {
     /// The processes holding the GPU, compute and graphics, by pid. `None` when the list
     /// couldn't be read, which differs from an empty list: nobody holds it.
     fn compute_holders(&self) -> Option<Vec<u32>>;
+
+    /// The libraries this source read the GPU through and their versions, for example
+    /// ("amd_smi", "26.2.2"). Empty when it has none to name.
+    fn libraries(&self) -> Vec<(&'static str, String)> {
+        Vec::new()
+    }
+
+    /// Why GPU-Util couldn't be read for the run, when the device never read it; the run
+    /// then fails with this instead of reporting nothing.
+    fn util_error(&self) -> Option<String> {
+        None
+    }
 }
 
 /// How a caller reads chip counters, so sources can size their buffers to it.

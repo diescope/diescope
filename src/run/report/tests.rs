@@ -77,6 +77,8 @@ fn measured(r: &Recorded) -> Measured<'_> {
         layout: &r.layout,
         elapsed_ns: r.end - r.start,
         gpu_util: r.gpu_util,
+        gpu_util_label: crate::run::render::GPU_UTIL,
+        chip_reads: true,
         util_note: None,
         summary: Some(&r.summary),
         notes: &[],
