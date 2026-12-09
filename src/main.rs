@@ -45,6 +45,7 @@ fn emit(out: &mut dyn std::io::Write, stream: &str, args: std::fmt::Arguments, n
     }
 }
 
+mod calibrate;
 mod collect;
 mod dieutil;
 mod env;
