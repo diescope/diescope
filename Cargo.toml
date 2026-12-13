@@ -15,7 +15,7 @@ keywords = ["gpu", "nvidia", "cupti", "utilization", "profiling"]
 categories = ["command-line-utilities", "development-tools::profiling", "hardware-support"]
 # The test fixtures under src/ are read by `#[cfg(test)]` code alone, so the package builds
 # without them.
-include = ["/src/**/*.rs", "/LICENSE", "/CHANGELOG.md"]
+include = ["/build.rs", "/src/**/*.rs", "/src/**/*.m", "/LICENSE", "/CHANGELOG.md"]
 
 [dependencies]
 anyhow = "1"

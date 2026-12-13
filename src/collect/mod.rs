@@ -363,6 +363,44 @@ pub(crate) trait ChipSource {
     }
 }
 
+/// One counter's mean over one bin of a capture: a row of counters.csv.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct CounterRow {
+    /// The bin, Unix ns on the run's clock, like `Sample::start_ns`.
+    pub(crate) start_ns: u64,
+    pub(crate) end_ns: u64,
+    pub(crate) id: u32,
+    pub(crate) name: String,
+    pub(crate) samples: u64,
+    pub(crate) incomplete: u64,
+    pub(crate) rows: u64,
+    pub(crate) mean: Option<f64>,
+    pub(crate) left_out: Option<&'static str>,
+}
+
+/// Checks DIR before any capture: a new folder or an empty one, which the check proves
+/// writable by writing in it (a new one is made).
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+pub(crate) fn check_keep_dir(dir: &std::path::Path) -> Result<()> {
+    use anyhow::{bail, Context};
+    let name = dir.display();
+    match std::fs::read_dir(dir) {
+        Ok(mut entries) => {
+            if entries.next().is_some() {
+                bail!("--keep-capture {name}: the folder isn't empty");
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::fs::create_dir_all(dir)
+            .with_context(|| format!("--keep-capture {name}: can't create the folder"))?,
+        Err(e) => bail!("--keep-capture {name}: not an empty folder or a new one ({e})"),
+    }
+    let probe = dir.join(".diescope-write-test");
+    std::fs::write(&probe, b"")
+        .and_then(|()| std::fs::remove_file(&probe))
+        .with_context(|| format!("--keep-capture {name}: can't write to the folder"))
+}
+
 /// Device-level readings.
 pub(crate) trait DeviceSource {
     /// Fixed for the life of the source.
