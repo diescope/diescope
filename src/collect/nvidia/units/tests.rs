@@ -119,6 +119,11 @@ fn compute_capability_picks_the_table() {
     assert_eq!(key("Ampere", None), Some("Ampere"));
     assert_eq!(key("Hopper", Some((9, 0))), Some("Hopper"));
     assert_eq!(key("Blackwell", Some((12, 0))), Some("Blackwell"));
+    assert_eq!(key("Blackwell", Some((10, 0))), Some("Blackwell GB100"));
+    assert_eq!(key("Blackwell", Some((10, 3))), Some("Blackwell GB100"));
+    for chip in ["GB100", "GB102", "GB110", "GB112"] {
+        assert_eq!(table_for(chip).unwrap().key, "Blackwell GB100", "{chip}");
+    }
     assert_eq!(key("Volta", Some((7, 0))), None);
     assert_eq!(key_for(None, Some((8, 0))), None);
     // Each key's layout is its table's.

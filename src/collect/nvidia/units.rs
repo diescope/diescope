@@ -216,6 +216,13 @@ const L2: Unit = same(
     "L2",
     "lts__t_sectors.avg.pct_of_peak_sustained_elapsed",
 );
+/// GB100's L2: the sectors the SMs sent, as a share of the slices' peak.
+const L2_GB100: Unit = Unit {
+    kind: &catalog::L2,
+    name: "L2",
+    recipe: Recipe::Metric("lts__t_sectors_srcunit_tex.avg.pct_of_peak_sustained_elapsed"),
+    note: Some("L2: sectors sent to L2 by the SMs, as a share of the slices' peak."),
+};
 const DIAG: &[&str] = &[
     "sm__cycles_active.avg.pct_of_peak_sustained_elapsed",
     "sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed",
@@ -425,6 +432,17 @@ pub(crate) const TABLES: &[UnitTable] = &[
         compute: &[],
         chips: &["GH100"],
         units: &[TENSOR, FP32_FMA_HALVES, ALU, LSU, L1, L2, DRAM],
+        diagnostics: DIAG,
+        more_diagnostics: HOPPER_DIAGNOSTICS,
+        counts: COUNTS,
+    },
+    // Compute 10.3 (B300) is inferred from GB110's range.
+    UnitTable {
+        arch: "Blackwell",
+        key: "Blackwell GB100",
+        compute: &[(10, 0), (10, 3)],
+        chips: &["GB100", "GB102", "GB110", "GB112"],
+        units: &[TENSOR, FP32_FMA_HALVES, ALU, LSU, L1, L2_GB100, DRAM],
         diagnostics: DIAG,
         more_diagnostics: HOPPER_DIAGNOSTICS,
         counts: COUNTS,

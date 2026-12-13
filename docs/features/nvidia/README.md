@@ -35,6 +35,9 @@ drops or discards samples and counts them for the report's notes.
 - [01_sample_floor.feature](01_sample_floor.feature): the band that is clamped, the
   readings that discard a sample, and the discard note.
 
+- [02_gb100_table.feature](02_gb100_table.feature): the chips and compute capabilities
+  that select the `Blackwell GB100` table, and its one-pass fit.
+
 ## Recordings
 
 None. The scenarios feed the guard rows in the GB205 layout; the values are stated by
