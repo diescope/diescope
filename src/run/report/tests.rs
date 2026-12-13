@@ -384,3 +384,57 @@ fn a_scaled_recipe_names_its_counter_and_factor() {
         json!({ "metric": "wavefronts", "times": 2.0 })
     );
 }
+
+/// A source can sum two counters, and the report names both.
+#[test]
+fn a_sum_of_recipe_names_both_counters() {
+    let r = Recipe::SumOf("fp32", "fp16");
+    assert_eq!(recipe_json(&r), json!({ "sum_of": ["fp32", "fp16"] }));
+}
+
+/// A bandwidth recipe names its counter, its peak and the GiB to GB factor, and its second
+/// counter only where it has one.
+#[test]
+fn a_gib_per_sec_recipe_names_its_counter_peak_and_factor() {
+    let one = Recipe::GibPerSecOverPeak {
+        counter: "read",
+        plus: None,
+        peak_gbs: 400.0,
+    };
+    assert_eq!(
+        recipe_json(&one),
+        json!({ "gib_per_sec_over_peak": {
+            "counter": "read", "peak_gbs": 400.0, "gb_per_gib": 1.073_741_824
+        } })
+    );
+    let two = Recipe::GibPerSecOverPeak {
+        counter: "read",
+        plus: Some("write"),
+        peak_gbs: 800.0,
+    };
+    assert_eq!(
+        recipe_json(&two)["gib_per_sec_over_peak"]["plus"],
+        json!("write")
+    );
+}
+
+/// A unit a source gives no recipe for writes `null`, a source's own `meaning` replaces the
+/// catalog's for that unit, and a unit with none keeps the catalog's text.
+#[test]
+fn a_unit_can_have_no_recipe_and_its_own_meaning() {
+    let mut r = recorded();
+    let catalog = json_of(&input(&r, &measured(&r)))["results"]["units"][0]["meaning"].clone();
+    r.layout.unit_info[0].recipe = None;
+    r.layout.unit_info[0].meaning = Some("The matrix engine.");
+    r.layout.unit_info[1].recipe = Some(Recipe::SumOf("a", "b"));
+    let j = json_of(&input(&r, &measured(&r)));
+    let units = &j["results"]["units"];
+    assert!(units[0]["recipe"].is_null());
+    assert_eq!(units[0]["meaning"], "The matrix engine.");
+    assert_eq!(units[1]["recipe"], json!({ "sum_of": ["a", "b"] }));
+    assert!(units[1]["meaning"]
+        .as_str()
+        .unwrap()
+        .starts_with("The pipe"));
+    assert!(catalog.as_str().unwrap().contains("Tensor"));
+}

@@ -67,10 +67,10 @@ fn every_table_has_a_unit_per_unit_and_a_metric_per_diagnostic() {
         assert_eq!(l.unit_info.len(), l.n_units());
         assert_eq!(
             l.unit_info[UNITS.len()].recipe,
-            Recipe::Device {
+            Some(Recipe::Device {
                 tool: "nvml",
                 field: "encoder_utilization",
-            }
+            })
         );
         assert_eq!(l.counts.len(), t.counts.len());
         assert_eq!(

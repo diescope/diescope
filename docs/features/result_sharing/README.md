@@ -30,6 +30,10 @@ keeps only the last part.
   - `report.json`, schema 1: what ran, on what, and the run's results at full
     precision. [report.rs](../../../src/run/report.rs) is its reference. It
     records no host name, serial number or UUID.
+    The schema number changes when a field's name or meaning does
+    (`src/run/report.rs`, the `SCHEMA` doc comment). A new `recipe` shape, a
+    `null` recipe, or a different `meaning` string for one unit is not a schema
+    change, so readers parse `recipe` as an opaque object or `null`.
   - `samples.csv`: one row per usable chip sample, cut to the run.
   - `gpu_util.csv`: one row per usable GPU-Util span, cut to the run, with the
     columns `t_start_s`, `t_end_s`, `gpu_util_pct` and `source`. `source` is

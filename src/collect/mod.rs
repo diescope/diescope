@@ -72,6 +72,18 @@ pub(crate) enum Recipe {
     /// what the unit does reach. L1 on Turing, whose data path tops out at half the
     /// counter's peak.
     Scaled { metric: &'static str, factor: f64 },
+    /// The sum of two counters, each a percent of the same peak: work that shares one
+    /// budget, read together.
+    #[allow(dead_code)]
+    SumOf(&'static str, &'static str),
+    /// A bandwidth counter in GiB/s as a percent of a peak in GB/s: 100 x GiB/s x
+    /// 1.073741824 / `peak_gbs`; `plus` is a second counter summed to the first.
+    #[allow(dead_code)]
+    GibPerSecOverPeak {
+        counter: &'static str,
+        plus: Option<&'static str>,
+        peak_gbs: f64,
+    },
     /// Bytes read plus bytes written, two raw counters, as a share of the GPU's peak memory
     /// bandwidth over each sample: DRAM where the counter that gives a percent of peak
     /// doesn't fit one PM sampling pass beside the rest (Turing).
@@ -96,9 +108,13 @@ pub(crate) enum Recipe {
 /// How one unit is measured.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct UnitInfo {
-    pub(crate) recipe: Recipe,
+    /// `None` where the source doesn't read the unit yet.
+    pub(crate) recipe: Option<Recipe>,
     /// A sentence or two for every report, starting with the unit's name.
     pub(crate) note: Option<&'static str>,
+    /// What the unit is in this source's hardware, where the catalog's meaning names
+    /// another vendor's.
+    pub(crate) meaning: Option<&'static str>,
 }
 
 /// A raw count the source samples beside the percentages, for a unit's absolute rate.
