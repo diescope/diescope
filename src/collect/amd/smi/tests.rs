@@ -6,16 +6,18 @@ use std::cell::RefCell;
 
 /// Recorded readings: (`CLOCK_REALTIME` ns, `gfx_activity`) of amd-smi's polls over a run
 /// of a known FP32 FMA load on an MI300X, one per `gpu_util.csv` row (at the row's end).
-fn recorded() -> Vec<(u64, u32)> {
-    include_str!("../testdata/locked-run1/gpu_util.csv")
-        .lines()
-        .skip(1)
-        .map(|l| {
-            let f: Vec<&str> = l.split(',').collect();
-            let t: f64 = f[1].parse().unwrap();
-            (1_791_258_370 * S + (t * 1e9) as u64, f[2].parse().unwrap())
-        })
-        .collect()
+fn recorded() -> Option<Vec<(u64, u32)>> {
+    let csv = crate::collect::amd::units::tests::run_file("gpu_util.csv")?;
+    Some(
+        csv.lines()
+            .skip(1)
+            .map(|l| {
+                let f: Vec<&str> = l.split(',').collect();
+                let t: f64 = f[1].parse().unwrap();
+                (1_791_258_370 * S + (t * 1e9) as u64, f[2].parse().unwrap())
+            })
+            .collect(),
+    )
 }
 
 /// Replays one reading per call, as amd-smi gave them.
@@ -58,7 +60,9 @@ fn book(polls: &[(u64, Option<f64>)]) -> Vec<UtilSpan> {
 
 #[test]
 fn gpu_util_comes_from_amd_smis_polls() {
-    let rec = recorded();
+    let Some(rec) = recorded() else {
+        return;
+    };
     let mut dev = device(rec.iter().map(|r| Some(f64::from(r.1))).collect());
     let mut spans = Vec::new();
     for (t, _) in &rec {

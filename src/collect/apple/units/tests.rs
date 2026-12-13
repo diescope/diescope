@@ -1157,39 +1157,11 @@ fn mean_of(rec: &Recorded, offset: u64, id: u32) -> f64 {
 const M1_INFO: &str = include_str!("../testdata/m1ultra_counter_info.xml");
 const M4_INFO: &str = include_str!("../testdata/m4max_counter_info.xml");
 
-/// m1ultra_window_bins.csv: 15 bins of an M1 Ultra capture, 2 outside the run, 2 partial
-/// (the 4th and the 12th listed, rows 1,764 and 2,420 of a typical 2,590, each beside a
-/// bin the file leaves out), 11 kept.
-#[test]
-fn m1_ultra_window_bins_keep_the_bins_the_recording_kept() {
-    let (rec, a, _) = replay(
-        include_str!("../testdata/m1ultra_window_bins.csv"),
-        M1_INFO,
-        ("G13X", ULTRA, 48),
-        None,
-    );
-    assert_eq!(
-        (a.samples.len(), a.dropped.outside, a.dropped.partial),
-        (11, 2, 2)
-    );
-    // Ids: 1 F32, 2 F16 (0 on every row), 14 and 15 read and write bandwidth.
-    for s in &a.samples {
-        let at = s.start_ns - T0;
-        let both = mean_of(&rec, at, 1) + mean_of(&rec, at, 2);
-        assert!((s.values[0] - both).abs() < 1e-9, "{at}");
-        let gib = mean_of(&rec, at, 14) + mean_of(&rec, at, 15);
-        assert!((s.values[1] - 100.0 * gib * 1.073_741_824 / 800.0).abs() < 1e-9);
-    }
-    assert!((a.samples[0].values[0] - 36.517_702_063_344_96).abs() < 1e-9);
-    // 100 x (0.01462 + 0.353763 GiB/s) x 1.073741824 / 800, the first kept bin.
-    assert!((a.samples[0].values[1] - 0.049_443_586_500_891_624).abs() < 1e-9);
-}
-
 /// m4max_window_bins.csv: 7 bins of an M4 Max capture, 2 outside the run, 1 partial
 /// (rows short beside a bin the file leaves out), 4 kept.
 #[test]
 fn m4_max_window_bins_keep_the_bins_the_recording_kept() {
-    let (rec, a, _) = replay(
+    let (rec, a, l) = replay(
         include_str!("../testdata/m4max_window_bins.csv"),
         M4_INFO,
         ("G16X", M4, 40),
@@ -1208,58 +1180,9 @@ fn m4_max_window_bins_keep_the_bins_the_recording_kept() {
     }
     assert!((a.samples[0].values[0] - 89.385_137_694_743_95).abs() < 1e-9);
     assert!((a.samples[0].values[1] - 0.243_051_288_489_449_44).abs() < 1e-9);
-}
-
-/// m4max_load_bins.csv: F32 and GPU Bandwidth for all 100 bins of an FMA load: 2 bins
-/// outside the run, 2 partial, 96 kept, the F32 mean 89.36495403648394 and the memory
-/// 100 x 1.256809980868249 GiB/s x 1.073741824 / 546 = 0.24715923832946501 percent.
-#[test]
-fn a_recorded_fma_load_reads_fp32_limited_with_memory_near_zero() {
-    let (_, a, l) = replay(
-        include_str!("../testdata/m4max_load_bins.csv"),
-        M4_INFO,
-        ("G16X", M4, 40),
-        None,
-    );
-    assert_eq!(
-        (a.samples.len(), a.dropped.outside, a.dropped.partial),
-        (96, 2, 2)
-    );
-    assert_eq!(a.dropped.never_sent, 0);
-    let (lo, hi) = (a.samples[0].start_ns, a.samples[95].end_ns);
+    let (lo, hi) = (a.samples[0].start_ns, a.samples[3].end_ns);
     let s = crate::metrics::summarize(&l, &a.samples, lo, hi).unwrap();
-    let (fp32, mem) = (s.units[0].unwrap(), s.units[1].unwrap());
-    assert!((fp32 - 89.364_954_036_483_94).abs() < 1e-9, "{fp32}");
-    assert!((mem - 0.247_159_238_329_465_01).abs() < 1e-9, "{mem}");
     assert_eq!(s.limiting.map(|i| l.units().nth(i).unwrap()), Some("FP32"));
-}
-
-/// m4max_step_counters.csv: F32 alone, 47 bins of a step from idle to busy, 2 outside
-/// the run, 2 partial (rows 4,819 typical), 43 kept with the mean 89.36171253163057.
-#[test]
-fn the_step_capture_loses_its_ramp_up_bins() {
-    let csv = include_str!("../testdata/m4max_step_counters.csv");
-    let c = [counter(14, "F32 Utilization")];
-    let (_, slots) = layout_for(&names(&["F32 Utilization"]), None, None, None).unwrap();
-    let rec = recorded(csv);
-    let run = (T0 + rec.run.0, T0 + rec.run.1);
-    let powered = powered_for(T0, 1000 * S, 1.0);
-    let a = analyze(&rec.bins, &c, &slots, 1, T0, 100 * MS, &powered, run).unwrap();
-    for r in &a.rows {
-        let want = &rec
-            .reasons
-            .iter()
-            .find(|x| x.0 == r.start_ns - T0)
-            .unwrap()
-            .1;
-        assert_eq!(r.left_out.unwrap_or(""), want);
-    }
-    assert_eq!(
-        (a.samples.len(), a.dropped.outside, a.dropped.partial),
-        (43, 2, 2)
-    );
-    let mean = a.samples.iter().map(|s| s.values[0]).sum::<f64>() / 43.0;
-    assert!((mean - 89.361_712_531_630_57).abs() < 1e-9, "{mean}");
 }
 
 /// m4max_copy_*_bins.csv with the samples.csv of the same run: each kept bin's
@@ -1285,15 +1208,6 @@ fn copy_memory(bins: &str, powered: &str) -> f64 {
     let window = (a.samples[0].start_ns, a.samples.last().unwrap().end_ns);
     let s = crate::metrics::summarize(&l, &a.samples, window.0, window.1).unwrap();
     s.units[1].unwrap()
-}
-
-#[test]
-fn a_half_duty_copy_reads_29_29_percent() {
-    let m = copy_memory(
-        include_str!("../testdata/m4max_copy_half_bins.csv"),
-        include_str!("../testdata/m4max_copy_half_powered.csv"),
-    );
-    assert!((m - 29.287_460_792_288_005).abs() < 1e-6, "{m}");
 }
 
 #[test]

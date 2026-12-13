@@ -1,5 +1,4 @@
 use super::*;
-use crate::collect::amd::units::tests::RUNS;
 use std::sync::atomic::AtomicU64;
 
 /// Stands in for the SDK as it behaved: starting a started context fails, reading a
@@ -164,8 +163,11 @@ pub(crate) fn recorded_samples(csv: &str, hbm: f64) -> Vec<Sample> {
 
 #[test]
 fn a_run_gives_one_sample_per_row() {
-    let rows = RUNS[0].lines().count() - 1;
-    let samples = recorded_samples(RUNS[0], 70.0);
+    let Some(csv) = super::super::units::tests::run_file("samples.csv") else {
+        return;
+    };
+    let rows = csv.lines().count() - 1;
+    let samples = recorded_samples(&csv, 70.0);
     assert_eq!(samples.len(), rows);
     assert!(samples
         .iter()

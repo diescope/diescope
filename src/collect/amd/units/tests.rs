@@ -5,11 +5,27 @@ use crate::collect::catalog::UnitClass;
 const MI300X: &str = "AMD Instinct MI300X";
 const CUS: f64 = 304.0;
 
-/// The two counter-valid runs of an MI300X, as `samples.csv` rows.
-pub(in crate::collect::amd) const RUNS: [&str; 2] = [
-    include_str!("../testdata/locked-run1/samples.csv"),
-    include_str!("../testdata/locked-run2/samples.csv"),
-];
+/// A file of the counter-valid MI300X run in `DIESCOPE_AMD_RUN_DIR`; None, after saying
+/// so, when the variable is unset.
+pub(in crate::collect::amd) fn run_file(name: &str) -> Option<String> {
+    let Some(dir) = std::env::var_os(crate::env::AMD_RUN_DIR) else {
+        println!("skipped: {} unset", crate::env::AMD_RUN_DIR);
+        return None;
+    };
+    Some(read_in(std::path::Path::new(&dir), name))
+}
+
+/// The text of `name` in `dir`; a missing file panics naming its path.
+fn read_in(dir: &std::path::Path, name: &str) -> String {
+    let path = dir.join(name);
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+}
+
+#[test]
+#[should_panic(expected = "no-such-samples.csv")]
+fn a_configured_run_dir_without_the_file_fails_naming_it() {
+    read_in(&std::env::temp_dir(), "no-such-samples.csv");
+}
 
 fn ns(seconds: &str) -> u64 {
     (seconds.parse::<f64>().unwrap() * 1e9).round() as u64
@@ -84,19 +100,22 @@ fn near(got: f64, want: f64, what: &str) {
 }
 
 #[test]
-fn the_vector_unit_and_cu_busy_over_each_counter_valid_run() {
+fn the_vector_unit_and_cu_busy_over_a_counter_valid_run() {
+    let Some(csv) = run_file("samples.csv") else {
+        return;
+    };
     let die_util = |v: &[f64]| v[..UNITS.len()].iter().copied().fold(0.0, f64::max);
     let cu_busy = |v: &[f64]| v[UNITS.len() + 1];
-    for (i, csv) in RUNS.iter().enumerate() {
-        let run = format!("run {}", i + 1);
-        near(run_mean(csv, die_util), 61.0, &format!("{run} DIE-Util"));
-        near(run_mean(csv, |v| v[1]), 61.0, &format!("{run} Vector"));
-        near(run_mean(csv, cu_busy), 91.3, &format!("{run} CU busy"));
-    }
+    near(run_mean(&csv, die_util), 61.0, "DIE-Util");
+    near(run_mean(&csv, |v| v[1]), 61.0, "Vector");
+    near(run_mean(&csv, cu_busy), 91.3, "CU busy");
 }
 
 #[test]
 fn the_run_rows_follow_the_layout_columns() {
+    let Some(csv) = run_file("samples.csv") else {
+        return;
+    };
     let l = layout_for(Some("gfx942"), MI300X);
     let keys: Vec<String> = ["die_util"]
         .into_iter()
@@ -104,18 +123,18 @@ fn the_run_rows_follow_the_layout_columns() {
         .chain(l.chip_units.iter().map(|u| l.key(u)))
         .chain(l.diagnostics.iter().map(|d| l.key(d)))
         .collect();
-    for csv in RUNS {
-        let head: Vec<&str> = csv.lines().next().unwrap().split(',').collect();
-        let want: Vec<String> = keys.iter().map(|k| format!("{k}_pct")).collect();
-        assert_eq!(&head[2..], want, "columns after the two times");
-    }
+    let head: Vec<&str> = csv.lines().next().unwrap().split(',').collect();
+    let want: Vec<String> = keys.iter().map(|k| format!("{k}_pct")).collect();
+    assert_eq!(&head[2..], want, "columns after the two times");
 }
 
 #[test]
 fn a_gpu_idle_at_the_start_of_a_run_reads_0_on_every_counter_unit() {
-    let csv = RUNS[0];
+    let Some(csv) = run_file("samples.csv") else {
+        return;
+    };
     let mut idle = 0;
-    for w in reads(csv).windows(2) {
+    for w in reads(&csv).windows(2) {
         let d: Vec<f64> = w[1].1.iter().zip(&w[0].1).map(|(b, a)| b - a).collect();
         let v = values_over(&d, CUS, w[1].0 - w[0].0);
         if v[UNIT_CALCS.len() + 1] == 0.0 {

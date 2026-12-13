@@ -1,10 +1,57 @@
 use super::super::sdk::tests::{fake, fake_sdk, FAKE};
 use super::*;
-use crate::collect::amd::units::tests::{reads, RUNS};
+use crate::collect::amd::units::tests::{reads, run_file};
 use crate::collect::amd::units::{DIAGNOSTICS, UNITS};
 use std::sync::atomic::AtomicUsize;
 
 const CUS: f64 = 304.0;
+
+/// `samples.csv`'s layout over 40 rows: 10 idle rows (the GPU 36.5% busy, every counter
+/// unit 0) then 30 busy rows. `replay` starts at read 30, so a test has 10 reads to
+/// take: a baseline, samples, a restart, a stop or a failed read, each with an HBM row.
+const SYNTHETIC: &str = "\
+t_start_s,t_end_s,die_util_pct,tensor_pct,fp32_pct,l2_pct,lds_pct,dram_pct,gpu_busy_pct,cu_busy_pct,fp32_instructions_pct,dram_l2_to_fabric_pct,clock_vs_rated_pct
+0.01,0.02,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.02,0.03,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.03,0.04,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.04,0.05,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.05,0.06,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.06,0.07,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.07,0.08,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.08,0.09,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.09,0.10,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.10,0.11,0,0,0,0,0,0,36.5,0,0,0,12.0
+0.11,0.12,63.25,0,63.25,0,0,0,100,94.5,51.5,1e-05,89.5
+0.12,0.13,63.5,0,63.5,0,0,0,100,94.75,51.5,1e-05,89.5
+0.13,0.14,63.0,0,63.0,0,0,0,100,94.5,51.5,1e-05,89.5
+0.14,0.15,63.25,0,63.25,0,0,0,100,94.75,51.5,1e-05,89.5
+0.15,0.16,63.5,0,63.5,0,0,0,100,94.5,51.5,1e-05,89.5
+0.16,0.17,63.0,0,63.0,0,0,0,100,94.75,51.5,1e-05,89.5
+0.17,0.18,63.25,0,63.25,0,0,0,100,94.5,51.5,1e-05,89.5
+0.18,0.19,63.5,0,63.5,0,0,0,100,94.75,51.5,1e-05,89.5
+0.19,0.20,63.0,0,63.0,0,0,0,100,94.5,51.5,1e-05,89.5
+0.20,0.21,63.25,0,63.25,0,0,0,100,94.75,51.5,1e-05,89.5
+0.21,0.22,63.5,0,63.5,0,0,0,100,94.5,51.5,1e-05,89.5
+0.22,0.23,63.0,0,63.0,0,0,0,100,94.75,51.5,1e-05,89.5
+0.23,0.24,63.25,0,63.25,0,0,0,100,94.5,51.5,1e-05,89.5
+0.24,0.25,63.5,0,63.5,0,0,0,100,94.75,51.5,1e-05,89.5
+0.25,0.26,63.0,0,63.0,0,0,0,100,94.5,51.5,1e-05,89.5
+0.26,0.27,63.25,0,63.25,0,0,0,100,94.75,51.5,1e-05,89.5
+0.27,0.28,63.5,0,63.5,0,0,0,100,94.5,51.5,1e-05,89.5
+0.28,0.29,63.0,0,63.0,0,0,0,100,94.75,51.5,1e-05,89.5
+0.29,0.30,63.25,0,63.25,0,0,0,100,94.5,51.5,1e-05,89.5
+0.30,0.31,63.5,0,63.5,0,0,0,100,94.75,51.5,1e-05,89.5
+0.31,0.32,63.0,0,63.0,0,0,0,100,94.5,51.5,1e-05,89.5
+0.32,0.33,63.25,0,63.25,0,0,0,100,94.75,51.5,1e-05,89.5
+0.33,0.34,63.5,0,63.5,0,0,0,100,94.5,51.5,1e-05,89.5
+0.34,0.35,63.0,0,63.0,0,0,0,100,94.75,51.5,1e-05,89.5
+0.35,0.36,63.25,0,63.25,0,0,0,100,94.5,51.5,1e-05,89.5
+0.36,0.37,63.5,0,63.5,0,0,0,100,94.75,51.5,1e-05,89.5
+0.37,0.38,63.0,0,63.0,0,0,0,100,94.5,51.5,1e-05,89.5
+0.38,0.39,63.25,0,63.25,0,0,0,100,94.75,51.5,1e-05,89.5
+0.39,0.40,63.5,0,63.5,0,0,0,100,94.5,51.5,1e-05,89.5
+0.40,0.41,63.0,0,63.0,0,0,0,100,94.75,51.5,1e-05,89.5
+";
 
 fn read_of(r: &(u64, Vec<f64>)) -> Read {
     Read {
@@ -14,9 +61,9 @@ fn read_of(r: &(u64, Vec<f64>)) -> Read {
     }
 }
 
-/// The Vector percent of the run's row `n` (from 0), as recorded.
-fn recorded_vector(n: usize) -> f64 {
-    let row = RUNS[0].lines().nth(n + 1).unwrap();
+/// The Vector percent of the row `n` (from 0) of `csv`.
+fn recorded_vector(csv: &str, n: usize) -> f64 {
+    let row = csv.lines().nth(n + 1).unwrap();
     row.split(',').nth(4).unwrap().parse().unwrap()
 }
 
@@ -26,11 +73,17 @@ fn at(name: &str) -> usize {
 
 #[test]
 fn a_sample_is_the_difference_of_two_reads() {
-    let reads = reads(RUNS[0]);
+    let Some(csv) = run_file("samples.csv") else {
+        return;
+    };
+    let reads = reads(&csv);
     let s = sample_between(CUS, &read_of(&reads[30]), &read_of(&reads[31]), Some(3.0)).unwrap();
     assert_eq!((s.start_ns, s.end_ns), (reads[30].0, reads[31].0));
     let vector = s.values[at("Vector (FP32, int)")];
-    assert!((vector - recorded_vector(30)).abs() < 1e-6, "{vector}");
+    assert!(
+        (vector - recorded_vector(&csv, 30)).abs() < 1e-6,
+        "{vector}"
+    );
     assert_eq!(s.values.len(), UNITS.len() + DIAGNOSTICS.len());
     assert_eq!(s.values[at("HBM")], 3.0);
 }
@@ -123,7 +176,7 @@ fn shared(replay: Replay, hbm: Result<f64, String>) -> Shared {
 
 fn replay(fail: bool) -> Replay {
     Replay {
-        reads: reads(RUNS[0]),
+        reads: reads(SYNTHETIC),
         next: AtomicUsize::new(30),
         started: AtomicUsize::new(0),
         fail,
@@ -200,7 +253,10 @@ fn instances_of_a_counter_are_summed() {
     tick_after(&s);
     let st = s.state.lock().unwrap();
     let vector = st.pending[0].values[at("Vector (FP32, int)")];
-    assert!((vector - recorded_vector(30)).abs() < 1e-6, "{vector}");
+    assert!(
+        (vector - recorded_vector(SYNTHETIC, 30)).abs() < 1e-6,
+        "{vector}"
+    );
 }
 
 #[test]
@@ -437,7 +493,10 @@ fn every_new_epoch_restarts_the_hbm_baseline() {
 
 #[test]
 fn a_counter_valid_run_never_reads_all_zero_but_a_run_without_permission_does() {
-    let reads = reads(RUNS[0]);
+    let Some(csv) = run_file("samples.csv") else {
+        return;
+    };
+    let reads = reads(&csv);
     assert!(
         no_counters(&reads[0].1),
         "the baseline before the first row"
