@@ -1,4 +1,4 @@
-use super::super::xctrace_template::tests::named;
+use super::super::xctrace_template::tests::{named, M1_ULTRA_INFO};
 use super::*;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -956,8 +956,6 @@ fn full_xcode_is_found_here() {
     assert!(x.xctrace.starts_with("xctrace version"), "{}", x.xctrace);
 }
 
-const M1_ULTRA_INFO: &str = include_str!("../testdata/m1ultra_counter_info.xml");
-
 #[test]
 fn the_probe_tries_each_candidate_in_order_and_keeps_why_one_gave_none() {
     let mut tried = Vec::new();
@@ -1002,7 +1000,7 @@ fn the_recorded_counter_table_reads_as_counters() {
     let Candidate::Counters(cs) = read_info(M1_ULTRA_INFO.as_bytes()) else {
         panic!("refused")
     };
-    assert_eq!(cs.len(), 17);
+    assert_eq!(cs.len(), 10);
 }
 
 fn table_head() -> &'static str {

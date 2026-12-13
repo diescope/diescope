@@ -2,8 +2,39 @@ use super::*;
 use crate::collect::apple::units::layout_for;
 use crate::collect::Layout;
 
-const INFO: &str = include_str!("../testdata/m1ultra_counter_info.xml");
-const VALUES: &str = include_str!("../testdata/m1ultra_store_values.xml");
+const INFO: &str = super::super::xctrace_template::tests::M1_ULTRA_INFO;
+const VALUES_HEAD: &str = r##"<?xml version="1.0"?>
+<trace-query-result>
+<node xpath='/trace-toc[1]/run[1]/data[1]/table[65]'><schema name="gpu-counter-value" documentation="GPU Counter Value"><col><mnemonic>timestamp</mnemonic><name>Timestamp</name><engineering-type>event-time</engineering-type></col><col><mnemonic>counter-id</mnemonic><name>Counter ID</name><engineering-type>uint32</engineering-type></col><col><mnemonic>value</mnemonic><name>Value</name><engineering-type>fixed-decimal</engineering-type></col><col><mnemonic>accelerator-id</mnemonic><name>Accelerator ID</name><engineering-type>uint64</engineering-type></col><col><mnemonic>sample-index</mnemonic><name>Sample ID</name><engineering-type>uint32</engineering-type></col><col><mnemonic>ring-buffer-index</mnemonic><name>Ring Buffer Index</name><engineering-type>uint32</engineering-type></col></schema>"##;
+const IDS: [u32; 10] = [0, 1, 2, 3, 6, 7, 13, 14, 15, 16];
+
+fn values() -> &'static str {
+    static TEXT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    TEXT.get_or_init(|| {
+        use std::fmt::Write as _;
+        let mut out = VALUES_HEAD.to_string();
+        for id in IDS {
+            for sample in 0..12u64 {
+                for ring in 0..8u64 {
+                    let at = 1_041_168_208 + sample * 77_167 + ring * 41;
+                    let value = if (id, sample) == (0, 0) {
+                        "46.614135434".to_string()
+                    } else {
+                        format!("{}.5", (u64::from(id) * 7 + sample) % 50)
+                    };
+                    let _ = writeln!(
+                        out,
+                        "<row><event-time>{at}</event-time><uint32>{id}</uint32>\
+                         <fixed-decimal>{value}</fixed-decimal><uint64>4294971672</uint64>\
+                         <uint32>{sample}</uint32><uint32>{ring}</uint32></row>"
+                    );
+                }
+            }
+        }
+        out.push_str("</node></trace-query-result>\n");
+        out
+    })
+}
 const TOC: &str = "<run><start-date>2026-12-08T17:39:15.060-05:00</start-date></run>";
 const FIRST_ROW: &str = "<row><event-time>1041168208</event-time><uint32>0</uint32>\
     <fixed-decimal>46.614135434</fixed-decimal><uint64>4294971672</uint64>\
@@ -79,7 +110,7 @@ fn mean_of(read: &Read, name: &str) -> f64 {
 #[test]
 fn the_export_is_read_for_the_counters_and_the_start() {
     let scratch = Dir::new("export");
-    let mut tool = Tool::new(VALUES);
+    let mut tool = Tool::new(values());
     let read = read_it(&scratch.0, &mut tool.run(&scratch.0)).unwrap();
     assert_eq!(
         tool.calls,
@@ -89,7 +120,8 @@ fn the_export_is_read_for_the_counters_and_the_start() {
             Some("gpu-counter-value".to_string())
         ]
     );
-    assert_eq!((read.counters.len(), read.binned.bins.len()), (17, 17));
+    assert_eq!((read.counters.len(), read.binned.bins.len()), (10, 10));
+    assert_eq!(read.binned.value_rows(), 960);
     assert_eq!(read.start_ns, FIXTURE_START / 1_000_000 * 1_000_000);
 }
 
@@ -110,7 +142,7 @@ fn an_export_that_wrote_nothing_is_an_error_naming_the_file() {
 }
 
 fn with_rows(rows: &str) -> String {
-    VALUES.replace("</node>", &format!("{rows}</node>"))
+    values().replace("</node>", &format!("{rows}</node>"))
 }
 
 fn export_only(values: &str) -> Result<Read> {
@@ -184,7 +216,7 @@ fn converted(read: &Read, frac: f64, window: (u64, u64)) -> (Layout, Vec<Slot>, 
 #[test]
 fn the_recorded_bin_becomes_one_sample_weighted_by_the_powered_fraction() {
     let scratch = Dir::new("sample");
-    let mut tool = Tool::new(VALUES);
+    let mut tool = Tool::new(values());
     let read = read_it(&scratch.0, &mut tool.run(&scratch.0)).unwrap();
     let window = (read.start_ns - 1_000_000_000, read.start_ns + 2_000_000_000);
     let (layout, slots, out) = converted(&read, 0.5, window);
@@ -224,7 +256,7 @@ fn duplicates_are_counted_in_a_note_and_do_not_fail_the_capture() {
 
 #[test]
 fn a_clean_capture_has_no_row_note() {
-    let read = export_only(VALUES).unwrap();
+    let read = export_only(values()).unwrap();
     let window = (read.start_ns - 1_000_000_000, read.start_ns + 2_000_000_000);
     let (_, _, out) = converted(&read, 1.0, window);
     assert!(out.notes.is_empty(), "{:?}", out.notes);
@@ -232,7 +264,7 @@ fn a_clean_capture_has_no_row_note() {
 
 #[test]
 fn a_bin_outside_the_run_is_left_to_the_run_to_count() {
-    let read = export_only(VALUES).unwrap();
+    let read = export_only(values()).unwrap();
     let window = (read.start_ns - 1_000_000_000, read.start_ns + 1_050_000_000);
     let (_, _, out) = converted(&read, 1.0, window);
     assert!(out.samples.is_empty());
@@ -242,7 +274,7 @@ fn a_bin_outside_the_run_is_left_to_the_run_to_count() {
 
 #[test]
 fn a_bin_without_ioreport_is_left_out_and_said() {
-    let read = export_only(VALUES).unwrap();
+    let read = export_only(values()).unwrap();
     let window = (read.start_ns - 1_000_000_000, read.start_ns + 2_000_000_000);
     let names: Vec<String> = read.counters.iter().map(|c| c.name.clone()).collect();
     let (layout, slots) = layout_for(&names, Some("G13X"), Some("Apple M1 Ultra"), None).unwrap();
@@ -346,7 +378,7 @@ fn chip_with(dir: &Dir, script: &str, reader: Reader, limits: Limits) -> Xctrace
             let body = match schema {
                 None => TOC,
                 Some("gpu-counter-info") => INFO,
-                Some(_) => VALUES,
+                Some(_) => values(),
             };
             std::fs::write(out, body)?;
             Ok(())
@@ -470,7 +502,7 @@ fn a_capture_is_stopped_saved_read_and_sampled() {
     chip.set(false, false, &mut out).unwrap();
     assert_eq!(out.len(), 1);
     let names = ["F32 Utilization", "F16 Utilization"];
-    let read = read_it(&dir.0, &mut Tool::new(VALUES).run(&dir.0)).unwrap();
+    let read = read_it(&dir.0, &mut Tool::new(values()).run(&dir.0)).unwrap();
     let expect: f64 = names.iter().map(|n| mean_of(&read, n)).sum();
     assert!((out[0].values[0] - expect).abs() < 1e-9);
     let notes = chip.take_notes();
@@ -1175,10 +1207,10 @@ fn a_short_capture_of_this_mac_records_reads_and_cleans_up_here() {
 
 #[test]
 fn every_held_capture_passes_the_trust_rule() {
-    let m1 = include_str!("../testdata/m1ultra_counter_info.xml");
+    let m1 = INFO;
     let m4 = include_str!("../testdata/m4max_counter_info.xml");
     let held = [
-        (m1, VALUES),
+        (m1, values()),
         (m4, include_str!("../testdata/m4max_limiter_values.xml")),
     ];
     for (info, values) in held {

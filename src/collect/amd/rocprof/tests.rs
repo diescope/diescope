@@ -163,9 +163,10 @@ pub(crate) fn recorded_samples(csv: &str, hbm: f64) -> Vec<Sample> {
 
 #[test]
 fn a_run_gives_one_sample_per_row() {
-    let Some(csv) = super::super::units::tests::run_file("samples.csv") else {
+    let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
     };
+    let csv = run.read("samples.csv");
     let rows = csv.lines().count() - 1;
     let samples = recorded_samples(&csv, 70.0);
     assert_eq!(samples.len(), rows);

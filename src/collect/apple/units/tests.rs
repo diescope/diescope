@@ -1,3 +1,4 @@
+use super::super::xctrace_template::tests::{without_f16, M1_ULTRA_INFO as M1_INFO};
 use super::*;
 
 type Fates = Vec<(u64, Option<Why>)>;
@@ -583,8 +584,8 @@ fn recorded_names(info: &str) -> (Vec<Counter>, Vec<String>) {
 
 #[test]
 fn the_recorded_m1_ultra_counter_table_gives_the_checked_layout() {
-    let (c, ns) = recorded_names(include_str!("../testdata/m1ultra_counter_info.xml"));
-    assert_eq!(c.len(), 17);
+    let (c, ns) = recorded_names(M1_INFO);
+    assert_eq!(c.len(), 10);
     let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
     assert_eq!(l.chip_units, ["FP32+FP16"]);
     assert_eq!(slots[0], Slot::SumOf("F32 Utilization", "F16 Utilization"));
@@ -593,17 +594,19 @@ fn the_recorded_m1_ultra_counter_table_gives_the_checked_layout() {
     assert_eq!(m1.chip_units, ["FP32"]);
 }
 
+#[test]
+fn an_m1_ultra_list_without_f16_gives_fp32_alone() {
+    let (c, ns) = recorded_names(&without_f16());
+    assert_eq!(c.len(), 9);
+    assert!(ns.iter().all(|n| n != "F16 Utilization"));
+    let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
+    assert_eq!(l.chip_units, ["FP32"]);
+    assert_eq!(slots[0], Slot::Counter("F32 Utilization"));
+}
+
 fn recorded_capture(capture_start: u64, bounds: (u64, u64)) -> (Layout, Vec<Sample>, Dropped) {
-    let c =
-        xctrace_parse::counters(include_str!("../testdata/m1ultra_counter_info.xml").as_bytes())
-            .unwrap();
-    let recorded = xctrace_parse::bins(
-        include_str!("../testdata/m1ultra_store_values.xml").as_bytes(),
-        &c,
-        100 * MS,
-    )
-    .unwrap();
-    let f32_mean = recorded.bins.iter().find(|b| b.counter == 1).unwrap().mean;
+    let c = xctrace_parse::counters(M1_INFO.as_bytes()).unwrap();
+    let f32_mean = 38.5;
     let (layout, slots) = layout_for(&names(&["F32 Utilization"]), None, None, None).unwrap();
     let bins: Vec<Bin> = (0..50).map(|i| bin(i * 100 * MS, 1, f32_mean)).collect();
     let powered = powered_for(capture_start, 5 * S, 1.0);
@@ -978,7 +981,7 @@ fn analyze_with(counters: &[Counter], slots: &[Slot]) -> Result<Analysis> {
 
 #[test]
 fn a_repeated_name_is_refused_when_a_slot_names_it() {
-    let table = recorded_names(include_str!("../testdata/m1ultra_counter_info.xml")).0;
+    let table = recorded_names(M1_INFO).0;
     let ids: Vec<u32> = table
         .iter()
         .filter(|c| c.name == "Texture Write Utilization")
@@ -1005,7 +1008,7 @@ fn a_repeated_name_is_refused_when_a_slot_names_it() {
 
 #[test]
 fn a_repeated_name_no_slot_names_costs_nothing() {
-    let table = recorded_names(include_str!("../testdata/m1ultra_counter_info.xml")).0;
+    let table = recorded_names(M1_INFO).0;
     let got = analyze_with(&table, &[Slot::Counter("F32 Utilization")]).unwrap();
     assert!(got.samples.is_empty());
 }
@@ -1154,7 +1157,6 @@ fn mean_of(rec: &Recorded, offset: u64, id: u32) -> f64 {
         .mean
 }
 
-const M1_INFO: &str = include_str!("../testdata/m1ultra_counter_info.xml");
 const M4_INFO: &str = include_str!("../testdata/m4max_counter_info.xml");
 
 /// m4max_window_bins.csv: 7 bins of an M4 Max capture, 2 outside the run, 1 partial
@@ -1185,10 +1187,6 @@ fn m4_max_window_bins_keep_the_bins_the_recording_kept() {
     assert_eq!(s.limiting.map(|i| l.units().nth(i).unwrap()), Some("FP32"));
 }
 
-/// m4max_copy_*_bins.csv with the samples.csv of the same run: each kept bin's
-/// external-memory value is the `external_memory_pct` column of its row, and the
-/// window's mean is that column's mean (82.94357632782754 full duty, 29.287460792288005
-/// half).
 fn copy_memory(bins: &str, powered: &str) -> f64 {
     let (_, a, l) = replay(bins, M4_INFO, ("G16X", M4, 40), Some(powered));
     let rows: Vec<Vec<f64>> = powered
@@ -1211,12 +1209,76 @@ fn copy_memory(bins: &str, powered: &str) -> f64 {
 }
 
 #[test]
+fn a_recorded_powered_share_is_a_run_of_whole_bins_below_1() {
+    let rows = recorded_powered(include_str!("../testdata/m4max_copy_full_powered.csv"), 0.0);
+    assert_eq!(rows.len(), 47);
+    assert!(rows.iter().all(|p| p.end_ns - p.start_ns == 100 * MS));
+    assert!(rows.windows(2).all(|w| w[0].start_ns < w[1].start_ns));
+    assert!(rows.iter().all(|p| (0.95..=1.0).contains(&p.fraction)));
+    assert!(rows.iter().any(|p| p.fraction < 1.0));
+}
+
+#[test]
 fn a_full_duty_copy_reads_near_its_bytes() {
-    let m = copy_memory(
-        include_str!("../testdata/m4max_copy_full_bins.csv"),
-        include_str!("../testdata/m4max_copy_full_powered.csv"),
-    );
+    let Some(run) = crate::fixtures::Capture::open(crate::env::APPLE_RUN_DIR) else {
+        return;
+    };
+    let bins = run.read("m4max/R6/counters.csv");
+    let m = copy_memory(&bins, &run.read("m4max/R6/samples.csv"));
     assert!((m - 82.943_576_327_827_54).abs() < 1e-6, "{m}");
+}
+
+fn memory_bound(fraction: f64) -> crate::metrics::Summary {
+    let (c, _) = m4_names();
+    let (l, slots) = layout_for(&m4_names().1, Some("G16X"), Some(M4), Some(40)).unwrap();
+    let id = |name: &str| c.iter().find(|k| k.name == name).unwrap().id;
+    let gib = 80.0 * 546.0 / 100.0 / 1.073_741_824;
+    let bins: Vec<Bin> = (0..10)
+        .flat_map(|i| {
+            [
+                bin(i * 100 * MS, id("F32 Utilization"), 5.0),
+                bin(i * 100 * MS, id("GPU Bandwidth"), gib),
+            ]
+        })
+        .collect();
+    let powered = powered_for(T0, S, fraction);
+    let (kept, d, _) = samples(
+        &bins,
+        &c,
+        &slots,
+        l.chip_units.len(),
+        T0,
+        100 * MS,
+        &powered,
+        (T0, T0 + S),
+    );
+    assert_eq!((kept.len(), d.total()), (10, 0));
+    crate::metrics::summarize(&l, &kept, T0, T0 + S).unwrap()
+}
+
+#[test]
+fn a_memory_bound_run_reads_memory_limited() {
+    let s = memory_bound(1.0);
+    let (fp32, mem) = (s.units[0].unwrap(), s.units[1].unwrap());
+    assert!(
+        (fp32 - 5.0).abs() < 1e-9 && (mem - 80.0).abs() < 1e-9,
+        "{fp32} {mem}"
+    );
+    let (l, _) = layout_for(&m4_names().1, Some("G16X"), Some(M4), Some(40)).unwrap();
+    assert_eq!(
+        s.limiting.map(|i| l.units().nth(i).unwrap()),
+        Some("External memory")
+    );
+}
+
+#[test]
+fn a_powered_share_below_1_weights_each_reading() {
+    let s = memory_bound(0.5);
+    let (fp32, mem) = (s.units[0].unwrap(), s.units[1].unwrap());
+    assert!(
+        (fp32 - 2.5).abs() < 1e-9 && (mem - 40.0).abs() < 1e-9,
+        "{fp32} {mem}"
+    );
 }
 
 #[test]
@@ -1250,7 +1312,7 @@ fn the_recipes_name_the_counters_peak_and_conversion() {
 /// The recorded tables' diagnostics, in the order docs/features/apple/03 lists them.
 #[test]
 fn the_recorded_tables_list_their_diagnostics_in_order() {
-    let (_, ns) = recorded_names(M1_INFO);
+    let ns = names(ULTRA_COUNTERS);
     let (l, _) = layout_for(&ns, Some("G13X"), Some(ULTRA), Some(48)).unwrap();
     assert_eq!(
         l.diagnostics,
