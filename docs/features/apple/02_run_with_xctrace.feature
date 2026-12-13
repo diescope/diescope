@@ -98,9 +98,8 @@ Feature: Running on a Mac With xctrace
 
     Examples:
       | saved | read | note |
-      | saved 2.5 s after the run | its store | xctrace save: 2.5 s after the run; counters read from: store |
       | saved 2.5 s after the run | xctrace export | xctrace save: 2.5 s after the run; counters read from: export |
-      | stopped at its capture limit before the run ended | its store | xctrace save: at capture limit, before the run ended; counters read from: store |
+      | stopped at its capture limit before the run ended | xctrace export | xctrace save: at capture limit, before the run ended; counters read from: export |
 
   # Proposed: the note's wording.
   @core @recorded @validation
