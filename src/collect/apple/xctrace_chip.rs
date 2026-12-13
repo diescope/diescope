@@ -1,6 +1,6 @@
 use super::units::{self, Powered, Slot};
 use super::xctrace_parse::{self, Binned, Counter};
-use super::{ioreport, xctrace, xctrace_store, Intervals};
+use super::{ioreport, xctrace, Intervals};
 use crate::collect::{CaptureFacts, ChipSource, CounterRow, Sample};
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
@@ -15,18 +15,9 @@ pub(super) struct Read {
     pub(super) counters: Vec<Counter>,
     pub(super) binned: Binned,
     pub(super) start_ns: u64,
-    /// Where the counters came from: "store", or "export" when the store was refused.
-    pub(super) how: &'static str,
 }
 
 pub(super) type Export<'a> = &'a mut dyn FnMut(Option<&str>, &Path) -> Result<()>;
-
-fn read_store(trace: &Path) -> Result<(Vec<Counter>, Binned, u64)> {
-    let counters = xctrace_store::counters(trace)?;
-    let start = xctrace_store::start_unix_ns(trace)?;
-    let binned = xctrace_store::bins(trace, &counters, BIN.as_nanos() as u64)?;
-    Ok((counters, binned, start))
-}
 
 fn read_export(scratch: &Path, export: Export) -> Result<(Vec<Counter>, Binned, u64)> {
     let (toc, info, values) = (
@@ -59,26 +50,13 @@ fn trusted(binned: &Binned) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn read_capture(trace: &Path, scratch: &Path, export: Export) -> Result<Read> {
-    let (counters, binned, start_ns, how) = match read_store(trace) {
-        Ok((counters, binned, start)) => (counters, binned, start, "store"),
-        Err(refused) => {
-            crate::collect::say(format!(
-                "diescope: couldn't read the trace's counter store ({refused:#}); exporting it \
-                 instead, which takes minutes"
-            ));
-            let (counters, binned, start) = read_export(scratch, export).with_context(|| {
-                format!("the trace's counter store couldn't be read ({refused:#}), nor exported")
-            })?;
-            (counters, binned, start, "export")
-        }
-    };
+pub(super) fn read_capture(scratch: &Path, export: Export) -> Result<Read> {
+    let (counters, binned, start_ns) = read_export(scratch, export)?;
     trusted(&binned)?;
     Ok(Read {
         counters,
         binned,
         start_ns,
-        how,
     })
 }
 
@@ -89,12 +67,12 @@ fn reused_note(b: &Binned) -> String {
     )
 }
 
-pub(super) fn save_note(after_run_s: Option<f64>, read: &str) -> String {
+pub(super) fn save_note(after_run_s: Option<f64>) -> String {
     let save = match after_run_s {
         Some(s) => format!("{s:.1} s after the run"),
         None => "at capture limit, before the run ended".into(),
     };
-    format!("xctrace save: {save}; counters read from: {read}")
+    format!("xctrace save: {save}; counters read from: export")
 }
 
 pub(super) struct Converted {
@@ -315,10 +293,6 @@ impl XctraceChip {
         }
     }
 
-    fn trace(&self) -> PathBuf {
-        self.p.scratch.join("capture.trace")
-    }
-
     fn log(&self) -> PathBuf {
         self.p.scratch.join("record.log")
     }
@@ -486,11 +460,10 @@ impl XctraceChip {
             format!("save: {:.1} s after the run ended", saved.as_secs_f64())
         });
         let powered = self.io.take().map(stop_powered).unwrap_or_default();
-        let trace = self.trace();
-        let read = read_capture(&trace, &self.p.scratch, &mut *self.p.export)?;
+        let read = read_capture(&self.p.scratch, &mut *self.p.export)?;
         let b = &read.binned;
         self.lines
-            .push(format!("read: counters read from the {}", read.how));
+            .push("read: counters read from the export".into());
         self.lines.push(format!(
             "rows: reused_index {}, duplicate {}, skipped {}, bad_ring {}, missed_refs {}",
             b.reused_index_rows, b.duplicate_rows, b.skipped_rows, b.bad_ring_rows, b.missed_refs
@@ -504,8 +477,7 @@ impl XctraceChip {
         )?;
         let after = (!saved_during_run).then_some(saved);
         self.notes.extend(done.notes.iter().cloned());
-        self.notes
-            .push(save_note(after.map(|d| d.as_secs_f64()), read.how));
+        self.notes.push(save_note(after.map(|d| d.as_secs_f64())));
         if b.reused_index_rows > 0 {
             self.notes.push(reused_note(b));
         }
