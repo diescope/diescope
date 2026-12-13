@@ -18,27 +18,12 @@ Workload for the run captures: a dependent FP32 FMA kernel (304 x 4 blocks of 25
 
 | File | Command |
 |---|---|
-| `amd-smi-version.txt` | `amd-smi version` |
-| `amd-smi-static.txt` | `amd-smi static -g all` |
-| `amd-smi-metric-snapshot.txt` | `amd-smi metric -g 0 -u -p -t` (one read, no load) |
-| `amdsmi-monitor-run1.txt`, `amdsmi-monitor-run2.txt` | `amd-smi monitor -u -m -p -t -g 0`, 12 s timeout, during the workload; one header and one row each |
-| `rocm-smi-productname.txt` | `rocm-smi --showproductname` |
-| `rocm-version.txt` | `cat /opt/rocm/.info/version` |
-| `rocprofv3-version.txt` | `rocprofv3 --version` |
 | `rocprof-abi.txt` | `gcc -I/opt/rocm/include -D__HIP_PLATFORM_AMD__ src/collect/amd/testdata/rocprof-abi-probe.c -o abi && ./abi`, (the probe source of commit bb2eee76) over the installed ROCm 7.2.4 headers (rocprofiler-sdk 1.1.0) |
-| `locked-run1/`, `locked-run2/` | `sudo -E ./target/release/diescope run --report <dir> -- ./work fma 8`: `samples.csv` and `gpu_util.csv` of each run |
 
-The two runs held SYS_PERFMON (run under `sudo -E`), so rocprofiler's counters were open: CU busy
-and the instruction counters read non-zero (Vector 61.0%, CU busy 91.3% in both runs). A run
-without SYS_PERFMON reads 0% on every counter unit; those runs are not fixtures.
-From each run folder only `samples.csv` and `gpu_util.csv` are kept; no `report.json` or
-`chart.csv`.
-
-## Scrubbed
-
-Serial and unique-id fields are replaced: `ASIC_SERIAL` by `<serial>` in `amd-smi-static.txt`,
-the GPU `GUID` values by `<guid>` in `rocm-smi-productname.txt`. The `$ command` and `exit=` lines
-in the version files are the capture script's own wrapper lines. Nothing was cut from any file.
+The raw capture, with the AMD tools' printouts and both run folders, is kept outside this
+repository, in the results repository at `amd/mi300x/2026-12-08/`. The tests that check the run's
+numbers read its `samples.csv` and `gpu_util.csv` from the folder `DIESCOPE_AMD_RUN_DIR` names, and
+skip when it is unset.
 
 ## Not captured
 
@@ -46,4 +31,4 @@ in the version files are the capture script's own wrapper lines. Nothing was cut
 |---|---|
 | `amdsmi-copy-acc.csv` | needs a copy workload and amd-smi's accumulator; neither ran |
 | `rocprof-abi-1.1.0-headers.txt`, `rocprof-abi-1.4.1.txt` | printouts made on other machines, not on this box |
-| `amdsmi-fma-start.csv` | amd-smi's poll stream was captured as a text table (`amdsmi-monitor-run*.txt`), not as a CSV |
+| `amdsmi-fma-start.csv` | amd-smi's poll stream was captured as a text table, not as a CSV |

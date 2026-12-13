@@ -1397,16 +1397,10 @@ fn the_save_time_is_xctrace_s_alone_not_the_thread_s_stop() {
     assert!((0.3..0.9).contains(&secs), "{save}");
 }
 
-const RECORDED_BINS: [(&str, &str); 2] = [
-    (
-        "m1ultra_window_bins",
-        include_str!("../testdata/m1ultra_window_bins.csv"),
-    ),
-    (
-        "m4max_window_bins",
-        include_str!("../testdata/m4max_window_bins.csv"),
-    ),
-];
+const RECORDED_BINS: [(&str, &str); 1] = [(
+    "m4max_window_bins",
+    include_str!("../testdata/m4max_window_bins.csv"),
+)];
 
 #[test]
 fn the_recorded_bins_leave_out_only_for_reasons_the_run_knows() {

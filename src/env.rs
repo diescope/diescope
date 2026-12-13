@@ -22,3 +22,7 @@ pub(crate) const SAMPLER_ARGS: &str = "DIESCOPE_SAMPLER_ARGS";
 /// The recording `calibrate` judges on the fake device, by name: a file in
 /// `src/calibrate/testdata/`. `ga10x_a10_full_l1` when unset.
 pub(crate) const CALIBRATE_RECORDING: &str = "DIESCOPE_CALIBRATE_RECORDING";
+/// A folder holding `samples.csv` and `gpu_util.csv` of an MI300X `diescope run`, read
+/// by the AMD tests that check those numbers. They skip when it is unset.
+#[cfg(test)]
+pub(crate) const AMD_RUN_DIR: &str = "DIESCOPE_AMD_RUN_DIR";

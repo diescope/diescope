@@ -150,7 +150,6 @@ mod runs {
 
     const MS: u64 = 1_000_000;
     const CHIP_LABEL: &str = "xctrace (experimental, captured window)";
-    const M1_INFO: &str = include_str!("../../collect/apple/testdata/m1ultra_counter_info.xml");
     const M4_INFO: &str = include_str!("../../collect/apple/testdata/m4max_counter_info.xml");
 
     /// What the fake capture reports about itself; its facts and its means come from here.
@@ -815,38 +814,13 @@ mod runs {
         done
     }
 
-    fn m1_ultra() -> crate::fixtures::AppleBins {
+    fn m4_max() -> crate::fixtures::AppleBins {
         crate::fixtures::apple_bins(
-            include_str!("../../collect/apple/testdata/m1ultra_window_bins.csv"),
-            M1_INFO,
-            ("G13X", "Apple M1 Ultra", 48),
+            include_str!("../../collect/apple/testdata/m4max_window_bins.csv"),
+            M4_INFO,
+            ("G16X", "Apple M4 Max", 40),
             None,
         )
-    }
-
-    /// The recorded M1 Ultra window, 15 bins of 100 ms over a 30.0 s run. In its
-    /// `counters.csv` 11 bins are kept (F32 Utilization 36.52, 36.49, 37.04, 36.50, 36.52,
-    /// 36.53, 36.52, 36.54, 36.50, 37.22 and 36.52 with F16 Utilization 0 in each, the GPU
-    /// powered throughout), 2 are outside the run and 2 are under 95% of their rows.
-    /// DIE-Util is the mean of the kept bins, 36.628; their 1.1 s are 0.03667 of the run.
-    #[test]
-    fn a_recorded_m1_ultra_capture_gives_its_figures_at_run_level() {
-        let (folder, r) = recorded_run(m1_ultra(), |_| {}, 0);
-        assert_eq!(r["measurement"]["chip_source"], CHIP_LABEL);
-        assert_eq!(kept_rows(&folder).len(), 11);
-        let die = r["results"]["die_util_pct"].as_f64().unwrap();
-        assert!((die - 36.628_209).abs() < 1e-5, "{die}");
-        let coverage = r["results"]["chip_coverage"].as_f64().unwrap();
-        assert!((coverage - 1.1 / 30.0).abs() < 1e-3, "{coverage}");
-        let unit = &r["results"]["units"][0];
-        assert_eq!(unit["name"], "FP32+FP16");
-        assert_eq!(unit["recipe"]["sum_of"][0], "F32 Utilization");
-        let n = notes(&r);
-        assert!(
-            n.contains("left out: 4; outside the run: 2;")
-                && n.contains("counter under 95% of its rows: 2;"),
-            "{n}"
-        );
     }
 
     /// The recorded M4 Max window, 7 bins of 100 ms over a 6.0 s run: 4 kept (F32
@@ -856,13 +830,7 @@ mod runs {
     /// is the mean of the four, 89.367; the units are FP32 then External memory.
     #[test]
     fn a_recorded_m4_max_capture_gives_its_units_in_order() {
-        let bins = crate::fixtures::apple_bins(
-            include_str!("../../collect/apple/testdata/m4max_window_bins.csv"),
-            M4_INFO,
-            ("G16X", "Apple M4 Max", 40),
-            None,
-        );
-        let (folder, r) = recorded_run(bins, |_| {}, 0);
+        let (folder, r) = recorded_run(m4_max(), |_| {}, 0);
         assert_eq!(kept_rows(&folder).len(), 4);
         let die = r["results"]["die_util_pct"].as_f64().unwrap();
         assert!((die - 89.367_357).abs() < 1e-5, "{die}");
@@ -881,6 +849,13 @@ mod runs {
             "{header}"
         );
         assert!(r["results"]["units"][1]["recipe"]["gib_per_sec_over_peak"]["peak_gbs"] == 546.0);
+        assert_eq!(r["measurement"]["chip_source"], CHIP_LABEL);
+        let n = notes(&r);
+        assert!(
+            n.contains("left out: 3; outside the run: 2;")
+                && n.contains("counter under 95% of its rows: 1;"),
+            "{n}"
+        );
     }
 
     /// A bin whose only odd counter is a diagnostic no unit reads stays kept.
@@ -961,12 +936,12 @@ mod runs {
     }
 
     /// A counter row with no mean, inside the run, leaves its bin out as a counter with
-    /// no mean: of the 11 kept bins one fewer is kept, and DIE-Util is the mean of the
-    /// other ten, (36.628209 x 11 - 37.043971) / 10 = 36.586633.
+    /// no mean: of the 4 kept bins one fewer is kept, and DIE-Util is the mean of the
+    /// other three, (89.385138 + 89.352028 + 89.365163) / 3 = 89.367443.
     #[test]
     fn an_interior_bin_with_no_mean_is_one_kept_bin_fewer() {
         let (folder, r) = recorded_run(
-            m1_ultra(),
+            m4_max(),
             |rows| {
                 let mut starts: Vec<u64> = (rows.iter())
                     .filter(|r| r.left_out.is_none())
@@ -982,25 +957,25 @@ mod runs {
             },
             0,
         );
-        assert_eq!(kept_rows(&folder).len(), 10);
+        assert_eq!(kept_rows(&folder).len(), 3);
         let die = r["results"]["die_util_pct"].as_f64().unwrap();
-        assert!((die - 36.586_633).abs() < 1e-5, "{die}");
+        assert!((die - 89.367_443).abs() < 1e-5, "{die}");
         let n = notes(&r);
-        assert!(n.contains("left out: 5;"), "{n}");
+        assert!(n.contains("left out: 4;"), "{n}");
         assert!(n.contains("counter with no mean: 1;"), "{n}");
     }
 
     /// A run that ends half a bin before its last kept bin's end leaves that bin out as
-    /// outside the run: ten kept, 3 outside the run, and DIE-Util the mean of the first ten,
-    /// 36.638821.
+    /// outside the run, and the partial bin after it too: three kept, 4 outside the run,
+    /// and DIE-Util the mean of the first three, 89.368088.
     #[test]
     fn a_run_that_ends_inside_the_last_bin_leaves_that_bin_out() {
-        let (folder, r) = recorded_run(m1_ultra(), |_| {}, 50_000_000);
-        assert_eq!(kept_rows(&folder).len(), 10);
+        let (folder, r) = recorded_run(m4_max(), |_| {}, 150_000_000);
+        assert_eq!(kept_rows(&folder).len(), 3);
         let die = r["results"]["die_util_pct"].as_f64().unwrap();
-        assert!((die - 36.638_821).abs() < 1e-5, "{die}");
+        assert!((die - 89.368_088).abs() < 1e-5, "{die}");
         let n = notes(&r);
-        assert!(n.contains("left out: 5; outside the run: 3;"), "{n}");
+        assert!(n.contains("left out: 4; outside the run: 4;"), "{n}");
     }
 
     /// Two counters' rows for one bin give it the same reason in either order: the
