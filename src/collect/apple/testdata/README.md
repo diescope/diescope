@@ -1,0 +1,63 @@
+# Apple fixtures
+
+Raw output of Instruments' GPU Counters capture and of `diescope run --counters xctrace`,
+captured on two Apple Silicon Macs on 2026-12-08 and 2026-12-09 (UTC) with the public commit
+`bb2eee76138e0bfeb25240319d13c3208b34ca9e` (diescope 0.5.0, built with `cargo build --locked --release`).
+Rows are cut from the captures; no value inside a kept row or record is changed.
+
+| Machine | Chip | OS | Tools | Captured (UTC) |
+|---|---|---|---|---|
+| M1 Ultra | Apple M1 Ultra, 48-core GPU, 20 CPU cores (16 performance, 4 efficiency) | macOS 27.2.1 (26B131) | Xcode 27.2 (27B52), xctrace 27.2 (27B52), cargo 1.99.0 | 2026-12-08, 22:37 to 23:01 |
+| M4 Max | Apple M4 Max, 40-core GPU, 16 CPU cores (12 performance, 4 efficiency) | macOS 27.2.1 (26B131) | Xcode 27.2 (27B52), xctrace 27.2 (27B52), cargo 1.99.0 | 2026-12-09, 00:11 to 00:17 |
+
+Each machine had one console session and no `xctrace` process running before any capture. Other apps were
+open on the M1 Ultra (Ollama and LM Studio, idle). The CPU (`top -l 1`) read 68.7% to 89.1% idle on the M1 Ultra
+before its captures and 93.6% idle on the M4 Max before its first; no GPU utilization was read.
+
+Workload: `load`, a Metal program built with `swiftc -O -o load src/collect/apple/load.swift` at the
+commit above. `load fma SECONDS [DUTY]` runs FP32 fused multiply-add chains, `load copy SECONDS [DUTY]`
+copies buffers, and `load step SECONDS PERIOD` steps from idle to busy; DUTY 1 is full duty.
+Every capture ran from the build folder with relative output paths, so no trace records a home path.
+
+Counter exports come from
+`xcrun xctrace export --input <capture>/capture.trace --xpath '/trace-toc/run[@number="1"]/data/table[@schema="<table>"]'`
+with `gpu-counter-info` or `gpu-counter-value` as the table.
+
+## Fixtures
+
+| File | Lines | Capture command and source |
+|---|---|---|
+| `counters.tracetemplate` | binary | The counters template `diescope run` handed to xctrace for capture K1 (M1 Ultra; `diescope run --counters xctrace --capture-s 1 --keep-capture K1 -- ./load fma 30 1`, 22:39 UTC), a binary keyed-archive property list, 40,367 bytes. Not trimmed: cutting objects from a keyed archive breaks its object references. Its 19 instrument identifiers (UUIDs) are replaced by `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxNN` tokens of the same length, the same identifier by the same token, so the archive's relationships and offsets are unchanged. |
+| `m4max_counter_info.xml` | 87 | The whole `gpu-counter-info` export of capture K3, 84 counters, 46,009 bytes. K3: `diescope run --counters xctrace --capture-s 10 --keep-capture K3 --report R3 -- ./load fma 20 1`, M4 Max. |
+| `m4max_limiter_values.xml` | 1,003 | The first 1,000 rows of capture K4's `gpu-counter-value` export (10,759,486 rows). K4: `diescope run --counters xctrace --capture-s 3 --keep-capture K4 -- ./load fma 13 1`, M4 Max. Every counter has one ring, so each row is one whole sample. The rows are bin 1 (70 counters, none of ids 70 to 83) and the start of bin 9, at a 100 ms bin. The table the rows read against is K3's: both captures list the same 84 counters. |
+| `m4max_window_bins.csv` | 589 | `counters.csv` of `diescope run --counters xctrace --capture-s 6 --capture-at 4 --report R5 -- ./load fma 16 1`, M4 Max. Bins 4 to 7 and the last 3 of its 66, all 84 counters each: two `outside_run` bins, kept bins, and the closing `partial_rows` bin. |
+| `m4max_copy_full_powered.csv` | 48 | `samples.csv` of R6 (`diescope run --counters xctrace --capture-s 5 --report R6 -- ./load copy 16 1`, M4 Max) whole: one row per kept bin, `gpu_powered_pct` the last column. |
+
+The `counters.csv` fixtures keep that file's columns:
+`t_start_s,t_end_s,counter_id,counter_name,samples,incomplete_samples,mean,kept,reason,rows`.
+Its rows are the build's own: `kept` and `reason` say what that build did with each bin.
+`m4max_window_bins.csv` keeps every counter of the bins it holds.
+`m4max_limiter_values.xml` is the only file over 1,000 lines (1,000 rows, bin 1 and the first samples of bin 9).
+
+The captures' own output is not kept in this repository. The tests that check its numbers look for the capture folder at the path given in `DIESCOPE_APPLE_RUN_DIR` and are skipped when it is not set.
+
+## Scrubbed
+
+- `counters.tracetemplate`: the 19 UUIDs described above.
+- Nothing else was replaced in any fixture. `K1/capture.trace/form.template`, which lists the owner's running process paths, was scrubbed on the Mac and is not part of the fixtures. The trace bundles of K1, K3 and K4 and the 20 s bundle of K2 are not fixtures.
+- The privacy scan (machine nicknames, user name, home-folder prefix, host names, UUIDs) inflates every compressed payload and reads the property list's strings before it looks for a match; it finds nothing in this folder.
+
+## Not captured
+
+| Fixture | Reason |
+|---|---|
+| `m1ultra_counter_values.xml` | its source is a bounded export from K2's 20 s bundle, which stays on the M1 Ultra |
+| `m1ultra_fma.csv` | the probe that wrote it, `ioreport_raw.c`, is not in the repository |
+| `m1ultra_sat_bins.csv` | needs an F16 or mixed kernel, which `load` does not have |
+| `m1ultra_reused_values.xml` | came from a timing accident that cannot be made to happen again |
+| idle-GPU xctrace captures (M1 Ultra) | no counter rows on an idle GPU with this Xcode (`-- sleep 3` and `-- sleep 15`) |
+| `m4max_generate_bins.csv`, `m4max_generate/` | need `llama-bench` and a model, which are not in the repository |
+| `m4max27_energy_channels.txt`, `m4max27_energy_deltas.txt` | need `energy_delta` and the channel list writer, which are not in the repository |
+| `m4max_copy/`, calibrate captures | out of scope |
+| whole-run report folders (`m1ultra_full/`, `m4max_full/`) | out of scope; whole runs go to `diescope/results` after the release |
+| `ioreport_gpuph.c` | a probe source, not output |

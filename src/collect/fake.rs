@@ -18,13 +18,17 @@ pub(crate) fn requested() -> bool {
 }
 
 pub(crate) fn open() -> Gpu {
+    let (architecture, cc) = match std::env::var(crate::env::FAKE_ARCH).as_deref() {
+        Ok("Turing") => ("Turing", (7, 5)),
+        _ => ("Ampere", (8, 6)),
+    };
     let ident = Identity {
         index: 0,
         name: NAME.into(),
         pci_bus_id: "0000:00:00.0".into(),
         driver: None,
-        architecture: Some("Ampere".into()),
-        compute_capability: Some((8, 6)),
+        architecture: Some(architecture.into()),
+        compute_capability: Some(cc),
         memory_peak: None,
     };
     let layout = super::layout_for(&ident);

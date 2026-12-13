@@ -13,6 +13,9 @@ pub(crate) const CUPTI_HW_BUFFER_MB: &str = "DIESCOPE_CUPTI_HW_BUFFER_MB";
 /// Set to `fake-device`, it makes `run` open a fake device in place of a GPU, and lets the
 /// fake sampler run behind it.
 pub(crate) const TEST: &str = "DIESCOPE_TEST";
+/// With `DIESCOPE_TEST=fake-device`, the fake device's chip family: `Turing`, or unset for
+/// Ampere.
+pub(crate) const FAKE_ARCH: &str = "DIESCOPE_FAKE_ARCH";
 /// Extra arguments for the sampler child, which is how tests put the fake source's
 /// options behind `run`.
 pub(crate) const SAMPLER_ARGS: &str = "DIESCOPE_SAMPLER_ARGS";
