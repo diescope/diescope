@@ -1,6 +1,6 @@
 use super::super::sdk::tests::{fake, fake_sdk, FAKE};
 use super::*;
-use crate::collect::amd::units::tests::{reads, run_file};
+use crate::collect::amd::units::tests::reads;
 use crate::collect::amd::units::{DIAGNOSTICS, UNITS};
 use std::sync::atomic::AtomicUsize;
 
@@ -73,9 +73,10 @@ fn at(name: &str) -> usize {
 
 #[test]
 fn a_sample_is_the_difference_of_two_reads() {
-    let Some(csv) = run_file("samples.csv") else {
+    let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
     };
+    let csv = run.read("samples.csv");
     let reads = reads(&csv);
     let s = sample_between(CUS, &read_of(&reads[30]), &read_of(&reads[31]), Some(3.0)).unwrap();
     assert_eq!((s.start_ns, s.end_ns), (reads[30].0, reads[31].0));
@@ -493,9 +494,10 @@ fn every_new_epoch_restarts_the_hbm_baseline() {
 
 #[test]
 fn a_counter_valid_run_never_reads_all_zero_but_a_run_without_permission_does() {
-    let Some(csv) = run_file("samples.csv") else {
+    let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
     };
+    let csv = run.read("samples.csv");
     let reads = reads(&csv);
     assert!(
         no_counters(&reads[0].1),

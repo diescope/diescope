@@ -5,28 +5,6 @@ use crate::collect::catalog::UnitClass;
 const MI300X: &str = "AMD Instinct MI300X";
 const CUS: f64 = 304.0;
 
-/// A file of the counter-valid MI300X run in `DIESCOPE_AMD_RUN_DIR`; None, after saying
-/// so, when the variable is unset.
-pub(in crate::collect::amd) fn run_file(name: &str) -> Option<String> {
-    let Some(dir) = std::env::var_os(crate::env::AMD_RUN_DIR) else {
-        println!("skipped: {} unset", crate::env::AMD_RUN_DIR);
-        return None;
-    };
-    Some(read_in(std::path::Path::new(&dir), name))
-}
-
-/// The text of `name` in `dir`; a missing file panics naming its path.
-fn read_in(dir: &std::path::Path, name: &str) -> String {
-    let path = dir.join(name);
-    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-}
-
-#[test]
-#[should_panic(expected = "no-such-samples.csv")]
-fn a_configured_run_dir_without_the_file_fails_naming_it() {
-    read_in(&std::env::temp_dir(), "no-such-samples.csv");
-}
-
 fn ns(seconds: &str) -> u64 {
     (seconds.parse::<f64>().unwrap() * 1e9).round() as u64
 }
@@ -101,9 +79,10 @@ fn near(got: f64, want: f64, what: &str) {
 
 #[test]
 fn the_vector_unit_and_cu_busy_over_a_counter_valid_run() {
-    let Some(csv) = run_file("samples.csv") else {
+    let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
     };
+    let csv = run.read("samples.csv");
     let die_util = |v: &[f64]| v[..UNITS.len()].iter().copied().fold(0.0, f64::max);
     let cu_busy = |v: &[f64]| v[UNITS.len() + 1];
     near(run_mean(&csv, die_util), 61.0, "DIE-Util");
@@ -113,9 +92,10 @@ fn the_vector_unit_and_cu_busy_over_a_counter_valid_run() {
 
 #[test]
 fn the_run_rows_follow_the_layout_columns() {
-    let Some(csv) = run_file("samples.csv") else {
+    let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
     };
+    let csv = run.read("samples.csv");
     let l = layout_for(Some("gfx942"), MI300X);
     let keys: Vec<String> = ["die_util"]
         .into_iter()
@@ -130,9 +110,10 @@ fn the_run_rows_follow_the_layout_columns() {
 
 #[test]
 fn a_gpu_idle_at_the_start_of_a_run_reads_0_on_every_counter_unit() {
-    let Some(csv) = run_file("samples.csv") else {
+    let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
     };
+    let csv = run.read("samples.csv");
     let mut idle = 0;
     for w in reads(&csv).windows(2) {
         let d: Vec<f64> = w[1].1.iter().zip(&w[0].1).map(|(b, a)| b - a).collect();

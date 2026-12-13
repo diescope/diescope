@@ -412,7 +412,6 @@ fn mi300x_note(edit: impl FnOnce(&mut Value)) -> String {
 }
 
 const M4_INFO: &str = include_str!("../../collect/apple/testdata/m4max_counter_info.xml");
-const M1_INFO: &str = include_str!("../../collect/apple/testdata/m1ultra_counter_info.xml");
 
 fn recorded_layout(info: &str, family: &str, chip: &str, cores: u32) -> Layout {
     let counters = crate::collect::apple::xctrace_parse::counters(info.as_bytes()).unwrap();
@@ -511,7 +510,28 @@ fn another_unit_table_finds_no_mi300x_record() {
 
 #[test]
 fn the_recorded_m1_ultra_check_reads_validated_with_fp32_fp16() {
-    let layout = recorded_layout(M1_INFO, "G13X", "Apple M1 Ultra", 48);
+    // M1_ULTRA_INFO (xctrace_template tests) is not visible here.
+    let names = [
+        "ALU Utilization",
+        "F32 Utilization",
+        "F16 Utilization",
+        "Buffer Load Utilization",
+        "Buffer Store Utilization",
+        "Threadgroup/Imageblock Load Utilization",
+        "Threadgroup/Imageblock Store Utilization",
+        "GPU Last Level Cache Utilization",
+        "GPU Read Bandwidth",
+        "GPU Write Bandwidth",
+        "MMU Utilization",
+    ]
+    .map(String::from);
+    let (layout, _) = crate::collect::apple::units::layout_for(
+        &names,
+        Some("G13X"),
+        Some("Apple M1 Ultra"),
+        Some(48),
+    )
+    .unwrap();
     assert_eq!(
         replayed_note("m1ultra_cal_proof", ("Apple M1 Ultra", 48), "G13X", &layout),
         "Calibration: validated, FP32+FP16, External memory peak unconfirmed; pass: \

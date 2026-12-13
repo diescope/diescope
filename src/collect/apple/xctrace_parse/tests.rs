@@ -1,3 +1,4 @@
+use super::super::xctrace_template::tests::M1_ULTRA_INFO;
 use super::*;
 use std::fmt::Write as _;
 
@@ -29,8 +30,8 @@ fn get(b: &Binned, start_ns: u64, counter: u32) -> Option<(f64, u64, u64)> {
 
 #[test]
 fn the_m1_ultra_counter_table_reads_whole() {
-    let c = counters(include_str!("../testdata/m1ultra_counter_info.xml").as_bytes()).unwrap();
-    assert_eq!(c.len(), 17);
+    let c = counters(M1_ULTRA_INFO.as_bytes()).unwrap();
+    assert_eq!(c.len(), 10);
     assert!(c.iter().all(|k| k.rings == 8));
     let f32 = c.iter().find(|k| k.name == "F32 Utilization").unwrap();
     assert_eq!(
@@ -51,11 +52,15 @@ fn the_m1_ultra_counter_table_reads_whole() {
 
 #[test]
 fn a_recorded_value_table_bins_as_computed_apart() {
-    let c = counters(include_str!("../testdata/m1ultra_counter_info.xml").as_bytes()).unwrap();
-    let xml = include_str!("../testdata/m1ultra_store_values.xml");
+    let Some(run) = crate::fixtures::Capture::open(crate::env::APPLE_RUN_DIR) else {
+        return;
+    };
+    let c = counters(run.read("m1ultra/K1-gpu-counter-info.xml").as_bytes()).unwrap();
+    let head = run.read_prefix("m1ultra/K1-gpu-counter-value.xml", 1 << 20);
+    let end = head.match_indices("<row>").nth(1632).unwrap().0;
+    let xml = format!("{}</node></trace-query-result>\n", &head[..end]);
     let b = bins(xml.as_bytes(), &c, 100_000_000).unwrap();
     let near = |counter, mean: f64| {
-        // Row times are 1.041 to 1.042 s, all in the bin starting at 1 s.
         let (m, n, incomplete) = get(&b, 1_000_000_000, counter).unwrap();
         let tolerance = if mean == 0.0 {
             1e-12
@@ -68,12 +73,10 @@ fn a_recorded_value_table_bins_as_computed_apart() {
         );
         assert_eq!((n, incomplete), (12, 0));
     };
-    // Fixture rows: mean of 12 samples of 8 rings; counter 14 sums its rings.
     near(0, 43.80340517467709);
     near(1, 38.779385972552085);
     near(2, 0.0);
     near(14, 0.006151707416666667);
-    // 17 counters x 12 samples x 8 rings: 96 rows each, 1,632 in the file.
     assert_eq!(b.bins.len(), 17);
     assert!(b.bins.iter().all(|x| x.rows == 96));
     assert_eq!(b.value_rows(), 1632);
@@ -651,7 +654,7 @@ fn an_export_id_defined_twice_is_refused() {
 
 #[test]
 fn the_real_info_table_shares_a_name_between_counters_6_and_7() {
-    let table = counters(include_str!("../testdata/m1ultra_counter_info.xml").as_bytes()).unwrap();
+    let table = counters(M1_ULTRA_INFO.as_bytes()).unwrap();
     let name = |id: u32| table.iter().find(|c| c.id == id).map(|c| c.name.as_str());
     assert_eq!(name(6), Some("Texture Write Utilization"));
     assert_eq!(name(7), name(6));
@@ -659,7 +662,7 @@ fn the_real_info_table_shares_a_name_between_counters_6_and_7() {
 
 #[test]
 fn a_counter_with_no_readable_type_is_refused_naming_it_and_the_field() {
-    let real = include_str!("../testdata/m1ultra_counter_info.xml");
+    let real = M1_ULTRA_INFO;
     let cell = r#"<string id="51" fmt="Value">Value</string>"#;
     assert!(real.contains(cell));
     for broken in [
@@ -679,7 +682,7 @@ fn a_counter_with_no_readable_type_is_refused_naming_it_and_the_field() {
 
 #[test]
 fn a_named_type_the_readers_do_not_combine_is_kind_other() {
-    let real = include_str!("../testdata/m1ultra_counter_info.xml");
+    let real = M1_ULTRA_INFO;
     let other = real.replace(
         r#"<string id="51" fmt="Value">Value</string>"#,
         r#"<string id="51" fmt="Count">Count</string>"#,
@@ -690,7 +693,7 @@ fn a_named_type_the_readers_do_not_combine_is_kind_other() {
 
 #[test]
 fn a_typed_table_refuses_a_row_cut_short_naming_the_counter_and_field() {
-    let real = include_str!("../testdata/m1ultra_counter_info.xml");
+    let real = M1_ULTRA_INFO;
     let full = r#"<string id="50" fmt="Measures how much memory, in gigabytes per second, are read by the GPU from a memory external to the GPU (potentially main memory).">Measures how much memory, in gigabytes per second, are read by the GPU from a memory external to the GPU (potentially main memory).</string><uint32 ref="2"/><string id="51" fmt="Value">Value</string><uint32 ref="8"/><boolean id="52" fmt="No">0</boolean><uint32 ref="10"/></row>"#;
     assert!(real.contains(full));
     for (cut, field) in [

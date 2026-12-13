@@ -7,7 +7,8 @@ use std::cell::RefCell;
 /// Recorded readings: (`CLOCK_REALTIME` ns, `gfx_activity`) of amd-smi's polls over a run
 /// of a known FP32 FMA load on an MI300X, one per `gpu_util.csv` row (at the row's end).
 fn recorded() -> Option<Vec<(u64, u32)>> {
-    let csv = crate::collect::amd::units::tests::run_file("gpu_util.csv")?;
+    let run = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR)?;
+    let csv = run.read("gpu_util.csv");
     Some(
         csv.lines()
             .skip(1)
