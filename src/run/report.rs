@@ -214,6 +214,7 @@ fn report_json(r: &Input) -> Result<String> {
         },
         "measurement": {
             "chip_source": r.chip_source,
+            "chip_counters": m.chip_reads,
             "interval_ms": r.interval_ms,
             "interval_ms_measured": r.interval_ms_measured,
             "gpu_util_source": r.gpu_util_source,
