@@ -20,10 +20,7 @@ Workload for the run captures: a dependent FP32 FMA kernel (304 x 4 blocks of 25
 |---|---|
 | `rocprof-abi.txt` | `gcc -I/opt/rocm/include -D__HIP_PLATFORM_AMD__ src/collect/amd/testdata/rocprof-abi-probe.c -o abi && ./abi`, (the probe source of commit bb2eee76) over the installed ROCm 7.2.4 headers (rocprofiler-sdk 1.1.0) |
 
-The raw capture, with the AMD tools' printouts and both run folders, is kept outside this
-repository, in the results repository at `amd/mi300x/2026-12-08/`. The tests that check the run's
-numbers read its `samples.csv` and `gpu_util.csv` from the folder `DIESCOPE_AMD_RUN_DIR` names, and
-skip when it is unset.
+The run's own output is not kept in this repository. The tests that check its numbers look for the run folder at the path given in `DIESCOPE_AMD_RUN_DIR` and are skipped when it is not set. They read `samples.csv` and `gpu_util.csv` from it.
 
 ## Not captured
 
