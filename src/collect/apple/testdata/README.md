@@ -39,11 +39,7 @@ Its rows are the build's own: `kept` and `reason` say what that build did with e
 `m4max_window_bins.csv` keeps every counter of the bins it holds.
 `m4max_limiter_values.xml` is the only file over 1,000 lines (1,000 rows, bin 1 and the first samples of bin 9).
 
-The raw capture is kept outside this repository, in the results repository: the M1 Ultra capture at
-`apple/m1ultra/2026-12-08/` and the other M4 Max captures at `apple/m4max/2026-12-09/`. The tests that
-check a capture's numbers read `m4max/R6/counters.csv`, `m4max/R6/samples.csv`, `m1ultra/K1-gpu-counter-info.xml`
-and the first 1,632 rows of `m1ultra/K1-gpu-counter-value.xml` from the folder `DIESCOPE_APPLE_RUN_DIR` names
-(the capture root holding `m4max/` and `m1ultra/`), and skip when it is unset.
+The captures' own output is not kept in this repository. The tests that check its numbers look for the capture folder at the path given in `DIESCOPE_APPLE_RUN_DIR` and are skipped when it is not set. They read `m4max/R6/counters.csv`, `m4max/R6/samples.csv`, `m1ultra/K1-gpu-counter-info.xml` and the first 1,632 rows of `m1ultra/K1-gpu-counter-value.xml` from it (the folder holding `m4max/` and `m1ultra/`).
 
 ## Scrubbed
 
@@ -63,5 +59,5 @@ and the first 1,632 rows of `m1ultra/K1-gpu-counter-value.xml` from the folder `
 | `m4max_generate_bins.csv`, `m4max_generate/` | need `llama-bench` and a model, which are not in the repository |
 | `m4max27_energy_channels.txt`, `m4max27_energy_deltas.txt` | need `energy_delta` and the channel list writer, which are not in the repository |
 | `m4max_copy/`, calibrate captures | out of scope |
-| whole-run report folders (`m1ultra_full/`, `m4max_full/`) | out of scope; whole runs go to `diescope/results` after the release |
+| whole-run report folders (`m1ultra_full/`, `m4max_full/`) | out of scope; whole runs belong to the project's run archive, outside the repository |
 | `ioreport_gpuph.c` | a probe source, not output |
