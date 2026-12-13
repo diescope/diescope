@@ -49,6 +49,7 @@ allow=(
     $'docs/features/*\t~/(\\.cache|\\.local/share/diescope|fleet)\tdocumented user-home folders and an example folder'
     $'src/collect/apple/testdata/*\tprivate memory accesses\tApple\'s counter description'
     $'src/*\t~/\\.(cache|local/share/diescope)\tdocumented user-home folders in help and install text'
+    $'src/calibrate/kernels/tests.rs\tcontains\\(.~/.\\)\ttest that a row cites no home path'
     $'docs/features/result_sharing/*\t/home/ana\tmade-up user in the path-redaction example'
     $'tests/run.rs\t/home/ana\tmade-up user in the path-redaction test'
     $'src/collect/nvidia/cupti/load.rs\t/home/ana\tmade-up user in the passwd-parsing test'
