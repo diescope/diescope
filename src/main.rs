@@ -1,6 +1,9 @@
 //! Diescope: the command line. clap parses it, and prints each command's help from the
 //! `USAGE` its module writes by hand, in place of help it would generate.
 
+// The NVIDIA-only modules have no caller on a Mac.
+#![cfg_attr(target_os = "macos", allow(dead_code))]
+
 // These four shadow std's print macros for every module below. Rust ignores SIGPIPE, so with
 // `diescope ... | head` (or `2>&1 | head`) std's versions panic once the reader has gone
 // and the command exits 101, perhaps before it wrote its report. A reader that closed the

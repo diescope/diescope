@@ -6,7 +6,9 @@
 mod child;
 mod proto;
 
-pub(crate) use child::{serve, test_args, Args};
+#[cfg(target_os = "linux")]
+pub(crate) use child::serve;
+pub(crate) use child::{test_args, Args};
 
 use super::{Cadence, ChipSource, Sample, SamplerDied};
 use anyhow::{bail, Context as _, Result};

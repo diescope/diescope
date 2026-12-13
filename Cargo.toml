@@ -19,6 +19,7 @@ include = ["/src/**/*.rs", "/LICENSE", "/CHANGELOG.md"]
 
 [dependencies]
 anyhow = "1"
+flate2 = "1"
 clap = { version = "4.6.7", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
 libc = "0.2"
 libloading = "0.9"
