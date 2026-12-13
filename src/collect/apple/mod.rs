@@ -19,8 +19,6 @@ pub(crate) mod xctrace;
 pub(crate) mod xctrace_chip;
 pub(crate) mod xctrace_parse;
 #[allow(dead_code)]
-mod xctrace_store;
-#[allow(dead_code)]
 mod xctrace_template;
 
 /// The `gpu_util_source` of a Mac run: GPU Stats / GPU Performance States / GPUPH.

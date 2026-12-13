@@ -2,10 +2,6 @@ use super::*;
 use crate::collect::apple::units::layout_for;
 use crate::collect::Layout;
 
-const TRACE: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/src/collect/apple/testdata/m1ultra_store.trace"
-);
 const INFO: &str = include_str!("../testdata/m1ultra_counter_info.xml");
 const VALUES: &str = include_str!("../testdata/m1ultra_store_values.xml");
 const TOC: &str = "<run><start-date>2026-12-08T17:39:15.060-05:00</start-date></run>";
@@ -13,8 +9,8 @@ const FIRST_ROW: &str = "<row><event-time>1041168208</event-time><uint32>0</uint
     <fixed-decimal>46.614135434</fixed-decimal><uint64>4294971672</uint64>\
     <uint32>0</uint32><uint32>0</uint32></row>\n";
 
-fn read_it(trace: &Path, scratch: &Path, export: Export) -> Result<Read> {
-    read_capture(trace, scratch, export)
+fn read_it(scratch: &Path, export: Export) -> Result<Read> {
+    read_capture(scratch, export)
 }
 
 fn said() -> Vec<String> {
@@ -38,18 +34,6 @@ impl Dir {
 impl Drop for Dir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn copy_dir(from: &Path, to: &Path) {
-    std::fs::create_dir_all(to).unwrap();
-    for e in std::fs::read_dir(from).unwrap().flatten() {
-        let (src, dst) = (e.path(), to.join(e.file_name()));
-        if src.is_dir() {
-            copy_dir(&src, &dst);
-        } else {
-            std::fs::copy(&src, &dst).unwrap();
-        }
     }
 }
 
@@ -93,37 +77,10 @@ fn mean_of(read: &Read, name: &str) -> f64 {
 }
 
 #[test]
-fn a_readable_store_is_read_and_never_exported() {
-    let scratch = Dir::new("store");
+fn the_export_is_read_for_the_counters_and_the_start() {
+    let scratch = Dir::new("export");
     let mut tool = Tool::new(VALUES);
-    let read = read_it(Path::new(TRACE), &scratch.0, &mut tool.run(&scratch.0)).unwrap();
-    assert!(tool.calls.is_empty());
-    assert_eq!((read.counters.len(), read.binned.bins.len()), (17, 17));
-    assert_eq!(read.start_ns, FIXTURE_START);
-    assert_eq!(read.how, "store");
-}
-
-#[test]
-fn a_refused_store_falls_back_to_the_export_with_the_reason() {
-    let scratch = Dir::new("fallback");
-    let trace = Dir::new("fallback-trace");
-    copy_dir(Path::new(TRACE), &trace.0);
-    let stores = trace.0.join("corespace/run1/core/stores");
-    let value_store = std::fs::read_dir(&stores)
-        .unwrap()
-        .flatten()
-        .find(|e| {
-            let text = std::fs::read(e.path().join("schema.xml")).unwrap();
-            let mut out = Vec::new();
-            std::io::Read::read_to_end(&mut flate2::read::ZlibDecoder::new(&text[..]), &mut out)
-                .unwrap();
-            String::from_utf8_lossy(&out).contains("gpu-counter-value")
-        })
-        .unwrap();
-    std::fs::write(value_store.path().join("schema.xml"), b"not zlib").unwrap();
-    crate::collect::SAID.with(|s| s.borrow_mut().clear());
-    let mut tool = Tool::new(VALUES);
-    let read = read_it(&trace.0, &scratch.0, &mut tool.run(&scratch.0)).unwrap();
+    let read = read_it(&scratch.0, &mut tool.run(&scratch.0)).unwrap();
     assert_eq!(
         tool.calls,
         [
@@ -132,62 +89,23 @@ fn a_refused_store_falls_back_to_the_export_with_the_reason() {
             Some("gpu-counter-value".to_string())
         ]
     );
-    assert_eq!(read.how, "export");
-    let said = said().join("\n");
-    assert!(
-        said.contains("couldn't read the trace's counter store"),
-        "{said}"
-    );
-    assert!(said.contains("isn't zlib"), "{said}");
-    let store = read_it(Path::new(TRACE), &scratch.0, &mut tool.run(&scratch.0)).unwrap();
-    assert_eq!(store.binned.bins.len(), read.binned.bins.len());
-    for (a, b) in store.binned.bins.iter().zip(&read.binned.bins) {
-        assert_eq!(
-            (a.counter, a.samples, a.rows),
-            (b.counter, b.samples, b.rows)
-        );
-        assert!((a.mean - b.mean).abs() < 1e-9);
-    }
-    assert!((store.start_ns as i64 - read.start_ns as i64).abs() < 1_000_000);
+    assert_eq!((read.counters.len(), read.binned.bins.len()), (17, 17));
+    assert_eq!(read.start_ns, FIXTURE_START / 1_000_000 * 1_000_000);
 }
 
 #[test]
-fn a_trace_with_no_stores_folder_falls_back_too() {
-    crate::collect::SAID.with(|s| s.borrow_mut().clear());
-    let scratch = Dir::new("nostores");
-    let trace = Dir::new("nostores-trace");
-    let mut tool = Tool::new(VALUES);
-    let read = read_it(&trace.0, &scratch.0, &mut tool.run(&scratch.0)).unwrap();
-    assert_eq!(tool.calls.len(), 3);
-    assert_eq!(read.how, "export");
-    assert!(said().join("\n").contains("no stores folder"));
-}
-
-#[test]
-fn a_refused_store_and_a_failed_export_name_both() {
-    let scratch = Dir::new("both");
-    let trace = Dir::new("both-trace");
+fn a_failed_export_is_the_error() {
+    let scratch = Dir::new("failed");
     let mut fail = |_: Option<&str>, _: &Path| -> Result<()> { bail!("xctrace is gone") };
-    let e = format!(
-        "{:#}",
-        read_it(&trace.0, &scratch.0, &mut fail).err().unwrap()
-    );
-    assert!(
-        e.contains("no stores folder") && e.contains("nor exported"),
-        "{e}"
-    );
+    let e = format!("{:#}", read_it(&scratch.0, &mut fail).err().unwrap());
     assert!(e.contains("xctrace is gone"), "{e}");
 }
 
 #[test]
 fn an_export_that_wrote_nothing_is_an_error_naming_the_file() {
     let scratch = Dir::new("empty");
-    let trace = Dir::new("empty-trace");
     let mut quiet = |_: Option<&str>, _: &Path| -> Result<()> { Ok(()) };
-    let e = format!(
-        "{:#}",
-        read_it(&trace.0, &scratch.0, &mut quiet).err().unwrap()
-    );
+    let e = format!("{:#}", read_it(&scratch.0, &mut quiet).err().unwrap());
     assert!(e.contains("no ") && e.contains("info.xml"), "{e}");
 }
 
@@ -197,9 +115,8 @@ fn with_rows(rows: &str) -> String {
 
 fn export_only(values: &str) -> Result<Read> {
     let scratch = Dir::new("export-only");
-    let trace = Dir::new("export-only-trace");
     let mut tool = Tool::new(values);
-    let read = read_it(&trace.0, &scratch.0, &mut tool.run(&scratch.0));
+    let read = read_it(&scratch.0, &mut tool.run(&scratch.0));
     read
 }
 
@@ -268,7 +185,7 @@ fn converted(read: &Read, frac: f64, window: (u64, u64)) -> (Layout, Vec<Slot>, 
 fn the_recorded_bin_becomes_one_sample_weighted_by_the_powered_fraction() {
     let scratch = Dir::new("sample");
     let mut tool = Tool::new(VALUES);
-    let read = read_it(Path::new(TRACE), &scratch.0, &mut tool.run(&scratch.0)).unwrap();
+    let read = read_it(&scratch.0, &mut tool.run(&scratch.0)).unwrap();
     let window = (read.start_ns - 1_000_000_000, read.start_ns + 2_000_000_000);
     let (layout, slots, out) = converted(&read, 0.5, window);
     assert_eq!(out.samples.len(), 1);
@@ -352,16 +269,12 @@ fn the_facts_carry_the_window_and_the_limit() {
 #[test]
 fn the_save_note_says_which_save_it_was() {
     assert_eq!(
-        save_note(Some(2.5), "store"),
-        "xctrace save: 2.5 s after the run; counters read from: store"
-    );
-    assert_eq!(
-        save_note(Some(2.5), "export"),
+        save_note(Some(2.5)),
         "xctrace save: 2.5 s after the run; counters read from: export"
     );
     assert_eq!(
-        save_note(None, "store"),
-        "xctrace save: at capture limit, before the run ended; counters read from: store"
+        save_note(None),
+        "xctrace save: at capture limit, before the run ended; counters read from: export"
     );
 }
 
@@ -420,7 +333,7 @@ fn limits(start_ms: u64, save_ms: u64) -> Limits {
 fn chip_with(dir: &Dir, script: &str, reader: Reader, limits: Limits) -> XctraceChip {
     let mut record = Command::new("sh");
     record
-        .args(["-c", script, "sh", TRACE])
+        .args(["-c", script, "sh", "-"])
         .args([dir.0.join("capture.trace"), dir.0.join("pid")]);
     XctraceChip::new(Parts {
         chip: "Apple M1 Ultra".into(),
@@ -429,7 +342,15 @@ fn chip_with(dir: &Dir, script: &str, reader: Reader, limits: Limits) -> Xctrace
         capture: Duration::from_secs(10),
         scratch: dir.0.clone(),
         record,
-        export: Box::new(|_, _| bail!("export isn't called here")),
+        export: Box::new(|schema, out| {
+            let body = match schema {
+                None => TOC,
+                Some("gpu-counter-info") => INFO,
+                Some(_) => VALUES,
+            };
+            std::fs::write(out, body)?;
+            Ok(())
+        }),
         reader,
         clock: clock(),
         limits,
@@ -507,7 +428,7 @@ pub(super) fn replayed(
     })
 }
 
-const SAVES: &str = "echo Ctrl-C; trap 'cp -R \"${1}\" \"${2}\"; exit 0' INT; \
+const SAVES: &str = "echo Ctrl-C; trap 'mkdir -p \"${2}\"; exit 0' INT; \
                      while :; do sleep 0.05; done";
 
 /// What every failure log holds: the start, the exit with its status and the time
@@ -549,14 +470,14 @@ fn a_capture_is_stopped_saved_read_and_sampled() {
     chip.set(false, false, &mut out).unwrap();
     assert_eq!(out.len(), 1);
     let names = ["F32 Utilization", "F16 Utilization"];
-    let read = read_it(Path::new(TRACE), &dir.0, &mut |_, _| Ok(())).unwrap();
+    let read = read_it(&dir.0, &mut Tool::new(VALUES).run(&dir.0)).unwrap();
     let expect: f64 = names.iter().map(|n| mean_of(&read, n)).sum();
     assert!((out[0].values[0] - expect).abs() < 1e-9);
     let notes = chip.take_notes();
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(
         notes[0].starts_with("xctrace save: ")
-            && notes[0].ends_with("s after the run; counters read from: store"),
+            && notes[0].ends_with("s after the run; counters read from: export"),
         "{notes:?}"
     );
     assert!(chip.take_notes().is_empty());
@@ -579,7 +500,7 @@ fn a_capture_is_stopped_saved_read_and_sampled() {
         "exit: exit status 0",
         "stop: ",
         "save: ",
-        "read: counters read from the store",
+        "read: counters read from the export",
         "rows: reused_index 0, duplicate 0, skipped 0, bad_ring 0, missed_refs 0",
     ] {
         assert!(log.contains(want), "{want}: {log}");
@@ -683,7 +604,7 @@ fn without_a_keep_folder_nothing_is_deleted_until_the_records_are_stored() {
 #[test]
 fn a_record_log_with_bytes_that_are_not_text_is_kept_as_it_is() {
     let dir = Dir::new("binary-log");
-    let script = "printf 'Ctrl-C \\377\\376\\n'; trap 'cp -R \"${1}\" \"${2}\"; exit 0' INT; \
+    let script = "printf 'Ctrl-C \\377\\376\\n'; trap 'mkdir -p \"${2}\"; exit 0' INT; \
                   while :; do sleep 0.05; done";
     let mut chip = with_slots(chip_with(&dir, script, full_power(), limits(5_000, 5_000)));
     let mut out = Vec::new();
@@ -791,6 +712,7 @@ fn a_trace_that_cannot_be_read_keeps_a_log_with_the_stop_the_exit_and_the_error(
     let dir = Dir::new("read-fails");
     let script = "echo Ctrl-C; trap 'mkdir \"${2}\"; exit 0' INT; while :; do sleep 0.05; done";
     let mut chip = with_slots(chip_with(&dir, script, full_power(), limits(5_000, 5_000)));
+    chip.p.export = Box::new(|_, _| bail!("xctrace is gone"));
     let mut out = Vec::new();
     chip.set(true, false, &mut out).unwrap();
     pause(250);
@@ -819,7 +741,7 @@ fn asking_a_good_capture_to_name_its_records_says_where_once() {
 #[test]
 fn a_capture_that_saved_at_its_limit_before_the_stop_says_so() {
     let dir = Dir::new("limit");
-    let script = "echo Ctrl-C; sleep 0.2; cp -R \"${1}\" \"${2}\"";
+    let script = "echo Ctrl-C; sleep 0.2; mkdir -p \"${2}\"";
     let mut chip = with_slots(chip_with(&dir, script, full_power(), limits(5_000, 5_000)));
     let mut out = Vec::new();
     chip.set(true, false, &mut out).unwrap();
@@ -829,7 +751,7 @@ fn a_capture_that_saved_at_its_limit_before_the_stop_says_so() {
     let notes = chip.take_notes();
     assert!(
         notes.contains(
-            &"xctrace save: at capture limit, before the run ended; counters read from: store"
+            &"xctrace save: at capture limit, before the run ended; counters read from: export"
                 .to_string()
         ),
         "{notes:?}"
@@ -1004,6 +926,7 @@ fn a_failed_capture_moves_its_files_to_the_keep_folder_and_the_error_names_it() 
     let script = "echo Ctrl-C; trap 'mkdir \"${2}\"; exit 0' INT; while :; do sleep 0.05; done";
     let mut chip = with_slots(chip_with(&dir, script, full_power(), limits(5_000, 5_000)));
     chip.p.keep = Some(keep.0.clone());
+    chip.p.export = Box::new(|_, _| bail!("xctrace is gone"));
     let mut out = Vec::new();
     chip.set(true, false, &mut out).unwrap();
     pause(250);
@@ -1241,7 +1164,7 @@ fn a_short_capture_of_this_mac_records_reads_and_cleans_up_here() {
     let notes = source.take_notes();
     assert!(
         notes.iter().any(|n| n.starts_with("xctrace save: ")
-            && (n.ends_with("counters read from: store")
+            && (n.ends_with("counters read from: export")
                 || n.ends_with("counters read from: export"))),
         "{notes:?}"
     );
@@ -1268,11 +1191,6 @@ fn every_held_capture_passes_the_trust_rule() {
         );
         assert!(!b.bins.is_empty());
     }
-    let scratch = Dir::new("held");
-    let mut tool = Tool::new(VALUES);
-    let store = read_it(Path::new(TRACE), &scratch.0, &mut tool.run(&scratch.0)).unwrap();
-    assert!(tool.calls.is_empty());
-    assert_eq!(store.binned.reused_index_rows, 0);
 }
 
 fn counting() -> (Reader, Arc<std::sync::atomic::AtomicUsize>) {
@@ -1343,7 +1261,7 @@ fn a_failed_start_keeps_the_scratch_folder_and_its_log() {
 #[test]
 fn the_pause_is_the_whole_start_and_nothing_before_or_after_it() {
     let dir = Dir::new("pause");
-    let script = "sleep 0.4; echo Ctrl-C; trap 'cp -R \"${1}\" \"${2}\"; exit 0' INT; \
+    let script = "sleep 0.4; echo Ctrl-C; trap 'mkdir -p \"${2}\"; exit 0' INT; \
                   while :; do sleep 0.05; done";
     let mut chip = chip_with(&dir, script, full_power(), limits(5_000, 5_000));
     pause(600);
@@ -1373,7 +1291,7 @@ fn the_capture_starts_when_xctrace_says_it_is_recording() {
 #[test]
 fn the_save_time_is_xctrace_s_alone_not_the_thread_s_stop() {
     let dir = Dir::new("save-time");
-    let script = "echo Ctrl-C; trap 'sleep 0.3; cp -R \"${1}\" \"${2}\"; exit 0' INT; \
+    let script = "echo Ctrl-C; trap 'sleep 0.3; mkdir -p \"${2}\"; exit 0' INT; \
                   while :; do sleep 0.05; done";
     let slow: Reader = Box::new(|| {
         std::thread::sleep(Duration::from_millis(1_500));
