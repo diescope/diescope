@@ -622,13 +622,42 @@ fn a_counterless_bin_has_gpu_util_over_the_whole_bin() {
     assert!(b.iter().all(|b| b.gpu.is_none()));
 }
 
-/// Only a record whose notes say it read no chip counters is counterless.
+/// Only a record whose `chip_counters` is false is counterless, whatever its notes say.
 #[test]
-fn a_record_is_counterless_by_its_note() {
-    let note = |n: &str| serde_json::json!({ "notes": [n] });
-    assert!(counterless(&note(render::NO_COUNTERS)));
-    assert!(!counterless(&note("something else")));
+fn a_record_is_counterless_by_its_key() {
+    let key = |v: bool| serde_json::json!({ "measurement": { "chip_counters": v } });
+    assert!(counterless(&key(false)));
+    assert!(!counterless(&key(true)));
     assert!(!counterless(&serde_json::json!({})));
+    let noted = serde_json::json!({ "notes": [render::NO_COUNTERS] });
+    assert!(!counterless(&noted));
+}
+
+/// A report's `measurement.chip_counters`: absent means counters were read, a non-boolean fails.
+#[test]
+fn chip_counters_absent_true_false_and_wrong_type() {
+    let root = scratch("chip-counters");
+    let dir = llama(&root, "llama");
+    let set = |v: Option<Value>| {
+        rewrite(&dir, |r| match v.clone() {
+            Some(v) => r["measurement"]["chip_counters"] = v,
+            None => {
+                r["measurement"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("chip_counters");
+            }
+        });
+        record(&dir).map(|(r, _)| counterless(&r))
+    };
+    assert!(!set(None).unwrap());
+    assert!(!set(Some(true.into())).unwrap());
+    assert!(set(Some(false.into())).unwrap());
+    for bad in [Value::from("false"), Value::from(0), Value::Null] {
+        let e = set(Some(bad)).unwrap_err().to_string();
+        assert!(e.contains("measurement.chip_counters"), "{e}");
+    }
+    std::fs::remove_dir_all(&root).unwrap();
 }
 
 /// A Mac report, whose GPU-Util source is IOReport's, is headed "GPU-Util (IOReport)".
@@ -652,7 +681,7 @@ fn a_counterless_record_shows_the_coverage_beside_gpu_util() {
     let root = scratch("coverage");
     let dir = llama(&root, "llama");
     rewrite(&dir, |r| {
-        r["notes"] = serde_json::json!([render::NO_COUNTERS]);
+        r["measurement"]["chip_counters"] = false.into();
         r["results"]["die_util_pct"] = Value::Null;
         r["results"]["gpu_util_coverage"] = 0.01.into();
     });

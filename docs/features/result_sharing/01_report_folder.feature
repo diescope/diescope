@@ -13,6 +13,7 @@ Feature: Report Folder
     Then "out" holds exactly "report.json", "samples.csv", "gpu_util.csv" and "chart.csv"
     And "report.json" has "schema" equal to 1
     And "report.json" has "method" equal to 1
+    And "report.json" has "measurement.chip_counters" equal to true
     And "report.json" has a "calibration" object with "label", "record" and "method"
 
   # view's chart reads the spans, and its line has to land on the headline.
