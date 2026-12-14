@@ -103,6 +103,11 @@ impl Counters {
         }
     }
 
+    /// Whether the chip source ever yields samples (`ChipSource::reads_counters`).
+    pub(super) fn reads(&self) -> bool {
+        self.chip.reads_counters()
+    }
+
     pub(super) fn layout(&self) -> &Layout {
         &self.layout
     }
@@ -123,9 +128,12 @@ impl Counters {
         result
     }
 
-    /// The engines' readings at `t_ns`, for samples ending at or before it.
+    /// The engines' readings at `t_ns`, for samples ending at or before it. A source that
+    /// yields no samples keeps none, as nothing would ever drain them.
     pub(super) fn read_engines(&mut self, t_ns: u64, readings: Vec<Option<f64>>) {
-        self.engine_reads.push(t_ns, readings);
+        if self.chip.reads_counters() {
+            self.engine_reads.push(t_ns, readings);
+        }
     }
 }
 

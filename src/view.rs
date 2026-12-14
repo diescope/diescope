@@ -268,7 +268,7 @@ fn label(dir: &Path) -> String {
 /// and its chart.
 fn section(dir: &Path, label: &Path) -> Result<String> {
     let (record, elapsed_ns) = record(dir)?;
-    let (bins, width) = folder_bins(dir, elapsed_ns)?;
+    let (bins, width) = folder_bins(dir, elapsed_ns, counterless(&record))?;
     Ok(format!(
         "<section>\n{}{}{}{}</section>\n",
         heading(label, &record, elapsed_ns),
@@ -278,12 +278,18 @@ fn section(dir: &Path, label: &Path) -> Result<String> {
     ))
 }
 
+/// Whether `record` is a run of a source that reads no counters: it says so in its notes.
+fn counterless(record: &Value) -> bool {
+    (record["notes"].as_array().into_iter().flatten())
+        .any(|n| n.as_str() == Some(render::NO_COUNTERS))
+}
+
 /// The bins of the report folder `dir`'s run of `elapsed_ns`, and their width in ns.
-fn folder_bins(dir: &Path, elapsed_ns: u64) -> Result<(Vec<Bin>, u64)> {
+fn folder_bins(dir: &Path, elapsed_ns: u64, counterless: bool) -> Result<(Vec<Bin>, u64)> {
     let samples = rows(&dir.join("samples.csv"), "die_util_pct", elapsed_ns)?;
     let util = rows(&dir.join("gpu_util.csv"), "gpu_util_pct", elapsed_ns)?;
     let width = bin_ns(elapsed_ns);
-    Ok((bins(&samples, &util, elapsed_ns, width), width))
+    Ok((bins(&samples, &util, elapsed_ns, width, counterless), width))
 }
 
 /// `dir`'s report.json, of the schema this reads, and the run's length in ns.
@@ -348,7 +354,7 @@ fn status(record: &Value) -> Vec<String> {
 }
 
 /// The rows `run` prints at the head of its results, from `record`'s.
-fn headline(record: &Value) -> String {
+pub(crate) fn headline(record: &Value) -> String {
     let results = &record["results"];
     let pct = |k: &str| results[k].as_f64().filter(|v| v.is_finite());
     let headline = Headline {
@@ -356,6 +362,7 @@ fn headline(record: &Value) -> String {
             mean: pct("gpu_util_pct"),
             coverage: pct("gpu_util_coverage").unwrap_or(0.0),
         },
+        gpu_util_label: render::GPU_UTIL,
         util_note: record["measurement"]["gpu_util_note"].as_str(),
         die: pct("die_util_pct").map(|util| Die {
             util,
@@ -487,7 +494,15 @@ fn overlapping(rows: &[Timed], a: u64, b: u64) -> &[Timed] {
 /// The run's bins, `width` ns wide, each worked out as `run` works out the run: DIE-Util
 /// time-weighted over the chip samples in the bin, and GPU-Util over the time those samples
 /// cover, kept only where it covers `MIN_GPU_UTIL_COVERAGE` of that time, as the gap needs.
-fn bins(samples: &[Timed], util: &[Timed], elapsed_ns: u64, width: u64) -> Vec<Bin> {
+/// A run of a source that reads no counters has no samples, so its GPU-Util is over the
+/// whole bin.
+fn bins(
+    samples: &[Timed],
+    util: &[Timed],
+    elapsed_ns: u64,
+    width: u64,
+    counterless: bool,
+) -> Vec<Bin> {
     (0..elapsed_ns.div_ceil(width))
         .map(|i| {
             let a = i * width;
@@ -497,7 +512,11 @@ fn bins(samples: &[Timed], util: &[Timed], elapsed_ns: u64, width: u64) -> Vec<B
                 .collect();
             let chip_ns: u64 = chip.iter().map(|(s, e, _)| e - s).sum();
             let die_sum: f64 = chip.iter().map(|(s, e, v)| v * (e - s) as f64).sum();
-            let spans: Vec<(u64, u64)> = chip.iter().map(|(s, e, _)| (*s, *e)).collect();
+            let spans: Vec<(u64, u64)> = if counterless {
+                vec![(a, b)]
+            } else {
+                chip.iter().map(|(s, e, _)| (*s, *e)).collect()
+            };
             let w = metrics::gpu_util_over(&spans, overlapping(util, a, b));
             // Finite values can still sum past f64's range.
             Bin {
@@ -517,9 +536,9 @@ fn bins(samples: &[Timed], util: &[Timed], elapsed_ns: u64, width: u64) -> Vec<B
 
 /// The bins `view` draws for the report folder `dir`, as CSV: seconds from the run's start,
 /// and a value empty where its bin has none.
-pub(crate) fn chart_csv(dir: &Path, elapsed_ns: u64) -> Result<String> {
+pub(crate) fn chart_csv(dir: &Path, elapsed_ns: u64, counterless: bool) -> Result<String> {
     let cell = |v: Option<f64>| v.map_or(String::new(), |v| v.to_string());
-    let (bins, _) = folder_bins(dir, elapsed_ns)?;
+    let (bins, _) = folder_bins(dir, elapsed_ns, counterless)?;
     let rows: String = bins
         .iter()
         .map(|b| {

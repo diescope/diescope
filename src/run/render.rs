@@ -14,6 +14,9 @@ const VALUE_WIDTH: usize = 4 + DECIMALS;
 /// What GPU-Util is called, with the tool whose number it is.
 pub(crate) const GPU_UTIL: &str = "GPU-Util (nvidia-smi)";
 
+/// The note of a run whose chip source reads no counters.
+pub(crate) const NO_COUNTERS: &str = "chip counters: none";
+
 /// What DIE-Util is called.
 pub(crate) const DIE_UTIL: &str = "DIE-Util (diescope)";
 
@@ -38,6 +41,11 @@ pub(super) struct Measured<'a> {
     pub(super) elapsed_ns: u64,
     /// GPU-Util over the time the chip samples cover.
     pub(super) gpu_util: UtilWindow,
+    /// What GPU-Util is called here.
+    pub(super) gpu_util_label: &'static str,
+    /// Whether the chip source reads counters at all; if not, there are no samples to
+    /// expect and the report lists no units.
+    pub(super) chip_reads: bool,
     /// How GPU-Util was polled and why, if it was (`util_note`).
     pub(super) util_note: Option<String>,
     pub(super) summary: Option<&'a Summary>,
@@ -85,6 +93,8 @@ fn gap_note(util: UtilWindow) -> String {
 /// The numbers at the head of a run's results, from the run or from its report.json.
 pub(crate) struct Headline<'a> {
     pub(crate) gpu_util: UtilWindow,
+    /// What GPU-Util is called.
+    pub(crate) gpu_util_label: &'static str,
     /// How GPU-Util was polled and why, if it was (`util_note`).
     pub(crate) util_note: Option<&'a str>,
     /// `None` when the run had no chip samples.
@@ -115,6 +125,7 @@ impl<'a> Headline<'a> {
         });
         Headline {
             gpu_util: m.gpu_util,
+            gpu_util_label: m.gpu_util_label,
             util_note: m.util_note.as_deref(),
             die,
         }
@@ -128,7 +139,7 @@ pub(crate) type Row = (usize, &'static str, Option<f64>, &'static str, String);
 pub(crate) fn headline_rows(h: &Headline) -> Vec<Row> {
     let Some(d) = &h.die else {
         return vec![
-            (2, GPU_UTIL, h.gpu_util.mean, "%", String::new()),
+            (2, h.gpu_util_label, h.gpu_util.mean, "%", String::new()),
             (2, DIE_UTIL, None, "%", "no chip samples in the run".into()),
         ];
     };
@@ -142,7 +153,13 @@ pub(crate) fn headline_rows(h: &Headline) -> Vec<Row> {
         let _ = write!(limiting, " ({class}-limited)");
     }
     let mut rows = vec![
-        (2, GPU_UTIL, h.gpu_util.mean, "%", util_notes.join("; ")),
+        (
+            2,
+            h.gpu_util_label,
+            h.gpu_util.mean,
+            "%",
+            util_notes.join("; "),
+        ),
         (2, DIE_UTIL, Some(d.util), "%", limiting),
         // DIE-Util is the larger of the two in each sample, so it can read above both.
         (4, "Compute", d.compute, "%", String::new()),

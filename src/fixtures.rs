@@ -2,6 +2,44 @@
 //! files `testdata/` holds. Tests that need numbers read them from here, so what they
 //! assert comes from hardware and not from a model of it.
 
+/// A folder of captured run files that the environment variable `var` names.
+pub(crate) struct Capture(std::path::PathBuf);
+
+impl Capture {
+    /// None, after printing one line, when `var` is unset.
+    pub(crate) fn open(var: &str) -> Option<Capture> {
+        let Some(dir) = std::env::var_os(var) else {
+            println!("skipped: {var} unset");
+            return None;
+        };
+        Some(Capture(dir.into()))
+    }
+
+    /// The text of `name`; a missing file panics naming its path.
+    pub(crate) fn read(&self, name: &str) -> String {
+        let path = self.0.join(name);
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    }
+}
+
+impl Capture {
+    /// The first `bytes` bytes of `name`, for files too big to read whole.
+    pub(crate) fn read_prefix(&self, name: &str, bytes: u64) -> String {
+        use std::io::Read as _;
+        let path = self.0.join(name);
+        let file = std::fs::File::open(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let mut buf = Vec::new();
+        file.take(bytes).read_to_end(&mut buf).unwrap();
+        String::from_utf8_lossy(&buf).into_owned()
+    }
+}
+
+#[test]
+#[should_panic(expected = "no-such-file.csv")]
+fn a_configured_capture_without_the_file_fails_naming_it() {
+    Capture(std::env::temp_dir()).read("no-such-file.csv");
+}
+
 use crate::collect::{Layout, Sample, UtilSource, UtilSpan};
 
 /// Recorded on an RTX 5070 Ti Laptop GPU (GB205) with the counters drained every 1 s:

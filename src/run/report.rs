@@ -74,7 +74,7 @@ pub(super) fn write(dir: &Path, r: &Input) -> Result<()> {
     put("samples.csv", samples_csv(r))?;
     put("gpu_util.csv", gpu_util_csv(r))?;
 
-    let chart = chart_csv(dir, r.measured.elapsed_ns)
+    let chart = chart_csv(dir, r.measured.elapsed_ns, !r.measured.chip_reads)
         .with_context(|| format!("could not write {}", dir.join("chart.csv").display()))?;
     put("chart.csv", chart)?;
 

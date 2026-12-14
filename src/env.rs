@@ -19,3 +19,6 @@ pub(crate) const FAKE_ARCH: &str = "DIESCOPE_FAKE_ARCH";
 /// Extra arguments for the sampler child, which is how tests put the fake source's
 /// options behind `run`.
 pub(crate) const SAMPLER_ARGS: &str = "DIESCOPE_SAMPLER_ARGS";
+/// Folder of a Mac capture's run folders; the Apple tests that read it skip if unset.
+#[cfg(test)]
+pub(crate) const APPLE_RUN_DIR: &str = "DIESCOPE_APPLE_RUN_DIR";
