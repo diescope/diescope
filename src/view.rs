@@ -278,10 +278,10 @@ fn section(dir: &Path, label: &Path) -> Result<String> {
     ))
 }
 
-/// Whether `record` is a run of a source that reads no counters: it says so in its notes.
+/// Whether `record` is a run of a source that reads no counters. A report from before
+/// the key read counters.
 fn counterless(record: &Value) -> bool {
-    (record["notes"].as_array().into_iter().flatten())
-        .any(|n| n.as_str() == Some(render::NO_COUNTERS))
+    record["measurement"]["chip_counters"].as_bool() == Some(false)
 }
 
 /// The bins of the report folder `dir`'s run of `elapsed_ns`, and their width in ns.
@@ -306,6 +306,13 @@ fn record(dir: &Path) -> Result<(Value, u64)> {
             shown(dir)
         ),
         None => bail!("{} has no schema. {PASS}", shown(&path)),
+    }
+    let counters = record["measurement"].get("chip_counters");
+    if counters.is_some_and(|c| !c.is_boolean()) {
+        bail!(
+            "{} has a measurement.chip_counters that isn't true or false. {PASS}",
+            shown(&path)
+        );
     }
     // `run` counts a run's length in u64 nanoseconds, so a longer one didn't come from it.
     let elapsed_ns = (record["elapsed_s"].as_f64())

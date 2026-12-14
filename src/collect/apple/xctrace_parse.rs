@@ -120,6 +120,9 @@ impl<R: BufRead> Rows<R> {
                 Some(start) => {
                     let body = start + b"<row>".len();
                     if let Some(len) = find(&unread[body..], b"</row>") {
+                        if body + len + b"</row>".len() - start > ROW_MAX {
+                            bail!("a row runs past {ROW_MAX} bytes");
+                        }
                         let row = std::str::from_utf8(&unread[body..body + len])
                             .context("a row isn't UTF-8")?
                             .to_string();

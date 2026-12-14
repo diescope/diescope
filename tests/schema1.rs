@@ -32,6 +32,7 @@ const REQUIRED: &[(&str, &str)] = &[
     ("gpu.unit_table", "string|null"),
     ("measurement", "object"),
     ("measurement.chip_source", "string"),
+    ("measurement.chip_counters", "bool"),
     ("measurement.interval_ms", "number"),
     ("measurement.interval_ms_measured", "number|null"),
     ("measurement.gpu_util_source", "string"),

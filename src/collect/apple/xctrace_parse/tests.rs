@@ -300,6 +300,22 @@ fn broken_input_is_an_error() {
 }
 
 #[test]
+fn the_row_limit_holds_for_any_reader_buffer() {
+    let row = |n: usize| format!("<row><a>{}</a></row>", "x".repeat(n));
+    let first = |xml: &str, cap: usize| {
+        let buffered = std::io::BufReader::with_capacity(cap, xml.as_bytes());
+        Rows::new(buffered).next_row().is_ok()
+    };
+    let over = row(130_000 - "<row><a></a></row>".len());
+    let under = row(ROW_MAX - 100);
+    for cap in [4096, 1 << 20] {
+        assert!(!first(&over, cap), "130 KB row, {cap} byte buffer");
+        assert!(first(&under, cap), "65.4 KB row, {cap} byte buffer");
+    }
+    assert!(!Rows::new(over.as_bytes()).next_row().is_ok());
+}
+
+#[test]
 fn memory_stays_bounded_on_a_long_export() {
     let n = 150_000u64;
     let text: String = (0..n)

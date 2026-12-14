@@ -35,6 +35,11 @@ keeps only the last part.
     (`src/run/report.rs`, the `SCHEMA` doc comment). A new `recipe` shape, a
     `null` recipe, or a different `meaning` string for one unit is not a schema
     change, so readers parse `recipe` as an opaque object or `null`.
+    `measurement.chip_counters` is `true` when the source read chip counters
+    and `false` when it did not. It is absent in reports written before the key;
+    those read chip counters. A present value that is not a boolean is an error
+    that names the key; `view` and `chart.csv` take a run to be
+    counterless from it, not from the notes.
   - `samples.csv`: one row per usable chip sample, cut to the run.
   - `gpu_util.csv`: one row per usable GPU-Util span, cut to the run, with the
     columns `t_start_s`, `t_end_s`, `gpu_util_pct` and `source`. `source` is
