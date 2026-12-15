@@ -53,6 +53,8 @@ allow=(
     $'tests/run.rs\t/home/ana\tmade-up user in the path-redaction test'
     $'src/collect/nvidia/cupti/load.rs\t/home/ana\tmade-up user in the passwd-parsing test'
     $'docs/features/local_view/02_finding_runs.feature\t\\$HOME/private-run\tfixture folder name'
+    $'src/collect/apple/probe_load.m\tMTLResourceStorageModePrivate\tMetal storage mode constant'
+    $'src/collect/apple/xctrace.rs\tthread::Builder\tstd thread API name'
     $'src/view/tests.rs\tprivate(-run)?\ttest variable and fixture folder name'
     $'scripts/blocked-words.sh\t^ +\'[^\']*\'$\tthe word list is the pattern data itself'
     $'scripts/check-commit-body.sh\t^ +\'[^\']*\'$\tthe word list of the commit-message check is its pattern data'
