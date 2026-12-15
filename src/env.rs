@@ -22,3 +22,7 @@ pub(crate) const SAMPLER_ARGS: &str = "DIESCOPE_SAMPLER_ARGS";
 /// Folder of a Mac capture's run folders; the Apple tests that read it skip if unset.
 #[cfg(test)]
 pub(crate) const APPLE_RUN_DIR: &str = "DIESCOPE_APPLE_RUN_DIR";
+/// A folder holding `samples.csv` and `gpu_util.csv` of an MI300X `diescope run`, read
+/// by the AMD tests that check those numbers. They skip when it is unset.
+#[cfg(test)]
+pub(crate) const AMD_RUN_DIR: &str = "DIESCOPE_AMD_RUN_DIR";

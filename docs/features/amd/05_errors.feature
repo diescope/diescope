@@ -65,6 +65,15 @@ Feature: Errors on an MI300X
     Then diescope exits 2 and writes no report
     And the error is "diescope: amd-smi has no CU count for the GPU at 0000:c1:00.0"
 
+  # Without SYS_PERFMON the counters open but read zero, so a busy kernel would read
+  # as idle.
+  @core @gpu @error
+  Scenario: run says when the counters need a permission it lacks
+    Given an MI300X and a user without SYS_PERFMON or root
+    When I run "diescope run -- sleep 2"
+    Then diescope exits 2 and writes no report
+    And the error is "diescope: rocprofiler-sdk device counting read zero on every counter: it needs SYS_PERFMON (CAP_PERFMON) or root"
+
   # ============================================================================
   # ANOTHER READER
   # ============================================================================
