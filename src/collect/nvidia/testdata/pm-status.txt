@@ -249,7 +249,7 @@ GB100 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elaps
 GB100 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
 GB100 ok sm__inst_executed_pipe_lsu.avg.pct_of_peak_sustained_elapsed
 GB100 ok l1tex__data_pipe_lsu_wavefronts.avg.pct_of_peak_sustained_elapsed
-GB100 ok lts__t_sectors_srcunit_tex.avg.pct_of_peak_sustained_elapsed
+GB100 ok lts__t_sectors.avg.pct_of_peak_sustained_elapsed
 GB100 ok dram__bytes.sum.pct_of_peak_sustained_elapsed
 GB100 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GB100 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
@@ -264,7 +264,7 @@ GB102 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elaps
 GB102 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
 GB102 ok sm__inst_executed_pipe_lsu.avg.pct_of_peak_sustained_elapsed
 GB102 ok l1tex__data_pipe_lsu_wavefronts.avg.pct_of_peak_sustained_elapsed
-GB102 ok lts__t_sectors_srcunit_tex.avg.pct_of_peak_sustained_elapsed
+GB102 ok lts__t_sectors.avg.pct_of_peak_sustained_elapsed
 GB102 ok dram__bytes.sum.pct_of_peak_sustained_elapsed
 GB102 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GB102 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
@@ -279,7 +279,7 @@ GB110 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elaps
 GB110 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
 GB110 ok sm__inst_executed_pipe_lsu.avg.pct_of_peak_sustained_elapsed
 GB110 ok l1tex__data_pipe_lsu_wavefronts.avg.pct_of_peak_sustained_elapsed
-GB110 ok lts__t_sectors_srcunit_tex.avg.pct_of_peak_sustained_elapsed
+GB110 ok lts__t_sectors.avg.pct_of_peak_sustained_elapsed
 GB110 ok dram__bytes.sum.pct_of_peak_sustained_elapsed
 GB110 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GB110 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
@@ -294,7 +294,7 @@ GB112 ok sm__inst_executed_pipe_fmalite_realtime.avg.pct_of_peak_sustained_elaps
 GB112 ok sm__inst_executed_pipe_alu_realtime.avg.pct_of_peak_sustained_elapsed
 GB112 ok sm__inst_executed_pipe_lsu.avg.pct_of_peak_sustained_elapsed
 GB112 ok l1tex__data_pipe_lsu_wavefronts.avg.pct_of_peak_sustained_elapsed
-GB112 ok lts__t_sectors_srcunit_tex.avg.pct_of_peak_sustained_elapsed
+GB112 ok lts__t_sectors.avg.pct_of_peak_sustained_elapsed
 GB112 ok dram__bytes.sum.pct_of_peak_sustained_elapsed
 GB112 ok sm__cycles_active.avg.pct_of_peak_sustained_elapsed
 GB112 ok sm__warps_active_realtime.avg.pct_of_peak_sustained_elapsed
