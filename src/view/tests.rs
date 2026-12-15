@@ -659,3 +659,36 @@ fn chip_counters_absent_true_false_and_wrong_type() {
     }
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// A Mac report, whose GPU-Util source is IOReport's, is headed "GPU-Util (IOReport)".
+#[test]
+fn a_mac_report_names_gpu_util_for_ioreport() {
+    let root = scratch("mac-label");
+    let dir = llama(&root, "llama");
+    let mac = |c: &mut Value| c["measurement"]["gpu_util_source"] = "ioreport-gpuph".into();
+    let page = view(&root, &[&dir]).unwrap();
+    assert_eq!(row(&page, "GPU-Util (nvidia-smi)"), "91.7%");
+    rewrite(&dir, mac);
+    let page = view(&root, &[&dir]).unwrap();
+    assert_eq!(row(&page, "GPU-Util (IOReport)"), "91.7%");
+    assert!(!page.contains("nvidia-smi"), "{page}");
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// A record that read no chip counters shows how much of the run GPU-Util covers.
+#[test]
+fn a_counterless_record_shows_the_coverage_beside_gpu_util() {
+    let root = scratch("coverage");
+    let dir = llama(&root, "llama");
+    rewrite(&dir, |r| {
+        r["measurement"]["chip_counters"] = false.into();
+        r["results"]["die_util_pct"] = Value::Null;
+        r["results"]["gpu_util_coverage"] = 0.01.into();
+    });
+    let page = view(&root, &[&dir]).unwrap();
+    assert_eq!(
+        note(&page, "GPU-Util (nvidia-smi)"),
+        "readings cover 1.0% of the run"
+    );
+    std::fs::remove_dir_all(&root).unwrap();
+}

@@ -399,6 +399,15 @@ fn system_load() -> Option<Running> {
     }
 }
 
+/// Runs `work` under the platform's load, which a trace needs to hold any counter.
+#[cfg(all(test, target_os = "macos"))]
+pub(super) fn under_load<T>(work: impl FnOnce() -> T) -> T {
+    let started = system_load();
+    let out = work();
+    join_load(started);
+    out
+}
+
 /// Stops a started load, waits up to its bound for it to end, and says how it went. A
 /// load that doesn't end is left behind.
 fn join_load(started: Option<Running>) -> Load {
@@ -792,8 +801,7 @@ pub(crate) fn sweep_stale() {
     if !left.is_empty() {
         let names: Vec<_> = left.iter().map(|p| p.display().to_string()).collect();
         crate::collect::say(format!(
-            "diescope: earlier xctrace captures left records in {}; delete them when you \
-             no longer need them",
+            "diescope: retained xctrace records from earlier captures: {}",
             names.join(", ")
         ));
     }
