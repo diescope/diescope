@@ -429,6 +429,17 @@ pub(crate) const TABLES: &[UnitTable] = &[
         more_diagnostics: HOPPER_DIAGNOSTICS,
         counts: COUNTS,
     },
+    // Compute 10.3 (B300) is inferred from GB110's range.
+    UnitTable {
+        arch: "Blackwell",
+        key: "Blackwell GB100",
+        compute: &[(10, 0), (10, 3)],
+        chips: &["GB100", "GB102", "GB110", "GB112"],
+        units: &[TENSOR, FP32_FMA_HALVES, ALU, LSU, L1, L2, DRAM],
+        diagnostics: DIAG,
+        more_diagnostics: HOPPER_DIAGNOSTICS,
+        counts: COUNTS,
+    },
 ];
 
 /// The CUPTI metric a recipe reads, for a recipe with one.
