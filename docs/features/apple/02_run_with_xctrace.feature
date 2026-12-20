@@ -91,6 +91,14 @@ Feature: Running on a Mac With xctrace
 
   # Proposed: the note's wording.
   @core @recorded @validation
+  Scenario: A capture whose export outgrows the reader's memory is cut, not failed
+    When a recorded capture whose export holds more than 256 MiB of distinct values is written as a report folder "out"
+    Then diescope exits 0 and "out/report.json" holds the bins read before the cut
+    And "notes" includes "Export read to A s, the rest left out: distinct values over 256 MiB; rows left out: N"
+    And "results.chip_coverage" counts only the bins kept
+
+  # Proposed: the note's wording.
+  @core @recorded @validation
   Scenario Outline: The save note says when xctrace saved and how the counters were read
     When a recorded capture that <saved> and whose counters were read from <read> is written
       as a report folder "out"

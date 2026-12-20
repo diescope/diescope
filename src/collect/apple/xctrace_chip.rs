@@ -96,6 +96,19 @@ fn bin_notes(odd: (u64, u64, u64)) -> Vec<String> {
     )]
 }
 
+fn cut_note(b: &Binned, start_ns: u64, on_ns: u64) -> Vec<String> {
+    let Some(at) = b.cut_at_ns else {
+        return Vec::new();
+    };
+    let after = (start_ns + at).saturating_sub(on_ns) as f64 / 1e9;
+    vec![format!(
+        "Export read to {after:.1} s, the rest left out: distinct values over {} MiB; \
+         rows left out: {}",
+        xctrace_parse::ARENA_MAX >> 20,
+        b.rows_left_out
+    )]
+}
+
 pub(super) fn to_samples(
     read: &Read,
     slots: &[Slot],
@@ -119,7 +132,11 @@ pub(super) fn to_samples(
     Ok(Converted {
         samples: found.samples,
         rows: found.rows,
-        notes: bin_notes((b.skipped_rows, b.duplicate_rows, b.bad_ring_rows)),
+        notes: [
+            bin_notes((b.skipped_rows, b.duplicate_rows, b.bad_ring_rows)),
+            cut_note(b, read.start_ns, on_ns),
+        ]
+        .concat(),
     })
 }
 

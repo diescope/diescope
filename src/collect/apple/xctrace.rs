@@ -23,7 +23,7 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(120);
 /// How long a small tool call (xcode-select, xcrun's version, plutil) may take.
 const TOOL_TIMEOUT: Duration = Duration::from_secs(60);
 /// How long an export may take: minutes per recorded second at full load, for at most
-/// a 10 s capture.
+/// a 20 s capture.
 const EXPORT_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 /// How long a stopped tool gets to end after SIGINT before SIGKILL.
 const GRACE: Duration = Duration::from_secs(10);
