@@ -20,7 +20,8 @@ diagnostics from rocprofiler-sdk's device counting service.
 ## Scope
 
 - In this repository: `run` on an MI300X, and `view` of the folder it writes.
-- Out of scope: `setup`'s AMD lines, AMD GPUs other than the MI300X, partition
+- `diescope setup`'s AMD lines: [setup](../setup/).
+- Out of scope: AMD GPUs other than the MI300X, partition
   modes other than SPX, and live hardware in CI.
 
 ## Design

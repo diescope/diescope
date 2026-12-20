@@ -152,7 +152,7 @@ static SMI: Mutex<Option<Result<Option<&'static Smi>, String>>> = Mutex::new(Non
 /// The names `libamd_smi` goes by, the unversioned one first, then the majors diescope
 /// knows, newest first. A library is taken by the functions it has, not by its number;
 /// `METRICS_TESTED` is the one version gate.
-const SMI_NAMES: &[&str] = &[
+pub(crate) const SMI_NAMES: &[&str] = &[
     "libamd_smi.so",
     "libamd_smi.so.27",
     "libamd_smi.so.26",

@@ -19,7 +19,8 @@ report and capture scenarios linked below.
   ([local_view](../local_view/)).
 - `diescope calibrate` on a Mac: the known-load check and its record
   ([05_known_load_check.feature](05_known_load_check.feature)).
-- Out of scope: `setup` lines for the Mac, and any chip-counter source on a Mac
+- `diescope setup`'s Mac lines: [setup](../setup/).
+- Out of scope: any chip-counter source on a Mac
   other than `xctrace`.
 
 ## Design
