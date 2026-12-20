@@ -520,11 +520,6 @@ pub(crate) trait DeviceSource {
         Vec::new()
     }
 
-    /// What GPU-Util is called in a run's text: the tool whose number it is.
-    fn gpu_util_label(&self) -> &'static str {
-        "GPU-Util (nvidia-smi)"
-    }
-
     /// What a reader should know about how GPU-Util was read, one line each, such as reads
     /// that failed after a reading was taken. Empty when there is nothing to say.
     fn util_notes(&self) -> Vec<String> {

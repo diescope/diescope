@@ -14,6 +14,16 @@ const VALUE_WIDTH: usize = 4 + DECIMALS;
 /// What GPU-Util is called, with the tool whose number it is.
 pub(crate) const GPU_UTIL: &str = "GPU-Util (nvidia-smi)";
 
+/// What GPU-Util is called for a run whose spans came from `source` (`Device::util_label`).
+pub(crate) fn gpu_util_label(source: &str) -> &str {
+    match source {
+        "nvml-samples" => GPU_UTIL,
+        "amdsmi-polls" => "GPU-Util (amd-smi)",
+        "ioreport-gpuph" => "GPU-Util (IOReport)",
+        other => other,
+    }
+}
+
 /// The note of a run whose chip source reads no counters.
 pub(crate) const NO_COUNTERS: &str = "chip counters: none";
 
@@ -42,7 +52,7 @@ pub(super) struct Measured<'a> {
     /// GPU-Util over the time the chip samples cover.
     pub(super) gpu_util: UtilWindow,
     /// What GPU-Util is called here.
-    pub(super) gpu_util_label: &'static str,
+    pub(super) gpu_util_label: &'a str,
     /// Whether the chip source reads counters at all; if not, there are no samples to
     /// expect and the report lists no units.
     pub(super) chip_reads: bool,
@@ -94,7 +104,7 @@ fn gap_note(util: UtilWindow) -> String {
 pub(crate) struct Headline<'a> {
     pub(crate) gpu_util: UtilWindow,
     /// What GPU-Util is called.
-    pub(crate) gpu_util_label: &'static str,
+    pub(crate) gpu_util_label: &'a str,
     /// The chip source reads no counters: GPU-Util is over the whole run and says how much
     /// of it the readings cover.
     pub(crate) counterless: bool,
@@ -137,10 +147,10 @@ impl<'a> Headline<'a> {
 }
 
 /// One headline row: its indent, label, value, the value's unit, and a note.
-pub(crate) type Row = (usize, &'static str, Option<f64>, &'static str, String);
+pub(crate) type Row<'a> = (usize, &'a str, Option<f64>, &'static str, String);
 
 /// The headline's rows, as `run` prints them and `view` shows them.
-pub(crate) fn headline_rows(h: &Headline) -> Vec<Row> {
+pub(crate) fn headline_rows<'a>(h: &Headline<'a>) -> Vec<Row<'a>> {
     let Some(d) = &h.die else {
         let covers = h.counterless.then(|| {
             let covered = metrics::floored_pct(h.gpu_util.coverage);
