@@ -239,6 +239,46 @@ fn the_recorded_bin_becomes_one_sample_weighted_by_the_powered_fraction() {
 }
 
 #[test]
+fn the_bin_a_cut_crosses_adds_no_sample_and_no_coverage() {
+    let info = include_str!("../testdata/m4max_counter_info.xml");
+    let rows = include_str!("../testdata/m4max_limiter_values.xml");
+    let counters = xctrace_parse::counters(info.as_bytes()).unwrap();
+    let bin_ns = BIN.as_nanos() as u64;
+    let names: Vec<String> = counters.iter().map(|c| c.name.clone()).collect();
+    let (layout, slots) = layout_for(&names, Some("G16X"), Some("Apple M4 Max"), None).unwrap();
+    let start_ns = 1_000_000_000_000_000;
+    let window = (start_ns, start_ns + 10_000_000_000);
+    let powered = [Powered {
+        start_ns: window.0,
+        end_ns: window.1,
+        fraction: 1.0,
+    }];
+    let covered = |limit| {
+        let binned = xctrace_parse::bins_within(rows.as_bytes(), &counters, bin_ns, limit).unwrap();
+        let read = Read {
+            counters: counters.clone(),
+            binned,
+            start_ns,
+        };
+        let n_units = layout.chip_units.len();
+        let out = to_samples(&read, &slots, n_units, &powered, window).unwrap();
+        let sum = crate::metrics::summarize(&layout, &out.samples, window.0, window.1).unwrap();
+        let seen: Vec<u64> = out.rows.iter().map(|r| r.start_ns - start_ns).collect();
+        (read.binned.cut_at_ns, out.samples, sum.covered_ns, seen)
+    };
+    let (no_cut, whole, whole_ns, _) = covered(xctrace_parse::ARENA_MAX);
+    let (cut_at, kept, kept_ns, seen) = covered(4096);
+    assert_eq!(no_cut, None);
+    assert_eq!(cut_at, Some(915_918_750));
+    let ninth = 900_000_000;
+    assert!(whole.iter().any(|s| s.start_ns - start_ns == ninth));
+    assert_eq!(whole_ns, 100_000_000);
+    assert!(!seen.contains(&ninth));
+    assert!(kept.iter().all(|s| s.end_ns - start_ns <= ninth));
+    assert_eq!(kept_ns, 100_000_000 * kept.len() as u64);
+}
+
+#[test]
 fn duplicates_are_counted_in_a_note_and_do_not_fail_the_capture() {
     let read = export_only(&with_rows(FIRST_ROW)).unwrap();
     assert_eq!(read.binned.duplicate_rows, 1);
@@ -311,6 +351,32 @@ fn the_save_note_says_which_save_it_was() {
 }
 
 #[test]
+fn a_cut_export_is_noted_from_when_the_counters_started() {
+    let mut b = Binned {
+        bins: Vec::new(),
+        skipped_rows: 0,
+        duplicate_rows: 0,
+        bad_ring_rows: 0,
+        reused_index_rows: 0,
+        reused_samples: 0,
+        missed_refs: 0,
+        cut_at_ns: None,
+        rows_left_out: 0,
+        accelerators: Default::default(),
+    };
+    assert!(cut_note(&b, 10_000_000_000, 11_500_000_000).is_empty());
+    b.cut_at_ns = Some(8_700_000_000);
+    b.rows_left_out = 41_800_000;
+    assert_eq!(
+        cut_note(&b, 10_000_000_000, 11_500_000_000),
+        [
+            "Export read to 7.2 s, the rest left out: distinct values over 256 MiB; \
+          rows left out: 41800000"
+        ]
+    );
+}
+
+#[test]
 fn late_and_malformed_rows_are_noted_in_the_features_words() {
     let b = Binned {
         bins: Vec::new(),
@@ -320,6 +386,8 @@ fn late_and_malformed_rows_are_noted_in_the_features_words() {
         reused_index_rows: 5,
         reused_samples: 3,
         missed_refs: 0,
+        cut_at_ns: None,
+        rows_left_out: 0,
         accelerators: Default::default(),
     };
     assert_eq!(

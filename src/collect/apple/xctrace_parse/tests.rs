@@ -729,3 +729,53 @@ fn a_typed_table_refuses_a_row_cut_short_naming_the_counter_and_field() {
         assert!(e.contains(field), "{e}");
     }
 }
+
+const LIMITER: &str = include_str!("../testdata/m4max_limiter_values.xml");
+
+fn m4_counters() -> Vec<Counter> {
+    counters(include_str!("../testdata/m4max_counter_info.xml").as_bytes()).unwrap()
+}
+
+#[test]
+fn an_export_past_the_arena_is_cut_and_the_bins_before_it_are_kept() {
+    let c = m4_counters();
+    let whole = bins_within(LIMITER.as_bytes(), &c, 100_000_000, ARENA_MAX).unwrap();
+    let cut = bins_within(LIMITER.as_bytes(), &c, 100_000_000, 4096).unwrap();
+    assert_eq!(whole.cut_at_ns, None);
+    assert_eq!(cut.cut_at_ns, Some(915_918_750));
+    assert_eq!(cut.rows_left_out, 375);
+    assert_eq!(cut.value_rows() + cut.rows_left_out, whole.value_rows());
+    assert_eq!(cut.missed_refs, 0);
+    let before = |b: &Binned| {
+        let early = |x: &&Bin| x.start_ns < 900_000_000;
+        b.bins.iter().filter(early).cloned().collect::<Vec<_>>()
+    };
+    assert_eq!(before(&cut), before(&whole));
+    assert!(!before(&cut).is_empty());
+    assert!(whole.bins.iter().any(|b| b.start_ns == 900_000_000));
+    assert!(cut.bins.iter().all(|b| b.start_ns < 900_000_000));
+}
+
+#[test]
+fn an_export_past_the_arena_at_its_first_row_still_fails() {
+    let e = bins_within(LIMITER.as_bytes(), &m4_counters(), 100_000_000, 16).unwrap_err();
+    assert!(e.to_string().ends_with("MiB of distinct values"));
+}
+
+#[test]
+fn a_bin_the_cut_crosses_is_dropped_even_when_nearly_whole() {
+    let xml: String = (0..200u64)
+        .map(|i| {
+            format!(
+                "<row><event-time>{i}</event-time><uint32>1</uint32>\
+                 <fixed-decimal id=\"{i}\">{i:03}</fixed-decimal><uint64>7</uint64>\
+                 <uint32>{i}</uint32><uint32>0</uint32></row>\n"
+            )
+        })
+        .collect();
+    let whole = bins_within(xml.as_bytes(), &info(), 100, ARENA_MAX).unwrap();
+    let cut = bins_within(xml.as_bytes(), &info(), 100, 98 * 11).unwrap();
+    assert_eq!(cut.cut_at_ns, Some(97));
+    assert!(get(&whole, 0, 1).is_some());
+    assert!(cut.bins.is_empty());
+}
