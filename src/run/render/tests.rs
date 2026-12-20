@@ -285,3 +285,10 @@ fn a_counterless_headline_names_the_coverage_of_gpu_util() {
     assert_eq!(rows[0].4, "readings cover 1.2% of the run");
     assert_eq!(headline_rows(&headline(false))[0].4, "");
 }
+
+#[test]
+fn nvml_polls_is_labelled_nvidia_smi() {
+    assert_eq!(gpu_util_label("nvml-polls"), "GPU-Util (nvidia-smi)");
+    assert_eq!(gpu_util_label("amdsmi-polls"), "GPU-Util (amd-smi)");
+    assert_eq!(gpu_util_label("ioreport-gpuph"), "GPU-Util (IOReport)");
+}

@@ -45,7 +45,7 @@ fn a_run_prints_gpu_util_beside_die_util() {
         "{err}"
     );
     assert!(
-        err.contains("  GPU-Util (amd-smi)           50.0%"),
+        err.contains("  fake-polls                   50.0%"),
         "{err}"
     );
     assert!(
