@@ -261,6 +261,7 @@ pub(crate) fn open_gpu() -> anyhow::Result<collect::Gpu> {
     let brand = iokit::sysctl(c"machdep.cpu.brand_string");
     let macos = iokit::sysctl(c"kern.osproductversion").unwrap_or_default();
     let names = names(brand.as_deref(), info.cores);
+    collect::peaks::set_memory(collect::peaks::memory_gb(iokit::memsize())?);
     let family = info.agx_class.as_deref().and_then(architecture);
     let chip = names.chip.clone().unwrap_or_default();
     let (cores, version, fam) = (info.cores, macos.clone(), family.clone());

@@ -354,3 +354,20 @@ fn a_record_with_an_l1_verdict_lists_l1_among_the_passes() {
     assert_eq!(block["record"], "w.json");
     let _ = std::fs::remove_dir_all(&data);
 }
+
+/// An invalid `--peaks` file refuses the run before the command starts, naming the path.
+#[test]
+fn an_invalid_peaks_file_refuses_before_the_command_runs() {
+    let dir = scratch("peaks");
+    std::fs::create_dir_all(&dir).unwrap();
+    let (bad, marker) = (dir.join("bad.json"), dir.join("ran"));
+    std::fs::write(&bad, r#"{"schema": 2}"#).unwrap();
+    let touch = format!("touch {}", marker.display());
+    let o = run(
+        40.0,
+        &["--peaks", bad.to_str().unwrap(), "--", "sh", "-c", &touch],
+    );
+    assert_ne!(o.status.code(), Some(0));
+    assert!(stderr(&o).contains(bad.to_str().unwrap()), "{}", stderr(&o));
+    assert!(!marker.exists());
+}

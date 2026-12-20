@@ -953,15 +953,8 @@ fn judge_copy(name: &'static str, run: &RunText) -> Verdict {
     let Some(unit) = memory_unit(&run.report) else {
         return cannot("the report has no memory unit".into());
     };
-    let chip = serde_json::from_str::<Value>(&run.report)
-        .ok()
-        .and_then(|r| r["gpu"]["chip"].as_str().map(String::from));
-    let Some(peak) = super::units::published_peak_gbs(chip.as_deref(), Some(facts.cores as u32))
-    else {
-        return cannot(format!(
-            "no published memory bandwidth for this chip with {} GPU cores",
-            facts.cores
-        ));
+    let Some(peak) = unit.recipe["gib_per_sec_over_peak"]["peak_gbs"].as_f64() else {
+        return cannot("the memory unit's recipe records no peak_gbs".into());
     };
     let Judged {
         rates,

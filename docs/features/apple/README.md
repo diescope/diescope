@@ -87,6 +87,22 @@ or failed trace) have no recorded twin: what they check is the machine.
   `meaning` text. main's catalog lacks them, so main writes their `meaning` as
   `null` today. [03_units_by_chip.feature](03_units_by_chip.feature)
 
+## Chip data
+
+Apple's published memory bandwidth per chip is data, not code
+([chips.json](../../../src/collect/apple/chips.json), read by
+[peaks.rs](../../../src/collect/peaks.rs)). The file holds integer `schema` 1, a `version`,
+an `fp16_checked` list and `rows`. A row has `chip` (as the Mac reports it), `cores` and
+`memory_gb` (both keys required; `null` means every one), `gbs`, an apple.com `source` and a
+`date`. Two rows that one machine could match with equal specificity are refused.
+
+`run` reads `--peaks FILE` first, else the file `diescope setup` cached, if valid and not
+older than the built-in copy, else the built-in copy, and never uses the network. A `--peaks`
+file that is missing or invalid refuses the run before the command starts, with the path in
+the error. A chip with no row has no External memory unit and one notes line that names the
+fixes. A memory unit's note names the chip data's version, its origin (embedded, cache or
+override) and the row's source and date.
+
 ## Open questions
 
 - The `recipe` of the `FP32+FP16` and `External memory` units and of the

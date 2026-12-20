@@ -506,3 +506,33 @@ fn the_calibration_block_is_what_the_lookup_found() {
         json!({ "label": "partial", "record": "a.json", "method": 1 })
     );
 }
+
+/// A chip with no peaks row has no memory unit, so the report's memory share is null.
+#[test]
+fn a_chip_with_no_peaks_row_has_a_null_memory_util_in_the_report() {
+    let names = vec!["F32 Utilization".to_string()];
+    let id = (Some("G16X"), Some("Apple M9 Max"), Some(40));
+    let table = crate::collect::peaks::pick(None, None).unwrap();
+    let (layout, _) = crate::collect::apple::units::layout_in(&table, None, &names, id).unwrap();
+    let samples: Vec<_> = (0..10)
+        .map(|i| crate::collect::Sample {
+            start_ns: i * 100_000_000,
+            end_ns: (i + 1) * 100_000_000,
+            values: vec![50.0; layout.len()],
+        })
+        .collect();
+    let summary = metrics::summarize(&layout, &samples, 0, 1_000_000_000).unwrap();
+    let r = Recorded {
+        layout,
+        samples,
+        summary,
+        ..recorded()
+    };
+    let j = json_of(&input(&r, &measured(&r)));
+    assert_eq!(j["results"]["memory_util_pct"], Value::Null);
+    assert!(j["results"]["units"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|u| u["class"] != "memory"));
+}
