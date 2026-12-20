@@ -233,3 +233,19 @@ fn a_library_that_does_not_load_keeps_its_load_error() {
         "{e}"
     );
 }
+
+#[test]
+fn run_refuses_without_either_capability_in_setups_words() {
+    let status = |eff: &str| format!("CapEff:\t{eff}\n");
+    let e = counters_closed(&status("0000000000000000")).unwrap_err();
+    let l = lines(&Facts {
+        perfmon: false,
+        admin: false,
+        ..ok_facts()
+    });
+    let missing = l.iter().find(|l| !l.ok).unwrap();
+    assert_eq!(e.to_string(), format!("{}: {}", missing.text, fix(missing)));
+    assert!(counters_closed(&status("00000000a80425fb")).is_err());
+    assert!(counters_closed(&status("0000004000000000")).is_ok());
+    assert!(counters_closed(&status("0000000000200000")).is_ok());
+}

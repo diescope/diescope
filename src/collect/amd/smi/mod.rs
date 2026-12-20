@@ -162,7 +162,7 @@ pub(crate) const SMI_NAMES: &[&str] = &[
 /// Whether an AMD GPU is there to read, and if so whether `/dev/kfd` is: `/dev/kfd`, or
 /// an AMD display device on the PCI bus under `pci_root` (vendor 0x1002, class 0x03), as
 /// when the driver isn't loaded. `None` when there is none.
-fn amd_gpu_present(kfd: &std::path::Path, pci_root: &std::path::Path) -> Option<bool> {
+pub(crate) fn amd_gpu_present(kfd: &std::path::Path, pci_root: &std::path::Path) -> Option<bool> {
     let attr = |dev: &std::path::Path, name: &str| {
         std::fs::read_to_string(dev.join(name)).unwrap_or_default()
     };
