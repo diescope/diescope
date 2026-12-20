@@ -2,6 +2,16 @@
 
 Release numbers move at milestones. `diescope --version` prints the release number. Before 1.0, the middle number moves when results could change or reports gain fields (method version, report schema, unit tables, a new vendor or run mode). The last number moves for fixes that change neither.
 
+## 0.6.0 (2026-12-18)
+
+`run` now measures AMD MI300X and Apple GPUs as well as NVIDIA, under the same `report.json` schema 1.
+
+- AMD: `diescope run` on an MI300X (gfx942, SPX mode). It reads the GPU's name, GPU-Util and HBM from amd-smi, and the other units from rocprofiler-sdk's device counting. Counting needs `SYS_PERFMON` (`CAP_PERFMON`) or root; without it every counter reads zero and `run` refuses. Needs Linux, amd-smi 25 or 26, and rocprofiler-sdk 1.1.0.
+- Apple: `diescope run` on a Mac reads GPU-Util from IOReport, with no root and no Xcode. `--counters xctrace` reads the chip counters from an experimental xctrace capture of a window of the run, with `--capture-s`, `--capture-at` and `--keep-capture`. The capture needs full Xcode; the Command Line Tools alone are not enough. Without `--counters xctrace`, the report has GPU-Util and no chip counters.
+- NVIDIA Blackwell GB100 (compute 10.x, such as the B300) has its own unit table.
+- A chip sample whose unit reads between -1% and 0% is clamped to 0 and kept; it was discarded.
+- `report.json` stays schema 1. A unit's `recipe` can be `null` or a new object (`sum_of`, `gib_per_sec_over_peak`), and its `meaning` can name the AMD or Apple hardware. `measurement` gains the boolean `chip_counters`; a report without it read its counters. NVIDIA reports also gain `measurement.chip_counters: true`.
+
 ## 0.5.0 (2026-11-30)
 
 Diescope is now for NVIDIA GPUs on Linux only, with three commands: `run`, `view` and `setup`.
