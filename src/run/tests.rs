@@ -172,7 +172,7 @@ impl collect::DeviceSource for Counterless {
     }
 
     fn util_label(&self, _: collect::UtilSource) -> &'static str {
-        "test-source"
+        "amdsmi-polls"
     }
 
     fn util_fallback(&self) -> Option<&'static str> {
@@ -189,10 +189,6 @@ impl collect::DeviceSource for Counterless {
 
     fn compute_holders(&self) -> Option<Vec<u32>> {
         None
-    }
-
-    fn gpu_util_label(&self) -> &'static str {
-        "GPU-Util (test-label)"
     }
 
     fn util_notes(&self) -> Vec<String> {
@@ -341,7 +337,7 @@ fn a_stalled_run_names_gpu_util_as_the_device_does() {
     let said = collect::SAID.with(|s| s.borrow().clone());
     let line = said.iter().find(|l| l.contains("over the run:")).unwrap();
     assert!(
-        line.starts_with("  GPU-Util (test-label) over the run: "),
+        line.starts_with("  GPU-Util (amd-smi) over the run: "),
         "{line}"
     );
     assert!(!dir.exists());
@@ -370,7 +366,7 @@ fn a_counterless_run_reports_gpu_util_over_the_whole_run() {
     let report: serde_json::Value = serde_json::from_str(&read("report.json")).unwrap();
     assert_eq!(report["results"]["gpu_util_pct"], 40.0);
     let shown = crate::view::headline(&report);
-    assert!(shown.contains("GPU-Util (nvidia-smi)"), "{shown}");
+    assert!(shown.contains("GPU-Util (amd-smi)"), "{shown}");
     assert!(shown.contains("40.0%"), "{shown}");
     assert!(report["results"]["die_util_pct"].is_null());
     assert!(report["results"]["units"].is_null());
