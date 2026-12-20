@@ -1,5 +1,5 @@
 use super::*;
-use crate::collect::apple::units::layout_for;
+use crate::collect::apple::units::{layout_for, layout_in};
 use crate::collect::Layout;
 
 const INFO: &str = super::super::xctrace_template::tests::M1_ULTRA_INFO;
@@ -202,7 +202,9 @@ fn an_export_with_undefined_references_has_no_chip_numbers() {
 
 fn converted(read: &Read, frac: f64, window: (u64, u64)) -> (Layout, Vec<Slot>, Converted) {
     let names: Vec<String> = read.counters.iter().map(|c| c.name.clone()).collect();
-    let (layout, slots) = layout_for(&names, Some("G13X"), Some("Apple M1 Ultra"), None).unwrap();
+    let none = crate::collect::peaks::without_memory_rows();
+    let id = (Some("G13X"), Some("Apple M1 Ultra"), None);
+    let (layout, slots) = layout_in(&none, None, &names, id).unwrap();
     let powered = [Powered {
         start_ns: window.0,
         end_ns: window.1,
@@ -317,7 +319,9 @@ fn a_bin_without_ioreport_is_left_out_and_said() {
     let read = export_only(values()).unwrap();
     let window = (read.start_ns - 1_000_000_000, read.start_ns + 2_000_000_000);
     let names: Vec<String> = read.counters.iter().map(|c| c.name.clone()).collect();
-    let (layout, slots) = layout_for(&names, Some("G13X"), Some("Apple M1 Ultra"), None).unwrap();
+    let none = crate::collect::peaks::without_memory_rows();
+    let id = (Some("G13X"), Some("Apple M1 Ultra"), None);
+    let (layout, slots) = layout_in(&none, None, &names, id).unwrap();
     let out = to_samples(&read, &slots, layout.chip_units.len(), &[], window).unwrap();
     assert_eq!(out.samples.len(), 0);
     assert_eq!(out.rows[0].left_out, Some("no_ioreport"));
@@ -463,7 +467,9 @@ fn with_slots(mut chip: XctraceChip) -> XctraceChip {
         .iter()
         .map(ToString::to_string)
         .collect();
-    let (layout, slots) = layout_for(&names, Some("G13X"), Some("Apple M1 Ultra"), None).unwrap();
+    let none = crate::collect::peaks::without_memory_rows();
+    let id = (Some("G13X"), Some("Apple M1 Ultra"), None);
+    let (layout, slots) = layout_in(&none, None, &names, id).unwrap();
     chip.p.n_units = layout.chip_units.len();
     chip.p.slots = slots;
     chip

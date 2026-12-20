@@ -30,8 +30,8 @@ fn dir(name: &str) -> PathBuf {
     d
 }
 
-const GOOD: &str =
-    r#"{"schema": 1, "version": "2026-12-20", "rows": [{"chip": "Apple M4 Max", "gbs": 546}]}"#;
+const GOOD: &str = r#"{"schema": 1, "version": "2026-12-20", "rows": [{"chip": "Apple M4 Max",
+    "cores": null, "memory_gb": null, "gbs": 546, "source": "https://apple.com", "date": "d"}]}"#;
 
 #[test]
 fn a_mac_with_everything_passes() {
@@ -77,17 +77,17 @@ fn each_missing_apple_piece_names_its_fix() {
 #[test]
 fn a_chip_without_a_peak_is_a_note_naming_it() {
     let l = lines(&Facts {
-        gpu: Ok(("Apple M3 Pro (18-core GPU)".into(), None)),
+        gpu: Ok(("Apple M9 Pro (18-core GPU)".into(), None)),
         ..ok_facts()
     });
     assert_eq!(
         l[0].text,
-        "Apple M3 Pro (18-core GPU): GPU-Util through IOReport"
+        "Apple M9 Pro (18-core GPU): GPU-Util through IOReport"
     );
     assert!(l[4].note);
     assert!(l[4]
         .text
-        .starts_with("no published memory bandwidth for Apple M3 Pro (18-core GPU)"));
+        .starts_with("no published memory bandwidth for Apple M9 Pro (18-core GPU)"));
 }
 
 #[test]
@@ -146,31 +146,22 @@ fn a_404_keeps_the_old_file_and_says_why() {
 
 #[test]
 fn a_download_that_is_not_chip_data_is_refused_and_the_cache_stays() {
-    for (text, why) in [
-        ("<html>", "not JSON"),
+    let row = r#"{"chip": "Apple M4 Max", "cores": null, "memory_gb": null, "gbs": 546,
+        "source": "https://apple.com", "date": "d"}"#;
+    let file = |head: &str, rows: &str| format!(r#"{{{head}, "rows": [{rows}]}}"#);
+    let bad = [
+        ("<html>".to_string(), "not a chip table"),
+        (file(r#""schema": 2, "version": "v""#, row), "schema is 2"),
+        (file(r#""version": "v""#, row), "schema"),
+        (file(r#""schema": 1"#, row), "version"),
+        (file(r#""schema": 1, "version": """#, row), "no version"),
+        (file(r#""schema": 1, "version": "v""#, ""), "no rows"),
         (
-            r#"{"schema": 2, "version": "v", "rows": [{"gbs": 1}]}"#,
-            "schema is not 1",
+            file(r#""schema": 1, "version": "v""#, &row.replace("546", "-1")),
+            "positive gbs",
         ),
-        (
-            r#"{"version": "v", "rows": [{"gbs": 1}]}"#,
-            "schema is not 1",
-        ),
-        (r#"{"schema": 1, "rows": [{"gbs": 1}]}"#, "no version"),
-        (
-            r#"{"schema": 1, "version": "", "rows": [{"gbs": 1}]}"#,
-            "no version",
-        ),
-        (r#"{"schema": 1, "version": "v", "rows": []}"#, "no rows"),
-        (
-            r#"{"schema": 1, "version": "v", "rows": [null]}"#,
-            "numeric gbs",
-        ),
-        (
-            r#"{"schema": 1, "version": "v", "rows": [{"gbs": "546"}]}"#,
-            "numeric gbs",
-        ),
-    ] {
+    ];
+    for (text, why) in &bad {
         let d = dir("bad");
         std::fs::create_dir_all(d.join("chips")).unwrap();
         std::fs::write(d.join("chips/apple.json"), GOOD).unwrap();

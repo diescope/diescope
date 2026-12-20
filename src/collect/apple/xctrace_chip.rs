@@ -721,7 +721,7 @@ pub(super) fn open(
     };
     let trace = scratch.join("capture.trace");
     let tool_trace = trace.clone();
-    let source = XctraceChip::new(Parts {
+    let mut source = XctraceChip::new(Parts {
         chip: chip.to_string(),
         n_units: layout.chip_units.len(),
         slots,
@@ -734,6 +734,11 @@ pub(super) fn open(
         clock: Arc::new(crate::time::now_ns),
         limits: LIMITS,
     });
+    let (table, memory) = crate::collect::peaks::current();
+    for note in units::missing_notes(table, memory, chip, cores) {
+        crate::collect::say(note.clone());
+        source.notes.push(note);
+    }
     Ok((layout, Box::new(source)))
 }
 

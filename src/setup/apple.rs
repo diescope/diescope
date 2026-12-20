@@ -3,6 +3,7 @@
 
 use super::{Line, Probe, Section};
 use crate::collect::apple::{units, xctrace, xctrace_template};
+use crate::collect::peaks;
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
@@ -190,27 +191,9 @@ fn curl(url: &str, to: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Checks the chip data's text: JSON with `schema` 1, a non-empty `version`, and rows that
-/// are objects with a numeric `gbs`.
+/// Checks the chip data's text with the reader `run` uses.
 fn validate(text: &str) -> Result<Fetched> {
-    let v: serde_json::Value = serde_json::from_str(text).context("not JSON")?;
-    if v["schema"].as_u64() != Some(1) {
-        bail!("schema is not 1");
-    }
-    let version = v["version"]
-        .as_str()
-        .filter(|v| !v.is_empty())
-        .context("no version")?;
-    let rows = v["rows"]
-        .as_array()
-        .filter(|r| !r.is_empty())
-        .context("no rows")?;
-    if !rows.iter().all(|r| r["gbs"].is_number()) {
-        bail!("a row has no numeric gbs");
-    }
-    Ok(Fetched {
-        version: version.to_string(),
-    })
+    peaks::parse(text).map(|t| Fetched { version: t.version })
 }
 
 /// Downloads the chip data with `download` into a file made for this call alone, validates

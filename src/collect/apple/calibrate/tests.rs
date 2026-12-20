@@ -1063,11 +1063,31 @@ fn a_copy_load_that_cannot_be_read_says_what_is_missing() {
     assert!(v.detail.contains("no memory unit"), "{}", v.detail);
     let mut no_peak = copy_run(1.0, 1.0);
     edited(&mut no_peak, |r| {
-        r["gpu"]["name"] = json!("Apple M4 Max (32-core GPU)")
+        r["results"]["units"][1]["recipe"] = json!({"metric": "x"})
     });
     assert!(judge_copy("copy_1024", &no_peak)
         .detail
-        .contains("no published memory bandwidth"));
+        .contains("records no peak_gbs"));
+}
+
+#[test]
+fn a_copy_load_is_read_against_the_peak_its_report_recorded() {
+    let mut run = copy_run(1.0, 1.0);
+    let at = ["results", "units"];
+    let unit = |r: &mut Value| {
+        r[at[0]][at[1]]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|u| u["class"] == "memory")
+            .unwrap()
+    };
+    edited(&mut run, |r| {
+        let i = unit(r);
+        r["results"]["units"][i]["recipe"]["gib_per_sec_over_peak"]["peak_gbs"] = json!(300.0);
+    });
+    let v = judge_copy("copy_1024", &run);
+    assert_eq!(v.numbers["peak_gbs"], 300.0, "{}", v.detail);
 }
 
 /// `csv` with the cell of line `line` (1 is the first row) in column `col` replaced.

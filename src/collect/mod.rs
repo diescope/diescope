@@ -9,6 +9,8 @@ pub(crate) mod apple;
 pub(crate) mod catalog;
 pub(crate) mod fake;
 pub(crate) mod nvidia;
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+pub(crate) mod peaks;
 pub(crate) mod plan;
 
 pub(crate) mod sampler;
@@ -737,7 +739,7 @@ fn apple_table(_: &Identity) -> Option<String> {
 fn apple_table(id: &Identity) -> Option<String> {
     let chip = apple::units::chip_of(&id.name)?;
     let checked = apple::units::checked(id.architecture.as_deref(), Some(chip));
-    Some(checked.map_or("xctrace", |c| c.key).to_string())
+    Some(checked.map_or("xctrace", |c| c.key.as_str()).to_string())
 }
 
 /// Opens device `index` of `count`, and no other.

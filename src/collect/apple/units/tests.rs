@@ -110,10 +110,25 @@ const ULTRA_COUNTERS: &[&str] = &[
     "MMU Utilization",
 ];
 
+fn compute_only(
+    ns: &[String],
+    family: Option<&str>,
+    chip: Option<&str>,
+    cores: Option<u32>,
+) -> (Layout, Vec<Slot>) {
+    layout_in(
+        &crate::collect::peaks::without_memory_rows(),
+        None,
+        ns,
+        (family, chip, cores),
+    )
+    .unwrap()
+}
+
 #[test]
 fn only_checked_units_make_die_util() {
     let ns = names(ULTRA_COUNTERS);
-    let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
+    let (l, slots) = compute_only(&ns, Some("G13X"), Some(ULTRA), None);
     assert_eq!(l.chip_units, ["FP32+FP16"]);
     assert_eq!(l.unit_slugs, ["fp32_fp16"]);
     assert_eq!(l.class(0), catalog::UnitClass::Compute);
@@ -140,7 +155,7 @@ fn only_checked_units_make_die_util() {
         (Some("G13X"), None),
         (Some("G16X"), Some(ULTRA)),
     ] {
-        let (l, slots) = layout_for(&ns, family, chip, None).unwrap();
+        let (l, slots) = compute_only(&ns, family, chip, None);
         assert_eq!(l.chip_units, ["FP32"], "{family:?} {chip:?}");
         assert_eq!(l.unit_slugs, ["fp32"]);
         assert_eq!(table_key(&l, family, chip), "xctrace");
@@ -586,11 +601,11 @@ fn recorded_names(info: &str) -> (Vec<Counter>, Vec<String>) {
 fn the_recorded_m1_ultra_counter_table_gives_the_checked_layout() {
     let (c, ns) = recorded_names(M1_INFO);
     assert_eq!(c.len(), 10);
-    let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
+    let (l, slots) = compute_only(&ns, Some("G13X"), Some(ULTRA), None);
     assert_eq!(l.chip_units, ["FP32+FP16"]);
     assert_eq!(slots[0], Slot::SumOf("F32 Utilization", "F16 Utilization"));
     assert_eq!(table_key(&l, Some("G13X"), Some(ULTRA)), "xctrace:m1-ultra");
-    let (m1, _) = layout_for(&ns, Some("G13X"), Some("Apple M1 Max"), None).unwrap();
+    let (m1, _) = compute_only(&ns, Some("G13X"), Some("Apple M1 Max"), None);
     assert_eq!(m1.chip_units, ["FP32"]);
 }
 
@@ -599,7 +614,7 @@ fn an_m1_ultra_list_without_f16_gives_fp32_alone() {
     let (c, ns) = recorded_names(&without_f16());
     assert_eq!(c.len(), 9);
     assert!(ns.iter().all(|n| n != "F16 Utilization"));
-    let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
+    let (l, slots) = compute_only(&ns, Some("G13X"), Some(ULTRA), None);
     assert_eq!(l.chip_units, ["FP32"]);
     assert_eq!(slots[0], Slot::Counter("F32 Utilization"));
 }
@@ -783,7 +798,8 @@ const FP32_NOTE: &str = "FP32: Instruments' F32 Utilization. Percent of the peak
     the chip has F16 Utilization, it is a diagnostic.";
 
 const M4_MEMORY_NOTE: &str = "GPU Bandwidth, converted from GiB/s to GB/s, divided by 546 GB/s \
-    and weighted by the GPU's powered-time share.";
+    (Apple, https://support.apple.com/en-us/121553, \
+    read 2026-12-20; chip data 2026-12-20, embedded) and weighted by the GPU's powered-time share.";
 
 fn m4_names() -> (Vec<Counter>, Vec<String>) {
     recorded_names(include_str!("../testdata/m4max_counter_info.xml"))
@@ -897,33 +913,23 @@ fn m1_ultra_memory_sums_read_and_write_then_scales_as_fp32_does() {
 }
 
 #[test]
-fn a_chip_without_a_peak_entry_has_no_memory_unit() {
+fn a_chip_with_no_row_has_no_memory_unit() {
     let (_, all) = m4_names();
-    for (chip, cores) in [
-        (M4, None),
-        (M4, Some(32)),
-        ("Apple M4 Pro", Some(40)),
-        (ULTRA, Some(76)),
-    ] {
+    for (chip, cores) in [("Apple M9 Max", Some(40)), (M4, Some(36)), (M4, None)] {
         let (l, _) = layout_for(&all, Some("G16X"), Some(chip), cores).unwrap();
         assert_eq!(l.chip_units.len(), 1, "{chip} {cores:?}");
     }
 }
 
 #[test]
-fn a_table_without_gpu_bandwidth_has_no_memory_unit() {
+fn a_profile_without_bandwidth_counters_has_no_memory_unit() {
     let (_, all) = m4_names();
-    let without: Vec<String> = all.into_iter().filter(|n| n != "GPU Bandwidth").collect();
+    let without: Vec<String> = all
+        .into_iter()
+        .filter(|n| !n.contains("Bandwidth"))
+        .collect();
     let (l, _) = layout_for(&without, Some("G16X"), Some(M4), Some(40)).unwrap();
     assert_eq!(l.chip_units, ["FP32"]);
-}
-
-#[test]
-fn the_m1_ultra_row_is_found_by_chip_and_cores() {
-    assert_eq!(published_peak_gbs(Some(ULTRA), Some(48)), Some(800.0));
-    assert_eq!(published_peak_gbs(Some(ULTRA), Some(64)), None);
-    assert_eq!(published_peak_gbs(Some(ULTRA), None), None);
-    assert_eq!(published_peak_gbs(Some(M4), Some(40)), Some(546.0));
 }
 
 #[test]
@@ -947,12 +953,6 @@ fn the_m1_ultra_layout_holds_both_units_in_table_order() {
 }
 
 #[test]
-fn an_unlisted_chip_layout_holds_the_compute_unit_only() {
-    let (l, _) = layout_for(&names(ULTRA_COUNTERS), Some("G13X"), Some(ULTRA), Some(64)).unwrap();
-    assert_eq!(l.chip_units, ["FP32+FP16"]);
-}
-
-#[test]
 fn the_unit_notes_read_as_the_feature_gives_them() {
     let (_, m4) = m4_names();
     let (m4l, _) = layout_for(&m4, Some("G16X"), Some(M4), Some(40)).unwrap();
@@ -970,7 +970,8 @@ fn the_unit_notes_read_as_the_feature_gives_them() {
         ul.unit_info[1].note,
         Some(
             "GPU Read Bandwidth plus GPU Write Bandwidth, converted from GiB/s to GB/s, divided \
-             by 800 GB/s and weighted by the GPU's powered-time share."
+             by 800 GB/s (Apple, https://support.apple.com/en-us/111900, \
+             read 2026-12-20; chip data 2026-12-20, embedded) and weighted by the GPU's powered-time share."
         )
     );
 }
@@ -1351,4 +1352,48 @@ fn the_recorded_tables_list_their_diagnostics_in_order() {
             "GPU powered"
         ]
     );
+}
+
+const M4_PEAKS_FILE: &str = r#"{"schema":1,"version":"2027-01-01","rows":[{"chip":"Apple M4 Max",
+    "cores":40,"memory_gb":null,"gbs":600,"source":"https://www.apple.com/x","date":"2027-01-01"}]}"#;
+
+fn bandwidth_peak(l: &Layout) -> f64 {
+    match l.unit_info[1].recipe {
+        Some(Recipe::GibPerSecOverPeak { peak_gbs, .. }) => peak_gbs,
+        ref other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_peaks_override_changes_the_bandwidth_recipe_and_names_its_origin() {
+    let (_, all) = m4_names();
+    let id = (Some("G16X"), Some(M4), Some(40));
+    let embedded = crate::collect::peaks::pick(None, None).unwrap();
+    let (base, _) = layout_in(&embedded, None, &all, id).unwrap();
+    assert_eq!(bandwidth_peak(&base), 546.0);
+    let file = std::env::temp_dir().join(format!("diescope-peaks-units-{}", std::process::id()));
+    std::fs::write(&file, M4_PEAKS_FILE).unwrap();
+    let over = crate::collect::peaks::pick(Some(&file), None).unwrap();
+    let (l, slots) = layout_in(&over, None, &all, id).unwrap();
+    assert_eq!(bandwidth_peak(&l), 600.0);
+    assert!(matches!(slots[1], Slot::Bandwidth(_, None, p) if p == 600.0));
+    let note = l.unit_info[1].note.unwrap();
+    assert!(note.contains("chip data 2027-01-01, override"), "{note}");
+    assert!(
+        note.contains("https://www.apple.com/x, read 2027-01-01"),
+        "{note}"
+    );
+}
+
+#[test]
+fn peaks_for_an_unknown_chip_give_one_note_and_no_memory_unit() {
+    let (_, all) = m4_names();
+    let t = crate::collect::peaks::pick(None, None).unwrap();
+    let id = (Some("G16X"), Some("Apple M9 Max"), Some(40));
+    let (l, _) = layout_in(&t, None, &all, id).unwrap();
+    assert_eq!(l.chip_units, ["FP32"]);
+    let notes = missing_notes(&t, None, "Apple M9 Max", Some(40));
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].contains("Apple M9 Max") && notes[0].contains("--peaks FILE"));
+    assert!(missing_notes(&t, None, M4, Some(40)).is_empty());
 }
