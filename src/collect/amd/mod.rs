@@ -45,7 +45,25 @@ pub(crate) fn location(bus_id: &str) -> Result<(u32, u32)> {
 /// Only the AMD GPU at amd-smi index `index`. `None` when there's no `libamd_smi` or no
 /// amdgpu driver, so no AMD GPU to open.
 pub(crate) fn open(index: u32) -> Result<Option<Gpu>> {
-    let Some(s) = smi::smi()? else {
+    let present = smi::amd_gpu_present("/dev/kfd".as_ref(), "/sys/bus/pci/devices".as_ref());
+    let status = || std::fs::read_to_string("/proc/self/status");
+    open_with(index, present.is_some(), status, smi::smi)
+}
+
+/// `open` with the machine's facts given: whether an AMD GPU is there, the text of
+/// /proc/self/status and the amd-smi loader. An AMD GPU without CAP_PERFMON or
+/// CAP_SYS_ADMIN is refused before the loader runs, as no library has loaded yet.
+fn open_with(
+    index: u32,
+    present: bool,
+    status: impl FnOnce() -> std::io::Result<String>,
+    load_smi: impl FnOnce() -> Result<Option<&'static smi::Smi>>,
+) -> Result<Option<Gpu>> {
+    if present {
+        let text = status().context("could not read /proc/self/status")?;
+        crate::setup::amd::counters_closed(&text)?;
+    }
+    let Some(s) = load_smi()? else {
         return Ok(None);
     };
     crate::collect::open_one(s.gpu_count(), index, |i| open_device(s, i)).map(Some)

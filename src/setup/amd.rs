@@ -84,13 +84,30 @@ fn lines(f: &Facts) -> Vec<Line> {
     } else if f.admin {
         Line::ok("Counters open: this process has CAP_SYS_ADMIN")
     } else {
-        Line::missing(
-            "Counters need CAP_PERFMON or root (rocprofiler-sdk's device counting reads \
-             zero without it)",
-            "Run diescope as root: sudo \"$(command -v diescope)\" run -- <command>",
-        )
+        Line::missing(NEEDS_CAP, CAP_FIX)
     });
     lines
+}
+
+const NEEDS_CAP: &str = "Counters need CAP_PERFMON or root (rocprofiler-sdk's device counting \
+     reads zero without it)";
+
+const CAP_FIX: &str = "Run diescope as root: sudo \"$(command -v diescope)\" run -- <command>";
+
+/// The refusal `run` gives when /proc/self/status's text shows neither CAP_PERFMON nor
+/// CAP_SYS_ADMIN: setup's line and its fix, in one error. A status with no readable
+/// CapEff line is its own error, naming that input.
+pub(crate) fn counters_closed(status: &str) -> anyhow::Result<()> {
+    let Some(hex) = status.lines().find_map(|l| l.strip_prefix("CapEff:")) else {
+        anyhow::bail!("no CapEff line in /proc/self/status");
+    };
+    if u64::from_str_radix(hex.trim(), 16).is_err() {
+        anyhow::bail!("CapEff in /proc/self/status is not hex: {}", hex.trim());
+    }
+    if has_cap(status, CAP_PERFMON) || has_cap(status, CAP_SYS_ADMIN) {
+        return Ok(());
+    }
+    anyhow::bail!("{NEEDS_CAP}: {CAP_FIX}")
 }
 
 const ROCM_FIX: &str = "Install ROCm 6.4 or newer, or export ROCM_PATH=/path/to/rocm";
