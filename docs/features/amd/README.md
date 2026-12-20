@@ -32,7 +32,7 @@ diagnostics from rocprofiler-sdk's device counting service.
 - Write the AMD report fields, units, diagnostics and CSV columns defined in
   [02_report.feature](02_report.feature).
 - Write the notes defined in [03_notes.feature](03_notes.feature).
-- Refuse the library versions in
+- Take the libraries a box has by the functions they offer, per
   [04_version_refusals.feature](04_version_refusals.feature).
 - Refuse the GPUs, modes and readings in [05_errors.feature](05_errors.feature).
 - Hold only the measured GPU, as the two-GPU scenario in
@@ -47,8 +47,8 @@ diagnostics from rocprofiler-sdk's device counting service.
 - [02_report.feature](02_report.feature): the `gpu`, `measurement` and `results`
   fields, the units and diagnostics, the CSV columns, and `view`.
 - [03_notes.feature](03_notes.feature): each note an MI300X run adds to `notes`.
-- [04_version_refusals.feature](04_version_refusals.feature): rocprofiler-sdk and
-  libamd_smi versions, and a missing library.
+- [04_version_refusals.feature](04_version_refusals.feature): library capability,
+  versions with no recorded run, and a missing library.
 - [05_errors.feature](05_errors.feature): GPUs, modes and readings without a table.
 - [06_calibrate.feature](06_calibrate.feature): `diescope calibrate` on an MI300X: the
   five units judged, the recorded run's verdicts, and the refusals.

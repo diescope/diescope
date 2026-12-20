@@ -32,6 +32,29 @@ pub(crate) fn load_error(e: libloading::Error) -> anyhow::Error {
     anyhow::Error::msg(load_error_text(&e))
 }
 
+/// Where ROCm installs the libraries `names`: under `rocm_path/lib`, the dynamic linker's
+/// search (the bare name), then ROCm's default prefix; every name in each place.
+pub(crate) fn rocm_candidates(names: &[&str], rocm_path: Option<&str>) -> Vec<String> {
+    let dirs = rocm_path.map(|p| format!("{p}/lib/")).into_iter();
+    let dirs = dirs.chain([String::new(), "/opt/rocm/lib/".into()]);
+    dirs.flat_map(|d| names.iter().map(move |n| format!("{d}{n}")))
+        .collect()
+}
+
+/// The first of `candidates` that loads, or each one's loader error, `path: error`
+/// joined by "; ".
+pub(crate) fn open_library(candidates: &[String]) -> Result<libloading::Library, String> {
+    let mut errors = Vec::new();
+    for name in candidates {
+        // SAFETY: library initializers have no preconditions.
+        match unsafe { libloading::Library::new(name) } {
+            Ok(lib) => return Ok(lib),
+            Err(e) => errors.push(format!("{name}: {}", load_error_text(&e))),
+        }
+    }
+    Err(errors.join("; "))
+}
+
 use anyhow::Result;
 
 /// How a chip note marking the counters as misbehaving begins.

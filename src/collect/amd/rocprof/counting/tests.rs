@@ -72,6 +72,7 @@ fn at(name: &str) -> usize {
 }
 
 #[test]
+#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn a_sample_is_the_difference_of_two_reads() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
@@ -493,6 +494,7 @@ fn every_new_epoch_restarts_the_hbm_baseline() {
 }
 
 #[test]
+#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn a_counter_valid_run_never_reads_all_zero_but_a_run_without_permission_does() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;

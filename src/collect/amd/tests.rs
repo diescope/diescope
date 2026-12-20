@@ -59,6 +59,7 @@ fn a_gpu_with_no_hbm_reading_is_refused() {
 }
 
 #[test]
+#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn a_counter_valid_run_gives_its_die_util_and_unit_means() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;

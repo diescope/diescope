@@ -28,10 +28,10 @@ Feature: The MI300X Notes
     Then the notes in "out/report.json" include "<note>"
 
     Examples:
-      | condition                                | note                                                        |
-      | 26.2 answers the accumulator             | HBM source: amd-smi mem_activity_acc                        |
-      | 26.2 answers no accumulator              | HBM source: amd-smi umc_activity; accumulator: unreadable   |
-      | 26.1, whose metrics layout isn't checked | HBM source: amd-smi umc_activity; layout checked: 26.2 only |
+      | condition                                   | note                                                                                                     |
+      | 26.2 answers the accumulator                | HBM source: amd-smi mem_activity_acc                                                                     |
+      | 26.2 answers no accumulator                 | HBM source: amd-smi umc_activity; accumulator: unreadable                                                |
+      | 27.2.0, whose metrics layout isn't recorded | HBM source: amd-smi umc_activity; this amd-smi is 27.2.0 and its metrics layout is recorded on 26.2 only |
 
   # ============================================================================
   # WHAT WAS DROPPED
