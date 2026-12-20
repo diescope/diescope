@@ -205,7 +205,7 @@ pub(crate) fn open_sampler(
         );
     }
     let cus = sampler_cus(cus, device.compute_units(), bus_id)?;
-    let note = units::hbm_note(reader.source());
+    let note = units::hbm_note(reader.source(), &s.version_text());
     let reader = std::sync::Arc::new(reader);
     let restarted = std::sync::Arc::clone(&reader);
     let hbm = rocprof::Hbm {

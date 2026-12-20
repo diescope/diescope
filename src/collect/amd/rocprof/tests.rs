@@ -68,7 +68,7 @@ fn chip_with(hbm: Option<f64>, fail: bool) -> RocprofChip {
                 hbm.ok_or("HBM read failed with amd-smi status TEST, code 3".to_string())
             }),
             restart: Box::new(|| {}),
-            note: "HBM source: test",
+            note: "HBM source: test".into(),
         },
         "gfx942",
         "1.1.0".into(),
@@ -162,6 +162,7 @@ pub(crate) fn recorded_samples(csv: &str, hbm: f64) -> Vec<Sample> {
 }
 
 #[test]
+#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn a_run_gives_one_sample_per_row() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;

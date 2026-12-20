@@ -32,7 +32,7 @@ pub(crate) struct Hbm {
     pub(crate) read: Box<dyn Fn() -> Result<f64, String> + Send + Sync>,
     /// Called when sampling starts a new epoch, so a reading doesn't span the pause.
     pub(crate) restart: Box<dyn Fn() + Send + Sync>,
-    pub(crate) note: &'static str,
+    pub(crate) note: String,
 }
 
 /// The chip source the child serves.
@@ -41,7 +41,7 @@ pub(crate) struct RocprofChip {
     chip: String,
     version: String,
     interval: Duration,
-    hbm_note: &'static str,
+    hbm_note: String,
     started: bool,
 }
 
@@ -266,7 +266,7 @@ impl Served for RocprofChip {
             "Samples where a unit the CUs drive reads over 100% while the CUs are idle are \
              dropped as glitches, and counted"
                 .into(),
-            self.hbm_note.into(),
+            self.hbm_note.clone(),
         ]
     }
 

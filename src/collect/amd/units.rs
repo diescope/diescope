@@ -130,12 +130,15 @@ pub(crate) fn layout_for(arch: Option<&str>, name: &str) -> Layout {
 }
 
 /// The report's note on where the HBM unit's readings come from.
-pub(crate) fn hbm_note(source: super::smi::HbmSource) -> &'static str {
+pub(crate) fn hbm_note(source: super::smi::HbmSource, smi_version: &str) -> String {
     use super::smi::HbmSource;
     match source {
-        HbmSource::Accumulator => "HBM source: amd-smi mem_activity_acc",
-        HbmSource::Umc => "HBM source: amd-smi umc_activity; accumulator: unreadable",
-        HbmSource::UmcUntested => "HBM source: amd-smi umc_activity; layout checked: 26.2 only",
+        HbmSource::Accumulator => "HBM source: amd-smi mem_activity_acc".into(),
+        HbmSource::Umc => "HBM source: amd-smi umc_activity; accumulator: unreadable".into(),
+        HbmSource::UmcUntested => format!(
+            "HBM source: amd-smi umc_activity; this amd-smi is {smi_version} and its metrics \
+             layout is recorded on 26.2 only"
+        ),
     }
 }
 
