@@ -18,7 +18,7 @@
 
 use super::xctrace_parse::{Bin, Counter};
 use crate::collect::catalog::{self, UnitKind};
-use crate::collect::peaks;
+use crate::collect::peaks::{self, Fp16};
 use crate::collect::{CounterRow, Layout, Recipe, Sample, UnitInfo};
 use anyhow::{bail, Result};
 use std::collections::HashMap;
@@ -63,36 +63,14 @@ impl Unit {
     }
 }
 
-/// A chip where FP16 is checked: its GPU family (IORegistry's `AGXAccelerator<family>`),
-/// its name (`machdep.cpu.brand_string`), and the key its unit table is filed under after
-/// "xctrace:" in the unit tables and as a report's `hardware.unit_table`.
-pub(crate) struct Checked {
-    pub(crate) family: &'static str,
-    pub(crate) chip: &'static str,
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) key: &'static str,
-}
-
-/// Chips where F16 Utilization read its own count on known work at full and part duty
-/// (M1 Ultra), a 50/50 FP32/FP16 mix read each half, and the mix ran at the rate one
-/// shared budget predicts. F32 and F16 also read their own counts on vector and
-/// `simdgroup_matrix` FMAs. By chip, not family: other G13X chips (M1 Pro,
-/// M1 Max) weren't run.
-const FP16_CHECKED: &[Checked] = &[Checked {
-    family: "G13X",
-    chip: "Apple M1 Ultra",
-    key: "xctrace:m1-ultra",
-}];
-
 /// The table key for chips without FP16 checked.
 #[cfg_attr(not(test), allow(dead_code))]
 const TABLE_KEY: &str = "xctrace";
 
 /// The checked chip a GPU is, if it is one: family and name both match.
-pub(crate) fn checked(family: Option<&str>, chip: Option<&str>) -> Option<&'static Checked> {
-    FP16_CHECKED
-        .iter()
-        .find(|c| family == Some(c.family) && chip == Some(c.chip))
+pub(crate) fn checked(family: Option<&str>, chip: Option<&str>) -> Option<&'static Fp16> {
+    let found = |c: &&Fp16| family == Some(&*c.family) && chip == Some(&*c.chip);
+    peaks::embedded().fp16_checked.iter().find(found)
 }
 
 /// The unit table a capture's layout came from, as reports name it: a checked chip's key
@@ -100,12 +78,12 @@ pub(crate) fn checked(family: Option<&str>, chip: Option<&str>) -> Option<&'stat
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn table_key(layout: &Layout, family: Option<&str>, chip: Option<&str>) -> &'static str {
     match checked(family, chip) {
-        Some(c) if layout.unit_slugs.first() == Some(&FP32_FP16.kind.slug) => c.key,
+        Some(c) if layout.unit_slugs.first() == Some(&FP32_FP16.kind.slug) => &c.key,
         _ => TABLE_KEY,
     }
 }
 
-/// FP32 and FP16 as one unit, on a chip in `FP16_CHECKED`.
+/// FP32 and FP16 as one unit, on a chip the chip data lists as FP16 checked.
 pub(crate) const FP32_FP16: Unit = Unit {
     counter: "F32 Utilization",
     plus: Some("F16 Utilization"),
@@ -414,18 +392,28 @@ pub(crate) enum Slot {
 /// The layout for chip `chip` of GPU `family` with `cores` GPU cores whose counter
 /// profile gives `counters`, and what each of its values is read from. `None` when
 /// there's no FP32 to measure.
+#[cfg(test)]
 pub(crate) fn layout_for(
     counters: &[String],
     family: Option<&str>,
     chip: Option<&str>,
     cores: Option<u32>,
 ) -> Option<(Layout, Vec<Slot>)> {
+    layout_with_memory(counters, family, chip, (cores, None))
+}
+
+pub(crate) fn layout_with_memory(
+    counters: &[String],
+    family: Option<&str>,
+    chip: Option<&str>,
+    (cores, memory_gb): (Option<u32>, Option<u32>),
+) -> Option<(Layout, Vec<Slot>)> {
     let has = |n: &str| counters.iter().any(|c| c == n);
     if !has(FP32_ALONE.counter) {
         return None;
     }
     let mut units = vec![(unit_for(counters, family, chip), None)];
-    let row = peaks::embedded().lookup(chip, cores, None);
+    let row = peaks::embedded().lookup(chip, cores, memory_gb);
     let unit = [&MEMORY_BW, &MEMORY_RW]
         .into_iter()
         .find(|u| has(u.counter) && u.plus.is_none_or(has));

@@ -306,7 +306,6 @@ pub(crate) fn sysctl(name: &CStr) -> Option<String> {
 }
 
 #[cfg(target_os = "macos")]
-#[allow(dead_code)]
 pub(crate) fn memsize() -> Option<u32> {
     let (mut bytes, mut len) = (0u64, size_of::<u64>());
     let (old, null) = ((&raw mut bytes).cast(), std::ptr::null_mut());
