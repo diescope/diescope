@@ -896,11 +896,32 @@ fn m1_ultra_memory_sums_read_and_write_then_scales_as_fp32_does() {
 }
 
 #[test]
-fn memory_peaks_come_from_the_chip_data_by_chip_and_cores() {
+fn memory_peaks_come_from_the_chip_data_by_chip_cores_and_memory() {
     let (_, all) = m4_names();
-    let at = |cores| layout_for(&all, Some("G16X"), Some(M4), Some(cores)).unwrap();
-    assert_eq!(at(32).1[1], Slot::Bandwidth("GPU Bandwidth", None, 410.0));
-    assert_eq!(at(33).0.chip_units, ["FP32"]);
+    let rows = [
+        (M4, 40, None, Some(546.0)),
+        (M4, 32, None, Some(410.0)),
+        (M4, 33, None, None),
+        ("Apple M9", 40, None, None),
+        ("Apple M6", 12, Some(16), Some(153.0)),
+        ("Apple M6", 12, Some(24), Some(170.0)),
+        ("Apple M6", 12, None, None),
+    ];
+    for (chip, cores, gb, gbs) in rows {
+        let key = (Some(cores), gb);
+        let (l, slots) = layout_with_memory(&all, Some("G16X"), Some(chip), key).unwrap();
+        let want = gbs.map(|g| Slot::Bandwidth("GPU Bandwidth", None, g));
+        assert_eq!(
+            l.chip_units.len() == 2,
+            want.is_some(),
+            "{chip} {cores} {gb:?}"
+        );
+        assert_eq!(
+            want.is_some().then(|| slots[1]),
+            want,
+            "{chip} {cores} {gb:?}"
+        );
+    }
 }
 
 #[test]

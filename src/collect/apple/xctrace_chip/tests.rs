@@ -1,5 +1,5 @@
 use super::*;
-use crate::collect::apple::units::layout_for;
+use crate::collect::apple::units::{layout_for, layout_with_memory};
 use crate::collect::Layout;
 
 const INFO: &str = super::super::xctrace_template::tests::M1_ULTRA_INFO;
@@ -162,6 +162,24 @@ fn ring_rows(counter: u32, index: u32, t: u64, rings: u32) -> String {
             )
         })
         .collect()
+}
+
+#[test]
+fn a_chip_with_no_row_carries_exactly_one_note() {
+    let dir = Dir::new("no-row");
+    let mut chip = chip_of("Apple M9", &dir, "true", full_power(), limits(1, 1));
+    let notes = chip.take_notes();
+    assert!(
+        notes.len() == 1 && notes[0].contains("Apple M9"),
+        "{notes:?}"
+    );
+    let read = export_only(values()).unwrap();
+    let names: Vec<String> = read.counters.iter().map(|c| c.name.clone()).collect();
+    let layout = |chip| layout_with_memory(&names, Some("G13X"), Some(chip), (None, None));
+    assert_eq!(layout("Apple M9").unwrap().0.chip_units, ["FP32"]);
+    assert_eq!(layout("Apple M1 Ultra").unwrap().0.chip_units.len(), 2);
+    let known = chip_with(&dir, "true", full_power(), limits(1, 1)).take_notes();
+    assert!(known.is_empty(), "{known:?}");
 }
 
 #[test]
@@ -370,12 +388,17 @@ fn limits(start_ms: u64, save_ms: u64) -> Limits {
 }
 
 fn chip_with(dir: &Dir, script: &str, reader: Reader, limits: Limits) -> XctraceChip {
+    chip_of("Apple M1 Ultra", dir, script, reader, limits)
+}
+
+fn chip_of(chip: &str, dir: &Dir, script: &str, reader: Reader, limits: Limits) -> XctraceChip {
     let mut record = Command::new("sh");
     record
         .args(["-c", script, "sh", "-"])
         .args([dir.0.join("capture.trace"), dir.0.join("pid")]);
     XctraceChip::new(Parts {
-        chip: "Apple M1 Ultra".into(),
+        chip: chip.into(),
+        gpu: (None, None),
         slots: Vec::new(),
         n_units: 0,
         capture: Duration::from_secs(10),
