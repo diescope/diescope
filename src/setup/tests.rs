@@ -219,8 +219,11 @@ fn two_sections_print_in_turn_and_one_failure_fails_the_run() {
 #[test]
 fn a_failed_detection_is_an_error_not_presence() {
     let none = |e: &anyhow::Error| e.to_string() == "none";
-    assert!(!presence::<()>(Err(anyhow::anyhow!("none")), none).unwrap());
-    assert!(presence(Ok(()), none).unwrap());
+    assert_eq!(
+        presence::<()>(Err(anyhow::anyhow!("none")), none).unwrap(),
+        None
+    );
+    assert!(presence(Ok(()), none).unwrap().is_some());
     let e = presence::<()>(Err(anyhow::anyhow!("couldn't load libIOReport")), none);
     assert!(format!("{:#}", e.unwrap_err()).contains("libIOReport"));
 }
