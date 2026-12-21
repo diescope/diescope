@@ -1063,7 +1063,7 @@ fn a_copy_load_that_cannot_be_read_says_what_is_missing() {
     assert!(v.detail.contains("no memory unit"), "{}", v.detail);
     let mut no_peak = copy_run(1.0, 1.0);
     edited(&mut no_peak, |r| {
-        r["gpu"]["name"] = json!("Apple M4 Max (32-core GPU)")
+        r["gpu"]["name"] = json!("Apple M4 Max (33-core GPU)")
     });
     assert!(judge_copy("copy_1024", &no_peak)
         .detail

@@ -324,5 +324,14 @@ pub(crate) fn sysctl(name: &CStr) -> Option<String> {
     Some(String::from_utf8_lossy(text).trim().to_string()).filter(|s| !s.is_empty())
 }
 
+/// The host's memory in GiB, from `hw.memsize`.
+#[cfg(target_os = "macos")]
+pub(crate) fn memsize() -> Option<u32> {
+    let (mut bytes, mut len) = (0u64, size_of::<u64>());
+    let (old, null) = ((&raw mut bytes).cast(), std::ptr::null_mut());
+    let rc = unsafe { libc::sysctlbyname(c"hw.memsize".as_ptr(), old, &raw mut len, null, 0) };
+    (rc == 0).then_some((bytes >> 30) as u32)
+}
+
 #[cfg(test)]
 mod tests;

@@ -18,6 +18,7 @@
 
 use super::xctrace_parse::{Bin, Counter};
 use crate::collect::catalog::{self, UnitKind};
+use crate::collect::peaks::{self, Fp16};
 use crate::collect::{CounterRow, Layout, Recipe, Sample, UnitInfo};
 use anyhow::{bail, Result};
 use std::collections::HashMap;
@@ -62,36 +63,14 @@ impl Unit {
     }
 }
 
-/// A chip where FP16 is checked: its GPU family (IORegistry's `AGXAccelerator<family>`),
-/// its name (`machdep.cpu.brand_string`), and the key its unit table is filed under after
-/// "xctrace:" in the unit tables and as a report's `hardware.unit_table`.
-pub(crate) struct Checked {
-    pub(crate) family: &'static str,
-    pub(crate) chip: &'static str,
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) key: &'static str,
-}
-
-/// Chips where F16 Utilization read its own count on known work at full and part duty
-/// (M1 Ultra), a 50/50 FP32/FP16 mix read each half, and the mix ran at the rate one
-/// shared budget predicts. F32 and F16 also read their own counts on vector and
-/// `simdgroup_matrix` FMAs. By chip, not family: other G13X chips (M1 Pro,
-/// M1 Max) weren't run.
-const FP16_CHECKED: &[Checked] = &[Checked {
-    family: "G13X",
-    chip: "Apple M1 Ultra",
-    key: "xctrace:m1-ultra",
-}];
-
 /// The table key for chips without FP16 checked.
 #[cfg_attr(not(test), allow(dead_code))]
 const TABLE_KEY: &str = "xctrace";
 
 /// The checked chip a GPU is, if it is one: family and name both match.
-pub(crate) fn checked(family: Option<&str>, chip: Option<&str>) -> Option<&'static Checked> {
-    FP16_CHECKED
-        .iter()
-        .find(|c| family == Some(c.family) && chip == Some(c.chip))
+pub(crate) fn checked(family: Option<&str>, chip: Option<&str>) -> Option<&'static Fp16> {
+    let found = |c: &&Fp16| family == Some(&*c.family) && chip == Some(&*c.chip);
+    peaks::embedded().fp16_checked.iter().find(found)
 }
 
 /// The unit table a capture's layout came from, as reports name it: a checked chip's key
@@ -99,12 +78,12 @@ pub(crate) fn checked(family: Option<&str>, chip: Option<&str>) -> Option<&'stat
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn table_key(layout: &Layout, family: Option<&str>, chip: Option<&str>) -> &'static str {
     match checked(family, chip) {
-        Some(c) if layout.unit_slugs.first() == Some(&FP32_FP16.kind.slug) => c.key,
+        Some(c) if layout.unit_slugs.first() == Some(&FP32_FP16.kind.slug) => &c.key,
         _ => TABLE_KEY,
     }
 }
 
-/// FP32 and FP16 as one unit, on a chip in `FP16_CHECKED`.
+/// FP32 and FP16 as one unit, on a chip the chip data lists as FP16 checked.
 pub(crate) const FP32_FP16: Unit = Unit {
     counter: "F32 Utilization",
     plus: Some("F16 Utilization"),
@@ -145,70 +124,29 @@ const FP32_ALONE: Unit = Unit {
            Where the chip has F16 Utilization, it is a diagnostic.",
 };
 
-/// A chip and GPU core count with Apple's published memory bandwidth, and the
-/// External memory unit read against it.
-pub(crate) struct Peak {
-    chip: &'static str,
-    cores: u32,
-    pub(crate) gbs: f64,
-    pub(crate) unit: Unit,
+const MEMORY_NOTE: &str = "The counter in GiB/s converted to GB/s, divided by Apple's \
+    published peak (peak_gbs in the recipe) and weighted by the GPU's powered-time share.";
+
+const fn memory(counter: &'static str, plus: Option<&'static str>) -> Unit {
+    let (name, kind, note) = ("External memory", &catalog::EXTERNAL_MEMORY, MEMORY_NOTE);
+    Unit {
+        counter,
+        plus,
+        name,
+        kind,
+        note,
+    }
 }
 
-macro_rules! peak {
-    ($chip:literal, $cores:literal, $gbs:literal, $counter:literal, $plus:expr, $lead:literal) => {
-        Peak {
-            chip: $chip,
-            cores: $cores,
-            gbs: $gbs as f64,
-            unit: Unit {
-                counter: $counter,
-                plus: $plus,
-                name: "External memory",
-                kind: &catalog::EXTERNAL_MEMORY,
-                note: concat!(
-                    $lead,
-                    ", converted from GiB/s to GB/s, divided by ",
-                    $gbs,
-                    " GB/s and weighted by the GPU's powered-time share."
-                ),
-            },
-        }
-    };
-}
-
-const PEAKS: &[Peak] = &[
-    // apple.com/newsroom/2024/10 and support.apple.com/121553: 546GB/s, 40-core
-    peak!(
-        "Apple M4 Max",
-        40,
-        546,
-        "GPU Bandwidth",
-        None,
-        "GPU Bandwidth"
-    ),
-    // apple.com/newsroom/2022/03 M1 Ultra release: "800GB/s" memory bandwidth
-    peak!(
-        "Apple M1 Ultra",
-        48,
-        800,
-        "GPU Read Bandwidth",
-        Some("GPU Write Bandwidth"),
-        "GPU Read Bandwidth plus GPU Write Bandwidth"
-    ),
-];
+const MEMORY_BW: Unit = memory("GPU Bandwidth", None);
+const MEMORY_RW: Unit = memory("GPU Read Bandwidth", Some("GPU Write Bandwidth"));
 
 /// GB/s in one GiB/s.
 const GB_PER_GIB: f64 = 1.073_741_824;
 
-/// Apple's published memory bandwidth, GB/s, for a chip and GPU core count in the table.
+/// Apple's published memory bandwidth, GB/s, for a chip and GPU core count in the chip data.
 pub(crate) fn published_peak_gbs(chip: Option<&str>, cores: Option<u32>) -> Option<f64> {
-    peak_for(chip, cores).map(|p| p.gbs)
-}
-
-fn peak_for(chip: Option<&str>, cores: Option<u32>) -> Option<&'static Peak> {
-    PEAKS
-        .iter()
-        .find(|p| Some(p.chip) == chip && Some(p.cores) == cores)
+    peaks::embedded().lookup((chip, cores, None)).map(|r| r.gbs)
 }
 
 /// The unit for a chip: FP32+FP16 on a checked chip whose counters have both, FP32 alone
@@ -464,19 +402,31 @@ pub(crate) enum Slot {
 /// The layout for chip `chip` of GPU `family` with `cores` GPU cores whose counter
 /// profile gives `counters`, and what each of its values is read from. `None` when
 /// there's no FP32 to measure.
+#[cfg(test)]
 pub(crate) fn layout_for(
     counters: &[String],
     family: Option<&str>,
     chip: Option<&str>,
     cores: Option<u32>,
 ) -> Option<(Layout, Vec<Slot>)> {
+    layout_with_memory(counters, family, (chip, cores, None))
+}
+
+pub(crate) fn layout_with_memory(
+    counters: &[String],
+    family: Option<&str>,
+    key: peaks::Key,
+) -> Option<(Layout, Vec<Slot>)> {
     let has = |n: &str| counters.iter().any(|c| c == n);
     if !has(FP32_ALONE.counter) {
         return None;
     }
-    let mut units = vec![(unit_for(counters, family, chip), None)];
-    let peak = peak_for(chip, cores).filter(|p| has(p.unit.counter) && p.unit.plus.is_none_or(has));
-    units.extend(peak.map(|p| (&p.unit, Some(p.gbs))));
+    let mut units = vec![(unit_for(counters, family, key.0), None)];
+    let row = peaks::embedded().lookup(key);
+    let unit = [&MEMORY_BW, &MEMORY_RW]
+        .into_iter()
+        .find(|u| has(u.counter) && u.plus.is_none_or(has));
+    units.extend(row.zip(unit).map(|(r, u)| (u, Some(r.gbs))));
     // A summed unit's parts replace FP16; one LLC counter has two chip names.
     let parts: &[(&str, &str, &str)] = if units[0].0.plus.is_some() {
         &[FP32_PART, FP16_PART]

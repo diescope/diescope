@@ -114,8 +114,8 @@ const ULTRA_COUNTERS: &[&str] = &[
 fn only_checked_units_make_die_util() {
     let ns = names(ULTRA_COUNTERS);
     let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
-    assert_eq!(l.chip_units, ["FP32+FP16"]);
-    assert_eq!(l.unit_slugs, ["fp32_fp16"]);
+    assert_eq!(l.chip_units, ["FP32+FP16", "External memory"]);
+    assert_eq!(l.unit_slugs, ["fp32_fp16", "external_memory"]);
     assert_eq!(l.class(0), catalog::UnitClass::Compute);
     assert_eq!(l.key("FP32+FP16"), "fp32_fp16");
     assert_eq!(&l.diagnostics[..2], ["FP32", "FP16"]);
@@ -124,7 +124,7 @@ fn only_checked_units_make_die_util() {
         ("fp32".into(), "fp16".into())
     );
     assert_eq!(l.diagnostic_recipes[0], Recipe::Metric("F32 Utilization"));
-    assert_eq!(slots[1], Slot::Counter("F32 Utilization"));
+    assert_eq!(slots[2], Slot::Counter("F32 Utilization"));
     assert_eq!(slots.len(), l.len());
     assert_eq!(
         l.unit_info[0].recipe,
@@ -134,6 +134,10 @@ fn only_checked_units_make_die_util() {
     assert_eq!(slots[0], Slot::SumOf("F32 Utilization", "F16 Utilization"));
     assert!(l.diagnostic_definitions[1].contains("The FP16 part of FP32+FP16"));
     assert_eq!(table_key(&l, Some("G13X"), Some(ULTRA)), "xctrace:m1-ultra");
+    let ns: Vec<String> = ns
+        .into_iter()
+        .filter(|n| !n.contains("Bandwidth"))
+        .collect();
     for (family, chip) in [
         (Some("G13X"), Some("Apple M1 Max")),
         (None, Some(ULTRA)),
@@ -587,11 +591,11 @@ fn the_recorded_m1_ultra_counter_table_gives_the_checked_layout() {
     let (c, ns) = recorded_names(M1_INFO);
     assert_eq!(c.len(), 10);
     let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
-    assert_eq!(l.chip_units, ["FP32+FP16"]);
+    assert_eq!(l.chip_units, ["FP32+FP16", "External memory"]);
     assert_eq!(slots[0], Slot::SumOf("F32 Utilization", "F16 Utilization"));
     assert_eq!(table_key(&l, Some("G13X"), Some(ULTRA)), "xctrace:m1-ultra");
     let (m1, _) = layout_for(&ns, Some("G13X"), Some("Apple M1 Max"), None).unwrap();
-    assert_eq!(m1.chip_units, ["FP32"]);
+    assert_eq!(m1.chip_units, ["FP32", "External memory"]);
 }
 
 #[test]
@@ -600,7 +604,7 @@ fn an_m1_ultra_list_without_f16_gives_fp32_alone() {
     assert_eq!(c.len(), 9);
     assert!(ns.iter().all(|n| n != "F16 Utilization"));
     let (l, slots) = layout_for(&ns, Some("G13X"), Some(ULTRA), None).unwrap();
-    assert_eq!(l.chip_units, ["FP32"]);
+    assert_eq!(l.chip_units, ["FP32", "External memory"]);
     assert_eq!(slots[0], Slot::Counter("F32 Utilization"));
 }
 
@@ -782,9 +786,6 @@ const FP32_NOTE: &str = "FP32: Instruments' F32 Utilization. Percent of the peak
     clock, weighted by the GPU's powered-time share. FP16 isn't counted on this chip. Where \
     the chip has F16 Utilization, it is a diagnostic.";
 
-const M4_MEMORY_NOTE: &str = "GPU Bandwidth, converted from GiB/s to GB/s, divided by 546 GB/s \
-    and weighted by the GPU's powered-time share.";
-
 fn m4_names() -> (Vec<Counter>, Vec<String>) {
     recorded_names(include_str!("../testdata/m4max_counter_info.xml"))
 }
@@ -808,7 +809,7 @@ fn the_recorded_m4_max_table_has_84_counters_and_the_bandwidth_ones() {
             peak_gbs: 546.0
         })
     );
-    assert_eq!(l.unit_info[1].note, Some(M4_MEMORY_NOTE));
+    assert_eq!(l.unit_info[1].note, Some(MEMORY_NOTE));
     assert!(!l.diagnostics.contains(&"Last level cache bandwidth"));
 }
 
@@ -897,59 +898,16 @@ fn m1_ultra_memory_sums_read_and_write_then_scales_as_fp32_does() {
 }
 
 #[test]
-fn a_chip_without_a_peak_entry_has_no_memory_unit() {
+fn memory_peaks_come_from_the_chip_data_by_chip_and_cores() {
     let (_, all) = m4_names();
-    for (chip, cores) in [
-        (M4, None),
-        (M4, Some(32)),
-        ("Apple M4 Pro", Some(40)),
-        (ULTRA, Some(76)),
-    ] {
-        let (l, _) = layout_for(&all, Some("G16X"), Some(chip), cores).unwrap();
-        assert_eq!(l.chip_units.len(), 1, "{chip} {cores:?}");
+    for (chip, cores, gbs) in [(M4, 40, Some(546.0)), (M4, 32, Some(410.0)), (M4, 33, None)] {
+        let (l, slots) = layout_for(&all, Some("G16X"), Some(chip), Some(cores)).unwrap();
+        let want = gbs.map(|g| Slot::Bandwidth("GPU Bandwidth", None, g));
+        assert_eq!(l.chip_units.len() == 2, want.is_some(), "{cores}");
+        assert_eq!(want.is_some().then(|| slots[1]), want, "{cores}");
     }
-}
-
-#[test]
-fn a_table_without_gpu_bandwidth_has_no_memory_unit() {
-    let (_, all) = m4_names();
-    let without: Vec<String> = all.into_iter().filter(|n| n != "GPU Bandwidth").collect();
-    let (l, _) = layout_for(&without, Some("G16X"), Some(M4), Some(40)).unwrap();
+    let (l, _) = layout_for(&all, Some("G16X"), Some("Apple M9"), Some(40)).unwrap();
     assert_eq!(l.chip_units, ["FP32"]);
-}
-
-#[test]
-fn the_m1_ultra_row_is_found_by_chip_and_cores() {
-    assert_eq!(published_peak_gbs(Some(ULTRA), Some(48)), Some(800.0));
-    assert_eq!(published_peak_gbs(Some(ULTRA), Some(64)), None);
-    assert_eq!(published_peak_gbs(Some(ULTRA), None), None);
-    assert_eq!(published_peak_gbs(Some(M4), Some(40)), Some(546.0));
-}
-
-#[test]
-fn the_m1_ultra_layout_holds_both_units_in_table_order() {
-    let (l, slots) =
-        layout_for(&names(ULTRA_COUNTERS), Some("G13X"), Some(ULTRA), Some(48)).unwrap();
-    assert_eq!(l.chip_units, ["FP32+FP16", "External memory"]);
-    assert_eq!(l.unit_slugs, ["fp32_fp16", "external_memory"]);
-    assert_eq!(
-        slots[1],
-        Slot::Bandwidth("GPU Read Bandwidth", Some("GPU Write Bandwidth"), 800.0)
-    );
-    assert_eq!(
-        l.unit_info[1].recipe,
-        Some(Recipe::GibPerSecOverPeak {
-            counter: "GPU Read Bandwidth",
-            plus: Some("GPU Write Bandwidth"),
-            peak_gbs: 800.0
-        })
-    );
-}
-
-#[test]
-fn an_unlisted_chip_layout_holds_the_compute_unit_only() {
-    let (l, _) = layout_for(&names(ULTRA_COUNTERS), Some("G13X"), Some(ULTRA), Some(64)).unwrap();
-    assert_eq!(l.chip_units, ["FP32+FP16"]);
 }
 
 #[test]
@@ -958,7 +916,7 @@ fn the_unit_notes_read_as_the_feature_gives_them() {
     let (m4l, _) = layout_for(&m4, Some("G16X"), Some(M4), Some(40)).unwrap();
     let (ul, _) = layout_for(&names(ULTRA_COUNTERS), Some("G13X"), Some(ULTRA), Some(48)).unwrap();
     assert_eq!(m4l.unit_info[0].note, Some(FP32_NOTE));
-    assert_eq!(m4l.unit_info[1].note, Some(M4_MEMORY_NOTE));
+    assert_eq!(m4l.unit_info[1].note, Some(MEMORY_NOTE));
     assert_eq!(
         ul.unit_info[0].note,
         Some(
@@ -966,13 +924,7 @@ fn the_unit_notes_read_as_the_feature_gives_them() {
              GPU clock, weighted by the GPU's powered-time share."
         )
     );
-    assert_eq!(
-        ul.unit_info[1].note,
-        Some(
-            "GPU Read Bandwidth plus GPU Write Bandwidth, converted from GiB/s to GB/s, divided \
-             by 800 GB/s and weighted by the GPU's powered-time share."
-        )
-    );
+    assert_eq!(ul.unit_info[1].note, Some(MEMORY_NOTE));
 }
 
 fn analyze_with(counters: &[Counter], slots: &[Slot]) -> Result<Analysis> {

@@ -164,6 +164,7 @@ pub(super) type Clock = Arc<dyn Fn() -> u64 + Send + Sync>;
 
 pub(super) struct Parts {
     pub(super) chip: String,
+    pub(super) gpu: (Option<u32>, Option<u32>),
     pub(super) slots: Vec<Slot>,
     pub(super) n_units: usize,
     pub(super) capture: Duration,
@@ -284,6 +285,13 @@ impl XctraceChip {
     pub(super) fn new(mut p: Parts) -> Self {
         let reader = Some(std::mem::replace(&mut p.reader, Box::new(|| None)));
         let command = format!("{:?}", p.record);
+        let table = crate::collect::peaks::embedded();
+        let key = (Some(p.chip.as_str()), p.gpu.0, p.gpu.1);
+        let no_row = table.lookup(key).is_none();
+        let notes: Vec<String> = no_row
+            .then(|| table.missing_note(&p.chip))
+            .into_iter()
+            .collect();
         XctraceChip {
             command,
             lines: Vec::new(),
@@ -299,7 +307,7 @@ impl XctraceChip {
             io: None,
             reader,
             done: false,
-            notes: Vec::new(),
+            notes,
             cpu: None,
             pause: Duration::ZERO,
             shape: None,
@@ -706,8 +714,10 @@ pub(super) fn open(
     xctrace::sweep_stale();
     let x = xctrace::xcode()?;
     let (profile, _) = xctrace::profile(&x, chip, cores, macos, crate::collect::say)?;
-    let (layout, slots) = units::layout_for(&profile.counters, family, Some(chip), cores)
-        .with_context(|| {
+    let memory_gb = super::iokit::memsize().context("couldn't read hw.memsize")?;
+    let key = (Some(chip), cores, Some(memory_gb));
+    let (layout, slots) =
+        units::layout_with_memory(&profile.counters, family, key).with_context(|| {
             format!("the counter profile on {chip} has no F32 Utilization, so no DIE-Util")
         })?;
     let scratch = xctrace::scratch_dir()?;
@@ -721,6 +731,7 @@ pub(super) fn open(
     let tool_trace = trace.clone();
     let source = XctraceChip::new(Parts {
         chip: chip.to_string(),
+        gpu: (key.1, key.2),
         n_units: layout.chip_units.len(),
         slots,
         capture: capture.limit,

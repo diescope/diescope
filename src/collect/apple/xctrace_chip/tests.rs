@@ -165,6 +165,20 @@ fn ring_rows(counter: u32, index: u32, t: u64, rings: u32) -> String {
 }
 
 #[test]
+fn a_chip_with_no_row_carries_exactly_one_note() {
+    let dir = Dir::new("no-row");
+    let mut chip = chip_of("Apple M9", &dir, "true", full_power(), limits(1, 1));
+    let notes = chip.take_notes();
+    assert!(
+        notes.len() == 1 && notes[0].contains("Apple M9"),
+        "{notes:?}"
+    );
+    assert!(chip_with(&dir, "true", full_power(), limits(1, 1))
+        .take_notes()
+        .is_empty());
+}
+
+#[test]
 fn a_capture_with_a_far_ring_reports_and_notes_it() {
     let dir = Dir::new("far-ring-run");
     let bare = "echo Ctrl-C; trap 'mkdir -p \"${2}\"; exit 0' INT; while :; do sleep 0.05; done";
@@ -227,7 +241,7 @@ fn the_recorded_bin_becomes_one_sample_weighted_by_the_powered_fraction() {
         (read.start_ns + 1_000_000_000, read.start_ns + 1_100_000_000)
     );
     let expect = (mean_of(&read, "F32 Utilization") + mean_of(&read, "F16 Utilization")) * 0.5;
-    assert_eq!(layout.chip_units, ["FP32+FP16"]);
+    assert_eq!(layout.chip_units, ["FP32+FP16", "External memory"]);
     assert!(
         (s.values[0] - expect).abs() < 1e-9,
         "{} vs {expect}",
@@ -370,12 +384,17 @@ fn limits(start_ms: u64, save_ms: u64) -> Limits {
 }
 
 fn chip_with(dir: &Dir, script: &str, reader: Reader, limits: Limits) -> XctraceChip {
+    chip_of("Apple M1 Ultra", dir, script, reader, limits)
+}
+
+fn chip_of(chip: &str, dir: &Dir, script: &str, reader: Reader, limits: Limits) -> XctraceChip {
     let mut record = Command::new("sh");
     record
         .args(["-c", script, "sh", "-"])
         .args([dir.0.join("capture.trace"), dir.0.join("pid")]);
     XctraceChip::new(Parts {
-        chip: "Apple M1 Ultra".into(),
+        chip: chip.into(),
+        gpu: (None, None),
         slots: Vec::new(),
         n_units: 0,
         capture: Duration::from_secs(10),
