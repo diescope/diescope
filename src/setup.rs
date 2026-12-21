@@ -13,12 +13,12 @@ mod apple;
 pub(crate) const USAGE: &str = "\
 Usage: diescope setup
 
-Finds this machine's NVIDIA and AMD GPUs and checks what Diescope needs to read their
-chip counters: the driver, the libraries, and permission to read counters. Each missing
-piece prints the command that fixes it.
+Finds this machine's NVIDIA, AMD and Apple GPUs and checks what Diescope needs to read
+their chip counters: the driver, the libraries, and permission to read counters. Each
+missing piece prints the command that fixes it.
 
-Changes nothing and runs no sudo. Exits 0 when every check passes, 1 when a check fails
-or when no GPU is found.";
+Changes nothing but the chip data it downloads on a Mac, and runs no sudo. Exits 0 when
+every check passes, 1 when a check fails or when no GPU is found.";
 
 #[derive(Debug, PartialEq)]
 struct Line {
