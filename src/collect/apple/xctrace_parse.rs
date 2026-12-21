@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::BufRead;
 
 const ROW_MAX: usize = 1 << 16;
-pub(super) const ARENA_MAX: usize = 256 << 20;
+const ARENA_MAX: usize = 256 << 20;
 // Spans are u32 offsets into the text, so what's held stays under 4 GiB.
 const _: () = assert!(ARENA_MAX < u32::MAX as usize);
 const SPAN_BYTES: usize = 8;
@@ -33,7 +33,6 @@ struct Cache {
     stray: HashMap<u64, (u32, u32)>,
     missed: u64,
     limit: usize,
-    full: bool,
 }
 
 impl Cache {
@@ -44,7 +43,6 @@ impl Cache {
             stray: HashMap::new(),
             missed: 0,
             limit: ARENA_MAX,
-            full: false,
         }
     }
 
@@ -64,9 +62,9 @@ impl Cache {
             None => (self.spans.len(), self.stray.len() + 1),
         };
         if self.held(self.text.len() + value.len(), spans, stray) > self.limit {
-            self.full = true;
             bail!(
-                "the export holds more than {} MiB of distinct values",
+                "the export holds more than {} MiB of distinct values, more than a capture \
+                 within the length limit makes",
                 self.limit >> 20
             );
         }
@@ -112,27 +110,6 @@ impl<R: BufRead> Rows<R> {
             pos: 0,
             read: 0,
             cache: Cache::new(),
-        }
-    }
-
-    /// The rows still unread, counted without parsing them.
-    fn rows_unread(&mut self) -> Result<u64> {
-        let mut n = 0;
-        let mut window = self.buf[self.pos..].to_vec();
-        loop {
-            let mut at = 0;
-            while let Some(i) = find(&window[at..], b"<row>") {
-                n += 1;
-                at += i + b"<row>".len();
-            }
-            window.drain(..window.len().saturating_sub(4).max(at));
-            let chunk = self.input.fill_buf()?;
-            if chunk.is_empty() {
-                return Ok(n);
-            }
-            window.extend_from_slice(chunk);
-            let len = chunk.len();
-            self.input.consume(len);
         }
     }
 
@@ -343,9 +320,6 @@ pub(crate) struct Binned {
     pub(crate) reused_index_rows: u64,
     pub(crate) reused_samples: u64,
     pub(crate) missed_refs: u64,
-    /// Where the export was cut for want of arena, and the rows left unread.
-    pub(crate) cut_at_ns: Option<u64>,
-    pub(crate) rows_left_out: u64,
     /// Rows with a value, by accelerator id, bad or repeated ones included.
     pub(crate) accelerators: BTreeMap<u64, u64>,
 }
@@ -540,8 +514,6 @@ impl<'a> Binner<'a> {
             reused_index_rows: self.reused,
             reused_samples: self.reused_keys.len() as u64,
             missed_refs,
-            cut_at_ns: None,
-            rows_left_out: 0,
             accelerators: self.accelerators,
         }
     }
@@ -555,33 +527,10 @@ impl Binned {
 }
 
 pub(crate) fn bins(input: impl BufRead, counters: &[Counter], interval_ns: u64) -> Result<Binned> {
-    bins_within(input, counters, interval_ns, ARENA_MAX)
-}
-
-pub(super) fn bins_within(
-    input: impl BufRead,
-    counters: &[Counter],
-    interval_ns: u64,
-    limit: usize,
-) -> Result<Binned> {
     let mut binner = Binner::new(counters, interval_ns)?;
     let mut skipped = 0u64;
     let mut rows = Rows::new(input);
-    rows.cache.limit = limit;
-    let mut last_t = None;
-    let mut cut = None;
-    loop {
-        let c = match rows.next_row() {
-            Ok(Some(c)) => c,
-            Ok(None) => break,
-            Err(e) => match last_t {
-                Some(t) if rows.cache.full => {
-                    cut = Some((t, 1 + rows.rows_unread()?));
-                    break;
-                }
-                _ => return Err(e),
-            },
-        };
+    while let Some(c) = rows.next_row()? {
         let text = |i: usize| c.get(i).and_then(|x| x.as_deref());
         let value = (|| {
             let t: u64 = text(0)?.parse().ok()?;
@@ -593,7 +542,6 @@ pub(super) fn bins_within(
             skipped += 1;
             continue;
         };
-        last_t = Some(t);
         // Older exports (xctrace 16) have no ring columns: a sample per row.
         let (accel, sample, ring) = if c.len() <= 3 {
             (0, rows.read, 0)
@@ -618,13 +566,7 @@ pub(super) fn bins_within(
             ring,
         })?;
     }
-    let mut binned = binner.finish(skipped, rows.cache.missed);
-    if let Some((at, left)) = cut {
-        binned.cut_at_ns = Some(at);
-        binned.bins.retain(|b| b.start_ns + interval_ns <= at);
-        binned.rows_left_out = left;
-    }
-    Ok(binned)
+    Ok(binner.finish(skipped, rows.cache.missed))
 }
 
 pub(crate) fn start_unix_ns(toc: &str) -> Result<u64> {

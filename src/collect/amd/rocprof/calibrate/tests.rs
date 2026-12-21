@@ -65,7 +65,7 @@ fn failing_chip(fails: Fails) -> RocprofChip {
     let hbm = Hbm {
         read: Box::new(|| Ok(10.0)),
         restart: Box::new(|| {}),
-        note: "HBM source: test".into(),
+        note: "HBM source: test",
     };
     let ramp = Ramp {
         reads: AtomicU64::new(0),

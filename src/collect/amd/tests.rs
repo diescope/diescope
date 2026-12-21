@@ -59,7 +59,6 @@ fn a_gpu_with_no_hbm_reading_is_refused() {
 }
 
 #[test]
-#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn a_counter_valid_run_gives_its_die_util_and_unit_means() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
@@ -98,62 +97,4 @@ fn a_sampler_with_no_cu_count_from_the_parent_or_amd_smi_names_the_gpu() {
         why.to_string(),
         "amd-smi has no CU count for the GPU at 0000:c1:00.0"
     );
-}
-
-fn opened(present: bool, status: std::io::Result<String>) -> (Result<Option<Gpu>>, bool) {
-    let loaded = std::cell::Cell::new(false);
-    let r = open_with(
-        0,
-        present,
-        || status,
-        || {
-            loaded.set(true);
-            Ok(None)
-        },
-    );
-    (r, loaded.get())
-}
-
-fn eff(hex: &str) -> std::io::Result<String> {
-    Ok(format!("Name:\tx\nCapEff:\t{hex}\n"))
-}
-
-#[test]
-fn an_amd_gpu_without_either_capability_is_refused_before_any_library_loads() {
-    let (r, loaded) = opened(true, eff("0000000000000000"));
-    let e = r.err().unwrap().to_string();
-    assert!(e.starts_with("Counters need CAP_PERFMON or root"), "{e}");
-    assert!(!loaded);
-}
-
-#[test]
-fn either_capability_lets_the_libraries_load() {
-    for hex in ["0000004000000000", "0000000000200000"] {
-        let (r, loaded) = opened(true, eff(hex));
-        assert!(r.unwrap().is_none() && loaded, "{hex}");
-    }
-}
-
-#[test]
-fn unreadable_or_malformed_status_names_its_input_and_loads_nothing() {
-    let cases = [
-        (
-            Err(std::io::Error::other("denied")),
-            "could not read /proc/self/status",
-        ),
-        (Ok("Name:\tx\n".to_string()), "no CapEff line"),
-        (eff("zz"), "CapEff in /proc/self/status is not hex: zz"),
-    ];
-    for (status, want) in cases {
-        let (r, loaded) = opened(true, status);
-        let e = r.err().unwrap().to_string();
-        assert!(e.contains(want) && !e.contains("root"), "{e}");
-        assert!(!loaded);
-    }
-}
-
-#[test]
-fn a_box_with_no_amd_gpu_reads_no_status() {
-    let (r, loaded) = opened(false, Err(std::io::Error::other("unread")));
-    assert!(r.unwrap().is_none() && loaded);
 }

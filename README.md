@@ -126,22 +126,8 @@ chips' unit tables are checked against CUPTI's own answers for each chip, which 
     Your command still runs as you, without it. Installing the binary again removes it.
   - Root: `sudo "$(command -v diescope)" run -- <command>`. Your command runs as root too.
 
-On an AMD Instinct MI300X (SPX mode):
-
-- Linux, the amdgpu driver (part of ROCm) and ROCm 6.4 or newer, with `libamd_smi` and
-  rocprofiler-sdk.
-- Access to `/dev/kfd` and `/dev/dri/renderD*`: membership in the `render` and `video`
-  groups.
-- Permission to read counters: `CAP_PERFMON` or `CAP_SYS_ADMIN`, or root.
-
-On an Apple silicon Mac:
-
-- macOS with an Apple GPU. GPU-Util needs nothing else. Chip counters need full Xcode (the
-  Command Line Tools are not enough) with the Metal System Trace template.
-
-`diescope setup` checks each of these for the GPUs it finds and prints the fix for
-anything missing. It changes nothing but its own cache, `~/.cache/diescope`, where on a
-Mac it saves the chip data it fetches.
+`diescope setup` checks each of these and prints the fix for anything missing. It changes
+nothing.
 
 ## Install
 

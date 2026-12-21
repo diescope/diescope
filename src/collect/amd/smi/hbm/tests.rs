@@ -47,71 +47,14 @@ fn an_untested_minor_reads_umc_and_never_the_metrics_struct() {
 }
 
 #[test]
-fn libraries_25_26_0_and_27_read_umc_untested() {
+fn libraries_25_and_26_0_read_umc_untested() {
     let _g = ONE_AT_A_TIME
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     METRICS_FAIL.store(false, Ordering::SeqCst);
-    METRICS_CALLS.store(0, Ordering::SeqCst);
-    for v in [(25, 1, 0), (26, 0, 0), (27, 2, 0)] {
+    for v in [(25, 1, 0), (26, 0, 0)] {
         let r = hbm_reader(hbm_smi(v), 0).expect("umc answers");
         assert_eq!(r.source(), HbmSource::UmcUntested, "{v:?}");
-        assert_eq!(r.read(), Ok(37.0), "{v:?}");
-    }
-    assert_eq!(
-        METRICS_CALLS.load(Ordering::SeqCst),
-        0,
-        "metrics never called"
-    );
-}
-
-/// `amdsmi_gpu_metrics_t` and the structs diescope reads, per library, from compiling a
-/// probe against each release's amdsmi.h: (version, metrics size, `mem_activity_acc`
-/// offset and width, `accumulation_counter` offset). The other structs are the same in
-/// all three: `amdsmi_engine_usage_t` 64 with `umc_activity` at 4, `amdsmi_asic_info_t`
-/// 896 with `device_id` 520, `num_of_compute_units` 792 and `target_graphics_version`
-/// 800, `amdsmi_driver_info_t` 768, `amdsmi_version_t` 24 with `build` at 16.
-#[test]
-fn each_known_amd_smi_layout_fits_the_buffer_and_the_offsets_read() {
-    use std::mem::{offset_of, size_of};
-    for (version, metrics, acc, width, counter) in [
-        ((25, 3, 0), 2368, 84, 4, 424),
-        ((26, 2, 2), 4544, 84, 4, 424),
-        ((27, 2, 0), 4736, 88, 8, 440),
-    ] {
-        assert!(METRICS_BUFFER >= metrics, "{version:?}");
-        assert!(
-            acc + width <= counter && counter + 8 <= metrics,
-            "{version:?}"
-        );
-        let read_here = (METRICS_MEM_ACC, METRICS_ACC_COUNTER) == (acc, counter);
-        if crate::collect::amd::smi::metrics_layout_tested(version) {
-            assert!(read_here && width == 4, "{version:?}");
-        }
-        if version.0 == 27 {
-            assert!(!read_here && !crate::collect::amd::smi::metrics_layout_tested(version));
-        }
-        assert_eq!(offset_of!(EngineUsage, umc_activity), 4);
-        assert_eq!(size_of::<EngineUsage>(), 64);
-        assert_eq!(
-            offset_of!(crate::collect::amd::smi::AsicInfo, device_id),
-            520
-        );
-        assert_eq!(
-            offset_of!(crate::collect::amd::smi::AsicInfo, num_of_compute_units),
-            792
-        );
-        assert_eq!(
-            offset_of!(crate::collect::amd::smi::AsicInfo, gfx_version),
-            800
-        );
-        assert_eq!(
-            (
-                size_of::<crate::collect::amd::smi::DriverInfo>(),
-                size_of::<crate::collect::amd::smi::Version>()
-            ),
-            (768, 24)
-        );
     }
 }
 

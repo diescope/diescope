@@ -15,7 +15,7 @@ use counters::{cadence, Counters, DrainGate};
 use live::Live;
 use others::Others;
 
-use crate::collect::{self, peaks};
+use crate::collect;
 use anyhow::{bail, Result};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
@@ -53,11 +53,6 @@ pub(crate) struct Options {
     /// For `calibrate`: also write counters.csv and the run's start into the report
     #[arg(long, hide = true, requires = "report")]
     calibration_files: bool,
-    /// Read Apple's published memory bandwidth per chip from FILE (JSON: schema 1, version,
-    /// rows of chip, cores, memory_gb, gbs, source, date) instead of the cached or built-in
-    /// chip data; an invalid FILE refuses the run (Apple GPUs)
-    #[arg(long, value_name = "FILE")]
-    peaks: Option<PathBuf>,
     /// Write report.json, samples.csv, gpu_util.csv and chart.csv to DIR, which must be new or empty
     #[arg(long, value_name = "DIR")]
     report: Option<PathBuf>,
@@ -147,20 +142,8 @@ impl Options {
 
 pub(crate) fn run(opts: Options) -> Result<ExitCode> {
     opts.validate()?;
-    peaks::activate(peaks::pick(
-        opts.peaks.as_deref(),
-        chips_cache().as_deref(),
-    )?);
     let gpu = collect::open(opts.device)?;
     run_on(opts, gpu)
-}
-
-/// The chip data `diescope setup` cached, on a Mac.
-fn chips_cache() -> Option<PathBuf> {
-    #[cfg(target_os = "macos")]
-    return collect::apple::xctrace::cache_dir().map(|d| d.join("chips/apple.json"));
-    #[cfg(not(target_os = "macos"))]
-    None
 }
 
 /// The run on a GPU already found, with its options already checked.

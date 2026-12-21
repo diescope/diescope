@@ -47,30 +47,12 @@ Feature: Units by Chip on a Mac
     Then "out/report.json" has "results.limiting_unit" equal to "External memory"
     And "results.limiting_class" equal to "memory"
 
-  # The chip data is chips.json (src/collect/apple/chips.json), read by
-  # src/collect/peaks.rs: "--peaks FILE" first, else the cache `diescope setup` fills,
-  # else the copy in the binary. "run" never touches the network.
   @core @recorded @validation
-  Scenario: A chip in the chip data but not in the binary gets its memory unit
-    Given a "--peaks" file with a row for the chip, its GPU core count and a "gbs"
-    When a recorded capture on that chip is laid out
-    Then its "External memory" unit is read against that row's "gbs"
-
-  @core @recorded @validation
-  Scenario: A chip with no row, or a counter table with no bandwidth counter, has no memory unit
-    When a recorded capture is written for a chip or core count with no row in the chip
-      data, or from a counter table with no bandwidth counter
+  Scenario: A chip or table with no published peak has no memory unit
+    When a recorded capture is written for a chip or core count with no published
+      bandwidth, or from a counter table with no bandwidth counter
     Then "results.units" holds the compute unit only
     And "results.memory_util_pct" is null
-    And for a chip with no row "notes" has one line naming the chip, its GPU cores and
-      memory, the chip data's version, "diescope setup" and "--peaks FILE"
-
-  @core @validation
-  Scenario: A "--peaks" file that is not chip data refuses the run
-    When "diescope run --peaks FILE" is given a file that is missing, is not JSON, has no
-      "schema" of 1, or has a row with no "gbs", "source" or "date"
-    Then the run refuses before the command starts
-    And the error names the path
 
   # Proposed: every note below, trimmed to what the unit reads.
   # main's catalog lacks "fp32_fp16" and "external_memory" until the Apple PR adds them,
@@ -85,8 +67,8 @@ Feature: Units by Chip on a Mac
       | chip     | key             | meaning | note |
       | M1 Ultra | fp32_fp16       | 32-bit and 16-bit floating-point math counted as one unit. | FP32+FP16 is F32 Utilization plus F16 Utilization. Percent of the peak at the live GPU clock, weighted by the GPU's powered-time share. |
       | M4 Max   | fp32            | The pipe that runs 32-bit floating-point math. A unit's note says what else shares it. | FP32: Instruments' F32 Utilization. Percent of the peak at the live GPU clock, weighted by the GPU's powered-time share. FP16 isn't counted on this chip. Where the chip has F16 Utilization, it is a diagnostic. |
-      | M4 Max   | external_memory | The GPU's reads and writes to memory outside the GPU, potentially device memory: Apple GPUs. It can include cache traffic on work that fits the cache. | GPU Bandwidth, converted from GiB/s to GB/s, divided by 546 GB/s (Apple, https://support.apple.com/en-us/121553, read 2026-12-20; chip data 2026-12-20, embedded) and weighted by the GPU's powered-time share. |
-      | M1 Ultra | external_memory | The GPU's reads and writes to memory outside the GPU, potentially device memory: Apple GPUs. It can include cache traffic on work that fits the cache. | GPU Read Bandwidth plus GPU Write Bandwidth, converted from GiB/s to GB/s, divided by 800 GB/s (Apple, https://support.apple.com/en-us/111900, read 2026-12-20; chip data 2026-12-20, embedded) and weighted by the GPU's powered-time share. |
+      | M4 Max   | external_memory | The GPU's reads and writes to memory outside the GPU, potentially device memory: Apple GPUs. It can include cache traffic on work that fits the cache. | GPU Bandwidth, converted from GiB/s to GB/s, divided by 546 GB/s and weighted by the GPU's powered-time share. |
+      | M1 Ultra | external_memory | The GPU's reads and writes to memory outside the GPU, potentially device memory: Apple GPUs. It can include cache traffic on work that fits the cache. | GPU Read Bandwidth plus GPU Write Bandwidth, converted from GiB/s to GB/s, divided by 800 GB/s and weighted by the GPU's powered-time share. |
 
   # ============================================================================
   # DIAGNOSTICS

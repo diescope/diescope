@@ -149,46 +149,15 @@ unsafe impl Sync for Smi {}
 /// `Ok(None)` means no AMD GPU to read: no `libamd_smi`, or no amdgpu driver.
 static SMI: Mutex<Option<Result<Option<&'static Smi>, String>>> = Mutex::new(None);
 
-/// The names `libamd_smi` goes by, the unversioned one first, then the majors diescope
-/// knows, newest first. A library is taken by the functions it has, not by its number;
-/// `METRICS_TESTED` is the one version gate.
-pub(crate) const SMI_NAMES: &[&str] = &[
-    "libamd_smi.so",
-    "libamd_smi.so.27",
+/// The names ROCm installs `libamd_smi` under, the versions this file matches first.
+const LIB_NAMES: &[&str] = &[
     "libamd_smi.so.26",
     "libamd_smi.so.25",
+    "/opt/rocm/lib/libamd_smi.so.26",
+    "/opt/rocm/lib/libamd_smi.so.25",
+    "libamd_smi.so",
+    "/opt/rocm/lib/libamd_smi.so",
 ];
-
-/// Whether an AMD GPU is there to read, and if so whether `/dev/kfd` is: `/dev/kfd`, or
-/// an AMD display device on the PCI bus under `pci_root` (vendor 0x1002, class 0x03), as
-/// when the driver isn't loaded. `None` when there is none.
-pub(crate) fn amd_gpu_present(kfd: &std::path::Path, pci_root: &std::path::Path) -> Option<bool> {
-    let attr = |dev: &std::path::Path, name: &str| {
-        std::fs::read_to_string(dev.join(name)).unwrap_or_default()
-    };
-    let display = std::fs::read_dir(pci_root).is_ok_and(|mut devs| {
-        devs.any(|d| {
-            let dev = d.map(|d| d.path()).unwrap_or_default();
-            attr(&dev, "vendor").trim() == "0x1002"
-                && attr(&dev, "class").trim().starts_with("0x03")
-        })
-    });
-    (kfd.exists() || display).then(|| kfd.exists())
-}
-
-/// The first of `names` that loads. `Ok(None)` when none does and no AMD GPU is there
-/// (`amd_gpu` is `None`); with one, the loader's errors are the failure, and say whether
-/// `/dev/kfd` exists.
-fn open_lib(names: &[String], amd_gpu: Option<bool>) -> Result<Option<libloading::Library>> {
-    match (crate::collect::open_library(names), amd_gpu) {
-        (Ok(lib), _) => Ok(Some(lib)),
-        (Err(_), None) => Ok(None),
-        (Err(tried), Some(kfd)) => {
-            let kfd = if kfd { "present" } else { "missing" };
-            bail!("libamd_smi not found; /dev/kfd is {kfd}; tried {tried}")
-        }
-    }
-}
 
 /// `(major, minor, release)` from either layout of `amdsmi_version_t`: no year was 26 or
 /// more while the year was there, so 26 and up means the layout without one.
@@ -199,19 +168,23 @@ fn lib_version(v: &Version) -> (u32, u32, u32) {
     }
 }
 
+/// Whether this file's layouts fit `libamd_smi` `major`. In ROCm 6.2 and 6.3
+/// `amdsmi_asic_info_t` is smaller, so its CU count would read 0.
+fn supported_major(major: u32) -> bool {
+    matches!(major, 25 | 26)
+}
+
 /// amd-smi for the life of the process. `Ok(None)` when there's no AMD GPU to read.
 pub(crate) fn smi() -> Result<Option<&'static Smi>> {
     let mut slot = SMI
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let outcome = slot.get_or_insert_with(|| {
-        let rocm = std::env::var("ROCM_PATH").ok();
-        let names = crate::collect::rocm_candidates(SMI_NAMES, rocm.as_deref());
-        let amd_gpu = amd_gpu_present("/dev/kfd".as_ref(), "/sys/bus/pci/devices".as_ref());
-        let lib = match open_lib(&names, amd_gpu) {
-            Ok(Some(lib)) => lib,
-            Ok(None) => return Ok(None),
-            Err(e) => return Err(format!("{e:#}")),
+        let Some(lib) = LIB_NAMES.iter().find_map(|name| {
+            // SAFETY: library initializers have no preconditions.
+            unsafe { libloading::Library::new(*name) }.ok()
+        }) else {
+            return Ok(None);
         };
         match Smi::open(lib) {
             Ok(s) => Ok(s.map(|s| &*Box::leak(Box::new(s)))),
@@ -221,9 +194,9 @@ pub(crate) fn smi() -> Result<Option<&'static Smi>> {
     outcome.clone().map_err(anyhow::Error::msg)
 }
 
-/// The library's version, before `amdsmi_init`: libraries 25 and up answer without it,
-/// and older ones, whose structs differ, answer `NOT_INIT`. `text` is the library's
-/// status-text function, once it is resolved.
+/// Refuses a library whose structs this file doesn't match, before `amdsmi_init`:
+/// libraries 25 and 26 answer without it, and older ones answer `NOT_INIT`. `text` is
+/// the library's status-text function, once it is resolved.
 fn check_version(version: VersionFn, text: Option<StatusTextFn>) -> Result<(u32, u32, u32)> {
     let mut v = Version {
         year_or_major: 0,
@@ -233,10 +206,14 @@ fn check_version(version: VersionFn, text: Option<StatusTextFn>) -> Result<(u32,
     // SAFETY: amd-smi writes one 24-byte `amdsmi_version_t` to the local.
     match unsafe { version(&raw mut v) } {
         SUCCESS => {}
-        NOT_INIT => bail!("libamd_smi is older than ROCm 6.4"),
+        NOT_INIT => bail!("libamd_smi is older than ROCm 6.4; checked: 25, 26"),
         status => bail!(failure(text, status, "amdsmi_get_lib_version")),
     }
-    Ok(lib_version(&v))
+    let version = lib_version(&v);
+    if !supported_major(version.0) {
+        bail!("libamd_smi {} isn't supported; checked: 25, 26", version.0);
+    }
+    Ok(version)
 }
 
 /// amd-smi's description of `status`, when `text` is there and has one.
@@ -258,9 +235,9 @@ fn failure(text: Option<StatusTextFn>, status: Status, what: &str) -> String {
 }
 
 impl Smi {
-    /// Resolves the library's functions, the version first, then initializes amd-smi and
-    /// lists its GPUs. `Ok(None)` when the
-    /// amdgpu driver isn't loaded.
+    /// Resolves the library's version and refuses an unsupported one before looking up
+    /// any other function, then initializes amd-smi and lists its GPUs. `Ok(None)` when
+    /// the amdgpu driver isn't loaded.
     fn open(lib: libloading::Library) -> Result<Option<Self>> {
         let mut smi = Self::load(&|name| {
             // SAFETY: only the address is read; `lib` is kept in the result.
