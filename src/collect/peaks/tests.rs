@@ -52,3 +52,25 @@ fn the_override_beats_the_cache_and_the_cache_beats_the_built_in() {
     );
     assert!(pick(Some(&dir.join("none")), None).is_err());
 }
+
+#[test]
+fn a_row_whose_gbs_is_not_positive_is_refused_naming_the_chip_through_every_input() {
+    let dir = std::env::temp_dir().join(format!("diescope-gbs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("t.json");
+    for bad in ["0", "-1"] {
+        let text = EMBEDDED.replacen("\"gbs\": 546", &format!("\"gbs\": {bad}"), 1);
+        std::fs::write(&file, &text).unwrap();
+        for err in [
+            parse(&text).unwrap_err(),
+            pick(Some(&file), None).unwrap_err(),
+            pick(None, Some(&file)).unwrap_err(),
+        ] {
+            assert!(
+                format!("{err:#}").contains("Apple M4 Max"),
+                "{bad}: {err:#}"
+            );
+        }
+    }
+    assert!(parse(EMBEDDED).is_ok());
+}
