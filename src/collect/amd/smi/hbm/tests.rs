@@ -47,12 +47,12 @@ fn an_untested_minor_reads_umc_and_never_the_metrics_struct() {
 }
 
 #[test]
-fn libraries_25_and_26_0_read_umc_untested() {
+fn libraries_25_26_0_and_27_read_umc_untested() {
     let _g = ONE_AT_A_TIME
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     METRICS_FAIL.store(false, Ordering::SeqCst);
-    for v in [(25, 1, 0), (26, 0, 0)] {
+    for v in [(25, 1, 0), (26, 0, 0), (27, 0, 0)] {
         let r = hbm_reader(hbm_smi(v), 0).expect("umc answers");
         assert_eq!(r.source(), HbmSource::UmcUntested, "{v:?}");
     }

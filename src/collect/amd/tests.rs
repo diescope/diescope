@@ -91,3 +91,25 @@ fn a_sampler_with_no_cu_count_from_amd_smi_names_the_gpu() {
     );
     assert_eq!(cu_count(Some(304), "0000:c1:00.0").unwrap(), 304);
 }
+
+#[test]
+fn an_amd_gpu_is_refused_before_any_library_loads_without_a_capability() {
+    let eff = |hex: &str| Ok(format!("CapEff:\t{hex}\n"));
+    let denied = || Err(std::io::Error::other("denied"));
+    let cases = [
+        (true, eff("0000000000000000"), true),
+        (true, denied(), true),
+        (true, eff("0000004000000000"), false),
+        (true, eff("0000000000200000"), false),
+        (false, denied(), false),
+    ];
+    for (kfd, status, refused) in cases {
+        let loaded = std::cell::Cell::new(false);
+        let load = || {
+            loaded.set(true);
+            Ok(None)
+        };
+        let r = open_with(0, kfd, || status, load);
+        assert_eq!((r.is_err(), loaded.get()), (refused, !refused));
+    }
+}

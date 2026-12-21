@@ -32,6 +32,28 @@ pub(crate) fn load_error(e: libloading::Error) -> anyhow::Error {
     anyhow::Error::msg(load_error_text(&e))
 }
 
+/// The first of `names` that loads from `$ROCM_PATH/lib`, the linker's search, then
+/// `/opt/rocm/lib`; else every try's `path: reason`, joined by "; ".
+pub(crate) fn open_library(names: &[&str]) -> Result<libloading::Library, String> {
+    open_in(std::env::var("ROCM_PATH").ok().as_deref(), names)
+}
+
+fn open_in(rocm: Option<&str>, names: &[&str]) -> Result<libloading::Library, String> {
+    let dirs = rocm
+        .map(|p| format!("{p}/lib/"))
+        .into_iter()
+        .chain([String::new(), "/opt/rocm/lib/".into()]);
+    let mut errors = Vec::new();
+    for name in dirs.flat_map(|d| names.iter().map(move |n| format!("{d}{n}"))) {
+        // SAFETY: library initializers have no preconditions.
+        match unsafe { libloading::Library::new(&name) } {
+            Ok(lib) => return Ok(lib),
+            Err(e) => errors.push(format!("{name}: {}", load_error_text(&e))),
+        }
+    }
+    Err(errors.join("; "))
+}
+
 use anyhow::Result;
 
 /// How a chip note marking the counters as misbehaving begins.
@@ -720,6 +742,16 @@ pub(crate) fn with_engines(layout: &Layout, samples: &mut [Sample], readings: &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_library_is_searched_by_prefix_then_linker_then_default_with_each_reason() {
+        let e = open_in(Some("/r"), &["xa.so", "xa.so.27"]).err().unwrap();
+        let (paths, reasons): (Vec<_>, Vec<_>) =
+            e.split("; ").map(|t| t.split_once(": ").unwrap()).unzip();
+        let want = "/r/lib/xa.so /r/lib/xa.so.27 xa.so xa.so.27 /opt/rocm/lib/xa.so /opt/rocm/lib/xa.so.27";
+        assert_eq!(paths.join(" "), want);
+        assert!(reasons.iter().all(|r| r.contains("xa.so")));
+    }
 
     fn layout() -> Layout {
         Layout {

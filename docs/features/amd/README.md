@@ -32,8 +32,7 @@ diagnostics from rocprofiler-sdk's device counting service.
 - Write the AMD report fields, units, diagnostics and CSV columns defined in
   [02_report.feature](02_report.feature).
 - Write the notes defined in [03_notes.feature](03_notes.feature).
-- Refuse the library versions in
-  [04_version_refusals.feature](04_version_refusals.feature).
+- Name the missing library or function, as [04_library_capability.feature](04_library_capability.feature) defines.
 - Refuse the GPUs, modes and readings in [05_errors.feature](05_errors.feature).
 - Hold only the measured GPU, as the two-GPU scenario in
   [01_run_on_an_mi300x.feature](01_run_on_an_mi300x.feature) defines.
@@ -47,8 +46,7 @@ diagnostics from rocprofiler-sdk's device counting service.
 - [02_report.feature](02_report.feature): the `gpu`, `measurement` and `results`
   fields, the units and diagnostics, the CSV columns, and `view`.
 - [03_notes.feature](03_notes.feature): each note an MI300X run adds to `notes`.
-- [04_version_refusals.feature](04_version_refusals.feature): rocprofiler-sdk and
-  libamd_smi versions, and a missing library.
+- [04_library_capability.feature](04_library_capability.feature): a missing library or function.
 - [05_errors.feature](05_errors.feature): GPUs, modes and readings without a table.
 
 ## Recordings
