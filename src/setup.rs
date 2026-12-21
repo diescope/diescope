@@ -6,6 +6,9 @@ use anyhow::Result;
 use std::fmt::Write as _;
 use std::process::ExitCode;
 pub(crate) mod amd;
+#[cfg(any(target_os = "macos", test))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod apple;
 
 pub(crate) const USAGE: &str = "\
 Usage: diescope setup
@@ -181,7 +184,6 @@ fn exit_code<'a>(lines: impl IntoIterator<Item = &'a Line>) -> ExitCode {
 }
 
 const NVIDIA: &str = "NVIDIA GPU: counters through CUPTI";
-const LATER: &str = "Its checks come in a later version";
 
 #[derive(Debug, PartialEq)]
 enum Vendor {
@@ -204,34 +206,45 @@ fn vendors(nvidia: bool, amd: bool, apple: bool) -> Vec<Vendor> {
 }
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn presence<T>(opened: Result<T>, absent: fn(&anyhow::Error) -> bool) -> Result<bool> {
+fn presence<T>(opened: Result<T>, absent: fn(&anyhow::Error) -> bool) -> Result<Option<T>> {
     match opened {
-        Ok(_) => Ok(true),
-        Err(e) if absent(&e) => Ok(false),
+        Ok(t) => Ok(Some(t)),
+        Err(e) if absent(&e) => Ok(None),
         Err(e) => Err(e.context("couldn't tell whether this Mac has an Apple GPU")),
     }
 }
 
-#[cfg(target_os = "macos")]
-fn apple_present() -> Result<bool> {
-    use crate::collect::apple::{open_gpu, NoAppleGpu};
-    presence(open_gpu(), anyhow::Error::is::<NoAppleGpu>)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn apple_present() -> Result<bool> {
-    Ok(false)
+fn apple_gpu() -> Result<Option<(String, String)>> {
+    #[cfg(target_os = "macos")]
+    {
+        use crate::collect::apple::{open_gpu, NoAppleGpu};
+        let gpu = presence(open_gpu(), anyhow::Error::is::<NoAppleGpu>)?;
+        Ok(gpu.map(|g| {
+            let id = g.device.identity();
+            let macos = id.driver.as_deref().and_then(|d| d.strip_prefix("macOS "));
+            (id.name.clone(), macos.unwrap_or_default().to_string())
+        }))
+    }
+    #[cfg(not(target_os = "macos"))]
+    Ok(None)
 }
 
 pub(crate) fn command() -> Result<ExitCode> {
     let nvidia = std::path::Path::new("/proc/driver/nvidia").exists();
     let amd = std::path::Path::new(crate::collect::amd::kfd::NODES).exists();
-    let sections: Vec<_> = vendors(nvidia, amd, apple_present()?)
+    let apple = apple_gpu()?;
+    let sections: Vec<_> = vendors(nvidia, amd, apple.is_some())
         .iter()
         .map(|v| match v {
             Vendor::Nvidia => (NVIDIA, lines(&probe())),
             Vendor::Amd => (amd::HEADING, amd::section()),
-            Vendor::Apple => ("Apple GPU", vec![Line::ok(LATER)]),
+            #[cfg(target_os = "macos")]
+            Vendor::Apple => {
+                let (gpu, macos) = apple.as_ref().expect("an Apple GPU");
+                (apple::HEADING, apple::section(gpu, macos))
+            }
+            #[cfg(not(target_os = "macos"))]
+            Vendor::Apple => unreachable!("only a Mac has an Apple GPU"),
         })
         .collect();
     for (heading, lines) in &sections {
