@@ -72,7 +72,7 @@ impl DeviceSource for FakeDevice {
     }
 
     fn util_label(&self, _source: UtilSource) -> &'static str {
-        "fake-polls"
+        "amdsmi-polls"
     }
 
     fn util_fallback(&self) -> Option<&'static str> {
