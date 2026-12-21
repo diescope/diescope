@@ -144,10 +144,6 @@ impl<R: Intervals> DeviceSource for Device<R> {
         UTIL_SOURCE
     }
 
-    fn gpu_util_label(&self) -> &'static str {
-        "GPU-Util (IOReport)"
-    }
-
     fn util_fallback(&self) -> Option<&'static str> {
         None
     }

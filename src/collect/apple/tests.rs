@@ -93,14 +93,6 @@ fn the_gpu_is_named_with_its_chip_and_driver() {
 }
 
 #[test]
-fn the_mac_names_gpu_util_for_ioreport() {
-    assert_eq!(
-        scripted(Vec::new()).device.gpu_util_label(),
-        "GPU-Util (IOReport)"
-    );
-}
-
-#[test]
 fn the_mac_opens_chip_counters_that_read_nothing() {
     let gpu = scripted(Vec::new());
     let chip = gpu
