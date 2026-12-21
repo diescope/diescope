@@ -161,11 +161,6 @@ const MEMORY_RW: Unit = memory("GPU Read Bandwidth", Some("GPU Write Bandwidth")
 /// GB/s in one GiB/s.
 const GB_PER_GIB: f64 = 1.073_741_824;
 
-/// Apple's published memory bandwidth, GB/s, for a chip and GPU core count in the table.
-pub(crate) fn published_peak_gbs(chip: Option<&str>, cores: Option<u32>) -> Option<f64> {
-    peaks::embedded().lookup(chip, cores, None).map(|r| r.gbs)
-}
-
 /// The unit for a chip: FP32+FP16 on a checked chip whose counters have both, FP32 alone
 /// otherwise. Only units checked on known work make DIE-Util, so it and its
 /// limiting unit rest on them alone; the other counters

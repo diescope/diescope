@@ -166,11 +166,13 @@ pinned in `rust-toolchain.toml`.
 ## Run
 
 ```
-diescope run [--device N] [--interval-ms N] [--report DIR] -- <command> [args...]
+diescope run [--device N] [--interval-ms N] [--peaks FILE] [--report DIR] -- <command> [args...]
 ```
 
 - `--device N` measures GPU N, numbered as nvidia-smi numbers them. Your program picks
   its own GPU. Set `CUDA_DEVICE_ORDER=PCI_BUS_ID` so CUDA numbers them the same way.
+- `--peaks FILE` reads Apple's published memory bandwidth per chip from FILE instead of the
+  cached or built-in chip data; an invalid FILE stops the run before your command starts.
 - `--interval-ms N` samples every N ms, from 1 to 10. The default is 10. The counters are
   drained once a second and each drain drops its first sample, so longer samples would
   leave more of the run unmeasured.

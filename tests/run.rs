@@ -354,3 +354,23 @@ fn a_record_with_an_l1_verdict_lists_l1_among_the_passes() {
     assert_eq!(block["record"], "w.json");
     let _ = std::fs::remove_dir_all(&data);
 }
+
+#[test]
+fn an_invalid_peaks_file_refuses_before_the_command_runs() {
+    let dir = scratch("peaks");
+    std::fs::create_dir_all(&dir).unwrap();
+    let (bad, marker) = (dir.join("bad.json"), dir.join("ran"));
+    let table = include_str!("../src/collect/apple/chips.json");
+    std::fs::write(&bad, table.replacen("\"schema\": 1", "\"schema\": 2", 1)).unwrap();
+    let args = [
+        "--peaks",
+        bad.to_str().unwrap(),
+        "--",
+        "touch",
+        marker.to_str().unwrap(),
+    ];
+    let o = run(40.0, &args);
+    assert_ne!(o.status.code(), Some(0));
+    assert!(stderr(&o).contains(bad.to_str().unwrap()), "{}", stderr(&o));
+    assert!(!marker.exists());
+}
