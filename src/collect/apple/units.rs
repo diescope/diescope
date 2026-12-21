@@ -18,6 +18,7 @@
 
 use super::xctrace_parse::{Bin, Counter};
 use crate::collect::catalog::{self, UnitKind};
+use crate::collect::peaks;
 use crate::collect::{CounterRow, Layout, Recipe, Sample, UnitInfo};
 use anyhow::{bail, Result};
 use std::collections::HashMap;
@@ -145,70 +146,24 @@ const FP32_ALONE: Unit = Unit {
            Where the chip has F16 Utilization, it is a diagnostic.",
 };
 
-/// A chip and GPU core count with Apple's published memory bandwidth, and the
-/// External memory unit read against it.
-pub(crate) struct Peak {
-    chip: &'static str,
-    cores: u32,
-    pub(crate) gbs: f64,
-    pub(crate) unit: Unit,
+const MEMORY_NOTE: &str = "The counter in GiB/s converted to GB/s, divided by Apple's \
+    published peak (peak_gbs in the recipe) and weighted by the GPU's powered-time share.";
+
+#[rustfmt::skip]
+const fn memory(counter: &'static str, plus: Option<&'static str>) -> Unit {
+    let (name, kind) = ("External memory", &catalog::EXTERNAL_MEMORY);
+    Unit { counter, plus, name, kind, note: MEMORY_NOTE }
 }
 
-macro_rules! peak {
-    ($chip:literal, $cores:literal, $gbs:literal, $counter:literal, $plus:expr, $lead:literal) => {
-        Peak {
-            chip: $chip,
-            cores: $cores,
-            gbs: $gbs as f64,
-            unit: Unit {
-                counter: $counter,
-                plus: $plus,
-                name: "External memory",
-                kind: &catalog::EXTERNAL_MEMORY,
-                note: concat!(
-                    $lead,
-                    ", converted from GiB/s to GB/s, divided by ",
-                    $gbs,
-                    " GB/s and weighted by the GPU's powered-time share."
-                ),
-            },
-        }
-    };
-}
-
-const PEAKS: &[Peak] = &[
-    // apple.com/newsroom/2024/10 and support.apple.com/121553: 546GB/s, 40-core
-    peak!(
-        "Apple M4 Max",
-        40,
-        546,
-        "GPU Bandwidth",
-        None,
-        "GPU Bandwidth"
-    ),
-    // apple.com/newsroom/2022/03 M1 Ultra release: "800GB/s" memory bandwidth
-    peak!(
-        "Apple M1 Ultra",
-        48,
-        800,
-        "GPU Read Bandwidth",
-        Some("GPU Write Bandwidth"),
-        "GPU Read Bandwidth plus GPU Write Bandwidth"
-    ),
-];
+const MEMORY_BW: Unit = memory("GPU Bandwidth", None);
+const MEMORY_RW: Unit = memory("GPU Read Bandwidth", Some("GPU Write Bandwidth"));
 
 /// GB/s in one GiB/s.
 const GB_PER_GIB: f64 = 1.073_741_824;
 
 /// Apple's published memory bandwidth, GB/s, for a chip and GPU core count in the table.
 pub(crate) fn published_peak_gbs(chip: Option<&str>, cores: Option<u32>) -> Option<f64> {
-    peak_for(chip, cores).map(|p| p.gbs)
-}
-
-fn peak_for(chip: Option<&str>, cores: Option<u32>) -> Option<&'static Peak> {
-    PEAKS
-        .iter()
-        .find(|p| Some(p.chip) == chip && Some(p.cores) == cores)
+    peaks::embedded().lookup(chip, cores, None).map(|r| r.gbs)
 }
 
 /// The unit for a chip: FP32+FP16 on a checked chip whose counters have both, FP32 alone
@@ -475,8 +430,11 @@ pub(crate) fn layout_for(
         return None;
     }
     let mut units = vec![(unit_for(counters, family, chip), None)];
-    let peak = peak_for(chip, cores).filter(|p| has(p.unit.counter) && p.unit.plus.is_none_or(has));
-    units.extend(peak.map(|p| (&p.unit, Some(p.gbs))));
+    let row = peaks::embedded().lookup(chip, cores, None);
+    let unit = [&MEMORY_BW, &MEMORY_RW]
+        .into_iter()
+        .find(|u| has(u.counter) && u.plus.is_none_or(has));
+    units.extend(row.zip(unit).map(|(r, u)| (u, Some(r.gbs))));
     // A summed unit's parts replace FP16; one LLC counter has two chip names.
     let parts: &[(&str, &str, &str)] = if units[0].0.plus.is_some() {
         &[FP32_PART, FP16_PART]
