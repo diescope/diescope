@@ -5,6 +5,10 @@ fn facts() -> Facts {
         nodes: 1,
         access: Line::ok("open"),
         smi: Ok("libamd_smi 26".into()),
+        table: Ok("table".into()),
+        sdk: Ok("sdk".into()),
+        hsa: Ok("hsa".into()),
+        status: "CapEff:\t0000004000000000\n".into(),
     }
 }
 
@@ -14,14 +18,23 @@ fn a_ready_machine_passes_and_each_failure_names_its_fix() {
     let bad = lines(Facts {
         nodes: 0,
         smi: Err("libamd_smi not found".into()),
+        table: Err("no table".into()),
+        sdk: Err("sdk: libdw.so.1".into()),
+        hsa: Err("hsa".into()),
+        status: String::new(),
         ..facts()
     });
+    let (none, one) = (vec![], vec![None, Some("no table".to_string())]);
+    assert_eq!(table(none), Err("libamd_smi lists no GPU".into()));
+    assert_eq!(table(one), Err("no table".into()));
+    assert!(table(vec![None]).is_ok());
+    let want = [DRIVER, ROCM, TABLE, SDK, SDK, CAP_FIX];
     let got: Vec<_> = bad
         .iter()
         .filter(|l| !l.ok)
         .map(|l| l.fix.as_deref())
         .collect();
-    assert_eq!(got, [Some(DRIVER), Some(ROCM)]);
+    assert_eq!(got, want.map(Some));
 }
 
 #[test]
