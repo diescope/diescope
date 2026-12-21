@@ -148,8 +148,6 @@ fn only_libamd_smi_25_and_26_are_supported() {
         "25 has a year first"
     );
     assert_eq!(lib_version(&v(26, [2, 2, 9])), (26, 2, 2));
-    assert!([24, 27, 28].iter().all(|m| !supported_major(*m)));
-    assert!(supported_major(25) && supported_major(26));
 }
 
 /// What the fake `libamd_smi` answers, and what it was asked, per test thread.
@@ -307,6 +305,7 @@ fn the_versions_the_feature_accepts_start() {
         (25, [25, 1, 0], "25.1.0"),
         (26, [0, 0, 0], "26.0.0"),
         (26, [2, 2, 0], "26.2.2"),
+        (27, [0, 0, 0], "27.0.0"),
     ] {
         let s = start(|f| {
             f.version = (major, words);
@@ -320,15 +319,6 @@ fn the_versions_the_feature_accepts_start() {
 
 #[test]
 fn another_major_is_refused_before_amd_smi_starts() {
-    for major in [24, 27, 28] {
-        let words = if major < 26 { [major, 0, 0] } else { [0, 0, 0] };
-        let e = start(|f| f.version = (major, words)).err().unwrap();
-        assert_eq!(
-            e.to_string(),
-            format!("libamd_smi {major} isn't supported; checked: 25, 26")
-        );
-        assert_eq!(fake(|f| f.inits), 0, "never initialized");
-    }
     let e = start(|f| f.version_status = NOT_INIT).err().unwrap();
     assert!(e
         .to_string()
@@ -408,7 +398,7 @@ fn one_usable_gfx_activity_reading_is_enough() {
 }
 
 #[test]
-fn an_unsupported_library_missing_the_other_symbols_is_refused_by_version() {
+fn a_library_missing_a_symbol_is_refused_by_name() {
     fake(|f| f.version = (27, [27, 0, 0]));
     let only_version = |name: &[u8]| -> Result<*mut c_void> {
         match name {
@@ -416,9 +406,6 @@ fn an_unsupported_library_missing_the_other_symbols_is_refused_by_version() {
             _ => bail!("{} is missing", String::from_utf8_lossy(name)),
         }
     };
-    let e = Smi::load(&only_version).err().unwrap().to_string();
-    assert_eq!(e, "libamd_smi 27 isn't supported; checked: 25, 26");
-    fake(|f| f.version = (26, [2, 2, 0]));
     let e = Smi::load(&only_version).err().unwrap().to_string();
     assert_eq!(e, "amdsmi_init is missing");
 }

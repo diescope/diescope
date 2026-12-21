@@ -45,7 +45,22 @@ pub(crate) fn location(bus_id: &str) -> Result<(u32, u32)> {
 /// Only the AMD GPU at amd-smi index `index`. `None` when there's no `libamd_smi` or no
 /// amdgpu driver, so no AMD GPU to open.
 pub(crate) fn open(index: u32) -> Result<Option<Gpu>> {
-    let Some(s) = smi::smi()? else {
+    let kfd = std::path::Path::new("/dev/kfd").exists();
+    let status = || std::fs::read_to_string("/proc/self/status");
+    open_with(index, kfd, status, smi::smi)
+}
+
+/// `open`, refusing a `/dev/kfd` process without the counters' capability before any load.
+fn open_with(
+    index: u32,
+    kfd: bool,
+    status: impl FnOnce() -> std::io::Result<String>,
+    load_smi: impl FnOnce() -> Result<Option<&'static smi::Smi>>,
+) -> Result<Option<Gpu>> {
+    if kfd {
+        crate::setup::amd::counters_closed(&status().unwrap_or_default())?;
+    }
+    let Some(s) = load_smi()? else {
         return Ok(None);
     };
     crate::collect::open_one(s.gpu_count(), index, |i| open_device(s, i)).map(Some)
