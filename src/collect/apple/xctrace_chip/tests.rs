@@ -227,7 +227,7 @@ fn the_recorded_bin_becomes_one_sample_weighted_by_the_powered_fraction() {
         (read.start_ns + 1_000_000_000, read.start_ns + 1_100_000_000)
     );
     let expect = (mean_of(&read, "F32 Utilization") + mean_of(&read, "F16 Utilization")) * 0.5;
-    assert_eq!(layout.chip_units, ["FP32+FP16"]);
+    assert_eq!(layout.chip_units, ["FP32+FP16", "External memory"]);
     assert!(
         (s.values[0] - expect).abs() < 1e-9,
         "{} vs {expect}",
