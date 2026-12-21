@@ -311,16 +311,23 @@ fn the_save_note_says_which_save_it_was() {
 }
 
 #[test]
+fn a_cut_export_is_noted_from_when_the_counters_started() {
+    let mut read = export_only(values()).unwrap();
+    let window = (read.start_ns - 1_000_000_000, read.start_ns + 2_000_000_000);
+    assert!(converted(&read, 1.0, window).2.notes.is_empty());
+    read.binned.cut_at_ns = Some(1_500_000_000);
+    assert_eq!(
+        converted(&read, 1.0, window).2.notes,
+        ["Export read to 2.5 s, the rest left out: distinct values over 256 MiB"]
+    );
+}
+
+#[test]
 fn late_and_malformed_rows_are_noted_in_the_features_words() {
     let b = Binned {
-        bins: Vec::new(),
-        skipped_rows: 0,
-        duplicate_rows: 0,
-        bad_ring_rows: 0,
         reused_index_rows: 5,
         reused_samples: 3,
-        missed_refs: 0,
-        accelerators: Default::default(),
+        ..Default::default()
     };
     assert_eq!(
         reused_note(&b),
