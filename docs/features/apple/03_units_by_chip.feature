@@ -54,6 +54,13 @@ Feature: Units by Chip on a Mac
     Then "results.units" holds the compute unit only
     And "results.memory_util_pct" is null
 
+  @core @validation
+  Scenario: A "--peaks" file that is not chip data refuses the run
+    When "diescope run --peaks FILE" is given a file that is missing, is not JSON, or has no
+      "schema" of 1
+    Then the run refuses before the command starts
+    And the error names the path
+
   # Proposed: every note below, trimmed to what the unit reads.
   # main's catalog lacks "fp32_fp16" and "external_memory" until the Apple PR adds them,
   # so main writes their "meaning" as null today.

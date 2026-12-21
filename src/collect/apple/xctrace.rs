@@ -261,7 +261,7 @@ fn export_to(
 }
 
 /// The cache folder: `$XDG_CACHE_HOME/diescope`, else ~/.cache/diescope, as bench uses.
-fn cache_dir() -> Option<PathBuf> {
+pub(crate) fn cache_dir() -> Option<PathBuf> {
     cache_dir_in(std::env::var_os("XDG_CACHE_HOME"), std::env::var_os("HOME"))
 }
 

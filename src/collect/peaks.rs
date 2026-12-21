@@ -1,7 +1,8 @@
 #![allow(dead_code)]
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use serde::Deserialize;
 use std::collections::HashSet;
+use std::path::Path;
 use std::sync::OnceLock;
 
 #[derive(Debug, Deserialize)]
@@ -35,6 +36,9 @@ pub(crate) struct Table {
 
 pub(crate) fn parse(text: &str) -> Result<Table> {
     let t: Table = serde_json::from_str(text).context("not a chip table")?;
+    if t.schema != 1 {
+        bail!("schema {} is not 1", t.schema);
+    }
     let mut seen = HashSet::new();
     let key = |r: &Row| (r.chip.clone(), r.cores, r.memory_gb);
     if let Some(r) = t.rows.iter().find(|r| !seen.insert(key(r))) {
@@ -43,9 +47,30 @@ pub(crate) fn parse(text: &str) -> Result<Table> {
     Ok(t)
 }
 
+const EMBEDDED: &str = include_str!("apple/chips.json");
+static ACTIVE: OnceLock<Table> = OnceLock::new();
+
 pub(crate) fn embedded() -> &'static Table {
-    static T: OnceLock<Table> = OnceLock::new();
-    T.get_or_init(|| parse(include_str!("apple/chips.json")).expect("chips.json is valid"))
+    ACTIVE.get_or_init(|| parse(EMBEDDED).expect("chips.json is valid"))
+}
+
+pub(crate) fn activate(table: Table) {
+    let _ = ACTIVE.set(table);
+}
+
+pub(crate) fn pick(over: Option<&Path>, cache: Option<&Path>) -> Result<Table> {
+    if let Some(path) = over {
+        let read = std::fs::read_to_string(path).map_err(anyhow::Error::from);
+        let table = read.and_then(|text| parse(&text));
+        return table.map_err(|e| anyhow!("--peaks file {}: {e:#}", path.display()));
+    }
+    let built_in = parse(EMBEDDED)?;
+    let cached = cache.and_then(|p| std::fs::read_to_string(p).ok());
+    let newer = |t: &Table| t.version >= built_in.version;
+    Ok(cached
+        .and_then(|t| parse(&t).ok())
+        .filter(newer)
+        .unwrap_or(built_in))
 }
 
 impl Table {
