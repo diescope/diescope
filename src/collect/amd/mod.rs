@@ -121,7 +121,7 @@ fn spawn_chip(
 
 /// Why this GPU has no table, if it has none: another part, or an MI300X-named GPU with
 /// another PCI device ID, or one whose device ID amd-smi couldn't read.
-fn refusal(arch: Option<&str>, name: &str, device_id: Option<u64>) -> Option<String> {
+pub(crate) fn refusal(arch: Option<&str>, name: &str, device_id: Option<u64>) -> Option<String> {
     if !units::has_table(arch, name) {
         return Some(format!("no AMD counter table for {name}; table: MI300X"));
     }
