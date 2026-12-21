@@ -5,6 +5,7 @@ use crate::collect::nvidia::CuptiFound;
 use anyhow::Result;
 use std::fmt::Write as _;
 use std::process::ExitCode;
+pub(crate) mod amd;
 
 pub(crate) const USAGE: &str = "\
 Usage: diescope setup
@@ -143,12 +144,15 @@ fn probe() -> Facts {
 /// Whether the effective capabilities in /proc/self/status's text include `CAP_SYS_ADMIN`
 /// (bit 21). Root without it, as in a container that dropped it, can't read counters.
 fn has_cap_sys_admin(status: &str) -> bool {
-    const CAP_SYS_ADMIN: u32 = 21;
+    has_cap(status, 21)
+}
+
+fn has_cap(status: &str, bit: u32) -> bool {
     status
         .lines()
         .find_map(|l| l.strip_prefix("CapEff:"))
         .and_then(|hex| u64::from_str_radix(hex.trim(), 16).ok())
-        .is_some_and(|caps| caps >> CAP_SYS_ADMIN & 1 == 1)
+        .is_some_and(|caps| caps >> bit & 1 == 1)
 }
 
 fn render(lines: &[Line]) -> String {

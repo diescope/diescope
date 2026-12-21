@@ -24,12 +24,13 @@ const AGENT_NUM_XCC: usize = 68;
 const AGENT_LOCATION_ID: usize = 108;
 const AGENT_DOMAIN: usize = 112;
 const COUNTER_INFO_SIZE: usize = 88;
+const COUNTER_INFO_BUF: usize = 256;
 const COUNTER_INFO_NAME: usize = 16;
 const COUNTER_INFO_INSTANCES: usize = 72;
 
 /// A `rocprofiler_counter_info_v1_t`'s bytes, aligned as its pointers and u64s need.
 #[repr(C, align(8))]
-struct InfoBuf([u8; COUNTER_INFO_SIZE]);
+struct InfoBuf([u8; COUNTER_INFO_BUF]);
 
 /// `rocprofiler_counter_record_t`: 40 bytes, the instance ID and the value first.
 #[repr(C)]
@@ -302,7 +303,7 @@ pub(super) fn supported(s: &Sdk, agent: u64) -> Result<Vec<(String, u64, u64)>> 
     )?;
     let mut out = Vec::new();
     for id in ids {
-        let mut info = InfoBuf([0u8; COUNTER_INFO_SIZE]);
+        let mut info = InfoBuf([0u8; COUNTER_INFO_BUF]);
         info.0[..8].copy_from_slice(&(COUNTER_INFO_SIZE as u64).to_ne_bytes());
         check(
             s,
@@ -330,54 +331,16 @@ pub(super) fn supported(s: &Sdk, agent: u64) -> Result<Vec<(String, u64, u64)>> 
     Ok(out)
 }
 
-/// The libraries ROCm installs, by soname, then in ROCm's default prefix.
-const SDK_NAMES: &[&str] = &[
-    "librocprofiler-sdk.so.1",
-    "/opt/rocm/lib/librocprofiler-sdk.so.1",
-];
-const HSA_NAMES: &[&str] = &[
-    "libhsa-runtime64.so.1",
-    "/opt/rocm/lib/libhsa-runtime64.so.1",
-];
-
-/// The rocprofiler-sdk versions whose struct layouts were checked on a running MI300X:
-/// 1.1.0 (ROCm 7.2.4). The recorded 1.1.0 layout is in `amd/testdata/rocprof-abi.txt`, and
-/// a test checks this file's constants against it. The recorded MI300X counter runs all
-/// used 1.1.0 and no other version.
-/// Matched exactly, patch included.
-const TESTED_VERSIONS: &[(u32, u32, u32)] = &[(1, 1, 0)];
-
-/// Refuses a rocprofiler-sdk version whose layouts weren't checked.
-fn check_version(v: (u32, u32, u32)) -> Result<()> {
-    if TESTED_VERSIONS.contains(&v) {
-        return Ok(());
+fn open_lib(soname: &str) -> Result<&'static libloading::Library> {
+    match crate::collect::open_library(&[soname]) {
+        Ok(l) => Ok(Box::leak(Box::new(l))),
+        Err(tried) => bail!("{soname} not found; tried {tried}"),
     }
-    let tested: Vec<String> = TESTED_VERSIONS
-        .iter()
-        .map(|(a, b, c)| format!("{a}.{b}.{c}"))
-        .collect();
-    bail!(
-        "rocprofiler-sdk {}.{}.{} isn't supported; checked: {}",
-        v.0,
-        v.1,
-        v.2,
-        tested.join(", ")
-    )
-}
-
-fn open_lib(names: &[&str]) -> Result<&'static libloading::Library> {
-    for n in names {
-        if let Ok(l) = unsafe { libloading::Library::new(*n) } {
-            return Ok(Box::leak(Box::new(l)));
-        }
-    }
-    bail!("{} not found", names[0])
 }
 
 type GetVersion = unsafe extern "C" fn(*mut u32, *mut u32, *mut u32) -> Status;
 
-/// Resolves the SDK through `lookup`: its version first, refused before any other symbol
-/// is looked up, since an untested release may have dropped or changed them.
+/// Resolves the SDK through `lookup`: its version, then every function diescope calls.
 fn load_sdk(lookup: &dyn Fn(&[u8]) -> Result<*mut c_void>) -> Result<(Sdk, (u32, u32, u32))> {
     let get_version: GetVersion = unsafe { sym(lookup, b"rocprofiler_get_version")? };
     let (mut major, mut minor, mut patch) = (0u32, 0u32, 0u32);
@@ -386,7 +349,6 @@ fn load_sdk(lookup: &dyn Fn(&[u8]) -> Result<*mut c_void>) -> Result<(Sdk, (u32,
         bail!("rocprofiler_get_version failed with status {status}");
     }
     let version = (major, minor, patch);
-    check_version(version)?;
     let s = unsafe {
         Sdk {
             force_configure: sym(lookup, b"rocprofiler_force_configure")?,
@@ -412,10 +374,9 @@ fn load_sdk(lookup: &dyn Fn(&[u8]) -> Result<*mut c_void>) -> Result<(Sdk, (u32,
     Ok((s, version))
 }
 
-/// The SDK's version as a run would accept it: the library found and the version gate
-/// passed, with no tool registered and HSA not started.
+/// The SDK's version as a run reads it, with no tool registered and HSA not started.
 pub(crate) fn probe() -> Result<String> {
-    let lib = open_lib(SDK_NAMES)?;
+    let lib = open_lib("librocprofiler-sdk.so.1")?;
     let (_, (major, minor, patch)) = load_sdk(&|name| {
         // SAFETY: only the address is read; the library is leaked.
         Ok(unsafe {
@@ -429,7 +390,7 @@ pub(crate) fn probe() -> Result<String> {
 /// Loads the SDK, registers the tool, and starts HSA, for the GPU at PCI `location`.
 /// Once per process.
 pub(super) fn load(domain: u32, location: u32, bus_id: &str) -> Result<(u64, u64, String)> {
-    let sdk_lib = open_lib(SDK_NAMES)?;
+    let sdk_lib = open_lib("librocprofiler-sdk.so.1")?;
     let (s, (major, minor, patch)) = load_sdk(&|name| {
         Ok(unsafe {
             *sdk_lib
@@ -439,7 +400,7 @@ pub(super) fn load(domain: u32, location: u32, bus_id: &str) -> Result<(u64, u64
     })?;
     let version = format!("{major}.{minor}.{patch}");
     let hsa_init: unsafe extern "C" fn() -> u32 = *unsafe {
-        open_lib(HSA_NAMES)?
+        open_lib("libhsa-runtime64.so.1")?
             .get(b"hsa_init")
             .map_err(crate::collect::load_error)?
     };
