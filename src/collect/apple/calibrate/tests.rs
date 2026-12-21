@@ -1365,3 +1365,8 @@ fn the_edge_reads_rows_so_the_window_rule_cannot_move_it() {
     assert_eq!(edge.numbers["edge_bin_start_s"], 5.546536);
     assert_eq!(edge.numbers["level_samples"], 4819.0);
 }
+
+#[test]
+fn two_folders_made_in_the_same_clock_tick_get_different_names() {
+    assert_ne!(TempDir::name_at(7), TempDir::name_at(7));
+}

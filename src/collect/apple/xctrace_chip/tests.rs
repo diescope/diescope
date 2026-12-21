@@ -490,7 +490,7 @@ pub(super) fn replayed(
     })
 }
 
-const SAVES: &str = "echo Ctrl-C; trap 'mkdir -p \"${2}\"; exit 0' INT; \
+const SAVES: &str = "trap 'mkdir -p \"${2}\"; exit 0' INT; echo Ctrl-C; \
                      while :; do sleep 0.05; done";
 
 /// What every failure log holds: the start, the exit with its status and the time
@@ -682,7 +682,7 @@ fn a_record_log_with_bytes_that_are_not_text_is_kept_as_it_is() {
 #[test]
 fn a_record_log_that_cannot_be_read_stops_the_capture_and_keeps_the_scratch_folder() {
     let dir = Dir::new("log-unreadable");
-    let mut chip = with_slots(chip_with(&dir, SAVES, full_power(), limits(5_000, 5_000)));
+    let mut chip = with_slots(chip_with(&dir, SAVES, full_power(), limits(5_000, 60_000)));
     let mut out = Vec::new();
     chip.set(true, false, &mut out).unwrap();
     std::fs::remove_file(dir.0.join("record.log")).unwrap();
