@@ -1,5 +1,5 @@
 use super::{cause, has_cap, has_cap_sys_admin, Line, Probe};
-use crate::collect::amd::{kfd, smi};
+use crate::collect::amd::{kfd, refusal, rocprof, smi};
 use std::path::Path;
 
 pub(crate) const NEEDS_CAP: &str = "Counters need CAP_PERFMON or root (rocprofiler-sdk's device \
@@ -17,11 +17,19 @@ pub(super) const HEADING: &str =
     "AMD GPU: counters through rocprofiler-sdk, GPU-Util through amd-smi";
 const DRIVER: &str = "Install the amdgpu driver (part of ROCm), then reboot";
 const ROCM: &str = "Install ROCm 6.4 or newer, or export ROCM_PATH=/path/to/rocm";
+const TABLE: &str = "Diescope has a counter table for the MI300X (SPX mode) only";
+const SDK: &str = "Install ROCm's rocprofiler-sdk and HSA runtime, or export \
+     ROCM_PATH=/path/to/rocm\nIf the error names libdw.so.1, install elfutils, the \
+     package that ships libdw";
 
 struct Facts {
     nodes: usize,
     access: Line,
     smi: Probe<String>,
+    table: Probe<String>,
+    sdk: Probe<String>,
+    hsa: Probe<String>,
+    status: String,
 }
 
 fn check(r: Probe<String>, fix: &str) -> Line {
@@ -29,12 +37,20 @@ fn check(r: Probe<String>, fix: &str) -> Line {
 }
 
 fn lines(f: Facts) -> Vec<Line> {
-    let n = f.nodes;
-    let nodes = match n {
+    let nodes = match f.nodes {
         0 => Err("No AMD GPU in the amdgpu driver's topology".into()),
-        _ => Ok(format!("GPUs in the amdgpu driver's topology: {n}")),
+        n => Ok(format!("GPUs in the amdgpu driver's topology: {n}")),
     };
-    vec![check(nodes, DRIVER), f.access, check(f.smi, ROCM)]
+    let caps = counters_closed(&f.status).map(|()| "Counters open: CAP_PERFMON or root".into());
+    vec![
+        check(nodes, DRIVER),
+        f.access,
+        check(f.smi, ROCM),
+        check(f.table, TABLE),
+        check(f.sdk, SDK),
+        check(f.hsa, SDK),
+        check(caps.map_err(|_| NEEDS_CAP.into()), CAP_FIX),
+    ]
 }
 
 fn access(dev: &Path, open: impl Fn(&Path) -> bool) -> Line {
@@ -61,7 +77,42 @@ fn access(dev: &Path, open: impl Fn(&Path) -> bool) -> Line {
     }
 }
 
+fn table(whys: Vec<Option<String>>) -> Probe<String> {
+    if whys.is_empty() {
+        return Err("libamd_smi lists no GPU".into());
+    }
+    whys.into_iter()
+        .flatten()
+        .next()
+        .map_or(Ok("GPU counter table: MI300X".into()), Err)
+}
+
+fn listed() -> (Probe<String>, Probe<String>) {
+    let s = match smi::smi() {
+        Ok(Some(s)) => s,
+        Ok(None) => {
+            return (
+                Err("libamd_smi lists no AMD GPU".into()),
+                Err("no GPU listed".into()),
+            )
+        }
+        Err(e) => return (Err(format!("{e:#}")), Err("libamd_smi did not load".into())),
+    };
+    let whys = (0..s.gpu_count()).map(|i| match smi::AmdSmiDevice::new(s, i) {
+        Err(e) => Some(format!("GPU {i}: {e:#}")),
+        Ok(d) => {
+            let id = crate::collect::DeviceSource::identity(&d);
+            refusal(id.architecture.as_deref(), &id.name, d.device_id())
+        }
+    });
+    (
+        Ok(format!("libamd_smi {}", s.version_text())),
+        table(whys.collect()),
+    )
+}
+
 pub(super) fn section() -> Vec<Line> {
+    let (smi, table) = listed();
     lines(Facts {
         nodes: kfd::gpus(Path::new(kfd::NODES)).len(),
         access: access(Path::new("/dev"), |p| {
@@ -69,11 +120,15 @@ pub(super) fn section() -> Vec<Line> {
                 // SAFETY: access(2) reads only the NUL-terminated path.
                 .is_ok_and(|c| unsafe { libc::access(c.as_ptr(), libc::R_OK | libc::W_OK) == 0 })
         }),
-        smi: match smi::smi() {
-            Ok(Some(s)) => Ok(format!("libamd_smi {}", s.version_text())),
-            Ok(None) => Err("libamd_smi lists no AMD GPU".into()),
-            Err(e) => Err(format!("{e:#}")),
-        },
+        smi,
+        table,
+        sdk: rocprof::sdk_version()
+            .map(|v| format!("rocprofiler-sdk {v}"))
+            .map_err(|e| format!("{e:#}")),
+        hsa: crate::collect::open_library(&["libhsa-runtime64.so.1"])
+            .map(|_| "libhsa-runtime64 loads".into())
+            .map_err(|e| format!("libhsa-runtime64 not found; tried {e}")),
+        status: std::fs::read_to_string("/proc/self/status").unwrap_or_default(),
     })
 }
 
