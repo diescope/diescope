@@ -166,7 +166,7 @@ fn profiling_text() {
 
 #[test]
 fn output_and_exit_codes() {
-    let out = render(&lines(&ok_facts()));
+    let out = render(NVIDIA, &lines(&ok_facts()));
     assert_eq!(
         out,
         "NVIDIA GPU: counters through CUPTI\n\
@@ -182,7 +182,7 @@ fn a_multi_line_fix_is_indented_under_its_first_line() {
         params: Some("RmProfilingAdminOnly: 1\n".into()),
         ..ok_facts()
     });
-    let out = render(&l);
+    let out = render(NVIDIA, &l);
     assert!(
         out.contains(
             "  fix:     Add this line to /etc/modprobe.d/nvidia-profiling.conf:\n\
@@ -190,4 +190,27 @@ fn a_multi_line_fix_is_indented_under_its_first_line() {
         ),
         "{out}"
     );
+}
+
+#[test]
+fn sections_follow_the_drivers_present() {
+    use Vendor::*;
+    for (found, want) in [
+        ((false, true, false), vec![Amd]),
+        ((true, true, true), vec![Nvidia, Amd, Apple]),
+        ((false, false, false), vec![Nvidia]),
+    ] {
+        assert_eq!(vendors(found.0, found.1, found.2), want);
+    }
+}
+
+#[test]
+fn two_sections_print_in_turn_and_one_failure_fails_the_run() {
+    let (ok, bad) = ([Line::ok("a")], [Line::missing("b", "fix b")]);
+    let out = render("One", &ok) + &render("Two", &bad);
+    assert_eq!(
+        out,
+        "One\n  ok       a\nTwo\n  missing  b\n  fix:     fix b\n"
+    );
+    assert_eq!(exit_code(ok.iter().chain(&bad)), ExitCode::FAILURE);
 }
