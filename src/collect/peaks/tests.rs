@@ -31,3 +31,24 @@ fn the_missing_note_names_the_chip_and_both_fixes() {
         assert!(note.contains(s), "{note}");
     }
 }
+
+#[test]
+fn the_override_beats_the_cache_and_the_cache_beats_the_built_in() {
+    let dir = std::env::temp_dir().join(format!("diescope-peaks-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (over, cache) = (dir.join("over.json"), dir.join("cache.json"));
+    let version = |v: &str| EMBEDDED.replacen("\"version\": \"", &format!("\"version\": \"{v}"), 1);
+    std::fs::write(&over, version("over-")).unwrap();
+    std::fs::write(&cache, version("9999-")).unwrap();
+    assert_eq!(
+        pick(Some(&over), Some(&cache)).unwrap().version,
+        "over-2026-12-20"
+    );
+    assert_eq!(pick(None, Some(&cache)).unwrap().version, "9999-2026-12-20");
+    std::fs::write(&cache, version("0000-")).unwrap();
+    assert_eq!(
+        pick(None, Some(&cache)).unwrap().version,
+        embedded().version
+    );
+    assert!(pick(Some(&dir.join("none")), None).is_err());
+}
