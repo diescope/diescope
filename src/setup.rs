@@ -230,7 +230,7 @@ pub(crate) fn command() -> Result<ExitCode> {
         .iter()
         .map(|v| match v {
             Vendor::Nvidia => (NVIDIA, lines(&probe())),
-            Vendor::Amd => ("AMD GPU", vec![Line::ok(LATER)]),
+            Vendor::Amd => (amd::HEADING, amd::section()),
             Vendor::Apple => ("Apple GPU", vec![Line::ok(LATER)]),
         })
         .collect();
