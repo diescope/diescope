@@ -126,8 +126,13 @@ chips' unit tables are checked against CUPTI's own answers for each chip, which 
     Your command still runs as you, without it. Installing the binary again removes it.
   - Root: `sudo "$(command -v diescope)" run -- <command>`. Your command runs as root too.
 
+- AMD: Linux, an MI300X in SPX mode, ROCm's amd-smi and rocprofiler-sdk, and `CAP_PERFMON`
+  or root.
+- Apple: an Apple silicon Mac. GPU-Util needs nothing more; `--counters xctrace` needs full
+  Xcode.
+
 `diescope setup` checks each of these and prints the fix for anything missing. It changes
-nothing.
+nothing except the chip data it downloads into `~/.cache/diescope` on a Mac.
 
 ## Install
 

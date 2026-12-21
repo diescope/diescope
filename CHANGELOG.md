@@ -2,6 +2,16 @@
 
 Release numbers move at milestones. `diescope --version` prints the release number. Before 1.0, the middle number moves when results could change or reports gain fields (method version, report schema, unit tables, a new vendor or run mode). The last number moves for fixes that change neither.
 
+## 0.6.1 (2026-12-21)
+
+Fixes for AMD and Apple runs and for `setup`. `report.json` stays schema 1.
+
+- The run summary names the tool behind GPU-Util from its source: `GPU-Util (nvidia-smi)`, `(amd-smi)` or `(IOReport)`. NVIDIA runs read from NVML polling are labelled `nvidia-smi` too.
+- AMD: `run` accepts any ROCm libamd_smi and rocprofiler-sdk that has the functions it needs, not only the versions it was tested on. When a library does not load, the error names each path tried and why. `ROCM_PATH` is searched first. `run` and `calibrate` refuse at start without `CAP_PERFMON` or root, with the fix line `diescope setup` prints. Without the capability the shader counters read zero, and the report looked like a measurement.
+- Apple, with `--counters xctrace`: reaching the parser's 256 MiB storage limit keeps complete bins before the cut. A note gives the cut time and unread row count.
+- Apple: memory bandwidth and FP16 evidence are chip data. `run --peaks FILE` reads your own, a table `diescope setup` fetched replaces the built-in one when it is newer, and a bad file or row is refused with its path. `calibrate` judges against the recorded peak. A configuration without a matching row has no External memory unit and gets a note.
+- `diescope setup` prints one section per vendor whose driver is present: NVIDIA as before, seven AMD checks, and on a Mac five Apple checks and the fetch of the chip data. Each failed check prints the fix.
+
 ## 0.6.0 (2026-12-18)
 
 `run` now measures AMD MI300X and Apple GPUs as well as NVIDIA, under the same `report.json` schema 1.
