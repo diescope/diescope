@@ -737,7 +737,7 @@ fn apple_table(_: &Identity) -> Option<String> {
 fn apple_table(id: &Identity) -> Option<String> {
     let chip = apple::units::chip_of(&id.name)?;
     let checked = apple::units::checked(id.architecture.as_deref(), Some(chip));
-    Some(checked.map_or("xctrace", |c| c.key).to_string())
+    Some(checked.map_or("xctrace", |c| c.key.as_str()).to_string())
 }
 
 /// Opens device `index` of `count`, and no other.
