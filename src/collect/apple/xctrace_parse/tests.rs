@@ -729,3 +729,18 @@ fn a_typed_table_refuses_a_row_cut_short_naming_the_counter_and_field() {
         assert!(e.contains(field), "{e}");
     }
 }
+
+#[test]
+fn an_export_past_the_arena_is_cut_and_the_crossed_bin_is_dropped() {
+    let rows = include_str!("../testdata/m4max_limiter_values.xml");
+    let c = counters(include_str!("../testdata/m4max_counter_info.xml").as_bytes()).unwrap();
+    let whole = bins_within(rows.as_bytes(), &c, 100_000_000, ARENA_MAX).unwrap();
+    let cut = bins_within(rows.as_bytes(), &c, 100_000_000, 4096).unwrap();
+    assert_eq!(whole.cut_at_ns, None);
+    assert_eq!(cut.cut_at_ns, Some(915_918_750));
+    assert!(whole.bins.iter().any(|b| b.start_ns == 900_000_000));
+    assert!(cut.bins.iter().all(|b| b.start_ns < 900_000_000));
+    let early = |b: &Binned| b.bins.iter().filter(|x| x.start_ns < 900_000_000).count();
+    assert_eq!(early(&cut), early(&whole));
+    assert!(early(&cut) > 0);
+}
