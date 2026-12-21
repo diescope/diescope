@@ -9,6 +9,8 @@ pub(crate) mod apple;
 pub(crate) mod catalog;
 pub(crate) mod fake;
 pub(crate) mod nvidia;
+#[cfg(any(target_os = "macos", test))]
+pub(crate) mod peaks;
 pub(crate) mod plan;
 
 pub(crate) mod sampler;
