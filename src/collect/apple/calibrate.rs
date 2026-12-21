@@ -1047,12 +1047,14 @@ fn judge_memory(loads: &[Verdict]) -> Verdict {
 struct TempDir(PathBuf);
 
 impl TempDir {
+    fn name_at(ns: u64) -> String {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        format!("diescope-calibrate-{}-{ns}-{n}", std::process::id())
+    }
+
     fn new_in(base: &Path) -> Result<Self> {
-        let name = format!(
-            "diescope-calibrate-{}-{}",
-            std::process::id(),
-            crate::time::now_ns()
-        );
+        let name = Self::name_at(crate::time::now_ns());
         let path = base.join(name);
         std::fs::create_dir(&path)
             .with_context(|| format!("could not make a temporary folder in {}", base.display()))?;
