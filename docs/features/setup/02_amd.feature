@@ -16,3 +16,6 @@ Feature: Setup checks an AMD GPU in rocprofv3 doctor order
       | check                           | fix                                   |
       | KFD nodes                       | install the amdgpu driver             |
       | libamd_smi                      | install ROCm or set ROCM_PATH         |
+      | GPU table                       | an MI300X in SPX mode is needed       |
+      | rocprofiler-sdk and HSA runtime | install them, and elfutils for libdw  |
+      | CAP_PERFMON or root             | run diescope as root                  |
