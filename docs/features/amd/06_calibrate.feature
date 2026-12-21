@@ -55,6 +55,19 @@ Feature: Calibrating an MI300X
   # REFUSALS
   # ============================================================================
 
+  # A layout read at the wrong offsets gives wrong numbers, not an error.
+  @core @recorded @error
+  Scenario Outline: calibrate refuses a rocprofiler-sdk other than 1.1.0
+    Given rocprofiler-sdk reports version <version>
+    When I run "diescope calibrate" on an MI300X
+    Then diescope exits with an error and writes no record
+    And the error is "diescope: rocprofiler-sdk <version> isn't supported; checked: 1.1.0"
+
+    Examples:
+      | version |
+      | 1.0.0   |
+      | 1.2.0   |
+
   # The shipped code object is built for gfx942 alone.
   @core @recorded @error
   Scenario: calibrate refuses an AMD GPU that isn't gfx942

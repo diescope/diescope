@@ -324,23 +324,5 @@ pub(crate) fn sysctl(name: &CStr) -> Option<String> {
     Some(String::from_utf8_lossy(text).trim().to_string()).filter(|s| !s.is_empty())
 }
 
-/// The Mac's memory in bytes (`hw.memsize`).
-#[cfg(target_os = "macos")]
-pub(crate) fn memsize() -> Option<u64> {
-    let mut v = 0u64;
-    let mut len = std::mem::size_of::<u64>();
-    let at = (&raw mut v).cast();
-    let rc = unsafe {
-        libc::sysctlbyname(
-            c"hw.memsize".as_ptr(),
-            at,
-            &raw mut len,
-            std::ptr::null_mut(),
-            0,
-        )
-    };
-    (rc == 0).then_some(v)
-}
-
 #[cfg(test)]
 mod tests;

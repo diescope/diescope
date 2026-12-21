@@ -1,7 +1,7 @@
 use super::*;
 
-unsafe extern "C" fn version_1_4_2(a: *mut u32, b: *mut u32, c: *mut u32) -> Status {
-    unsafe { (*a, *b, *c) = (1, 4, 2) };
+unsafe extern "C" fn version_1_2_0(a: *mut u32, b: *mut u32, c: *mut u32) -> Status {
+    unsafe { (*a, *b, *c) = (1, 2, 0) };
     SUCCESS
 }
 
@@ -71,32 +71,49 @@ fn a_failed_version_query_is_named_and_no_other_symbol_is_looked_up() {
     );
 }
 
-/// A release other than 1.1.0 loads when it has every function: ROCm 10.2's 1.4.2.
+/// A library that is 1.2.0 and has nothing else: an untested release is refused with
+/// the version line, not a missing-symbol error from the lookups after it.
 #[test]
-fn a_newer_sdk_loads_when_it_has_every_symbol() {
+fn an_untested_sdk_is_refused_before_other_symbols() {
+    let looked_up = std::cell::RefCell::new(Vec::new());
     let lookup = |name: &[u8]| -> Result<*mut c_void> {
-        Ok(if name == b"rocprofiler_get_version" {
-            version_1_4_2 as GetVersion as *mut c_void
+        looked_up.borrow_mut().push(name.to_vec());
+        if name == b"rocprofiler_get_version" {
+            Ok(version_1_2_0 as GetVersion as *mut c_void)
         } else {
-            some_symbol as extern "C" fn() as *mut c_void
-        })
-    };
-    let (_sdk, version) = load_sdk(&lookup).expect("1.4.2 loads");
-    assert_eq!(version, (1, 4, 2));
-}
-
-/// A release without a function diescope calls is refused, naming the function.
-#[test]
-fn an_sdk_missing_a_symbol_is_refused_by_name() {
-    let lookup = |name: &[u8]| -> Result<*mut c_void> {
-        match name {
-            b"rocprofiler_get_version" => Ok(version_1_4_2 as GetVersion as *mut c_void),
-            b"rocprofiler_query_counter_info" => bail!("undefined symbol: {}", "query"),
-            _ => Ok(some_symbol as extern "C" fn() as *mut c_void),
+            bail!("undefined symbol")
         }
     };
     let e = load_sdk(&lookup).err().expect("refused").to_string();
-    assert!(e.contains("undefined symbol: query"), "{e}");
+    assert_eq!(e, "rocprofiler-sdk 1.2.0 isn't supported; checked: 1.1.0");
+    assert_eq!(
+        *looked_up.borrow(),
+        vec![b"rocprofiler_get_version".to_vec()]
+    );
+}
+
+#[test]
+fn only_tested_sdk_versions_load() {
+    assert!(check_version((1, 1, 0)).is_ok());
+    let e = check_version((1, 2, 0)).unwrap_err().to_string();
+    assert_eq!(e, "rocprofiler-sdk 1.2.0 isn't supported; checked: 1.1.0");
+    assert!(check_version((1, 1, 1)).is_err());
+    assert!(check_version((2, 1, 0)).is_err());
+}
+
+#[test]
+fn each_untested_sdk_version_is_refused_in_the_features_words() {
+    for (v, text) in [
+        ((1, 0, 0), "1.0.0"),
+        ((1, 2, 0), "1.2.0"),
+        ((2, 0, 0), "2.0.0"),
+    ] {
+        let e = check_version(v).unwrap_err().to_string();
+        assert_eq!(
+            e,
+            format!("rocprofiler-sdk {text} isn't supported; checked: 1.1.0")
+        );
+    }
 }
 
 /// Every value the recorded 1.1.0 layout gives that this file hard-codes, from
@@ -117,6 +134,7 @@ fn the_constants_match_the_recorded_1_1_0_layout() {
         record.lines().filter(|l| !l.starts_with('#')).count()
     );
 
+    assert_eq!(TESTED_VERSIONS, [(1, 1, 0)]);
     assert_eq!(recorded["version"], "1.1.0");
 
     let u32_size = |_: &u32| size_of::<u32>();
@@ -130,7 +148,7 @@ fn the_constants_match_the_recorded_1_1_0_layout() {
             AGENT_LOCATION_ID,
         ),
         ("offset rocprofiler_agent_v0_t.domain", AGENT_DOMAIN),
-        ("size rocprofiler_counter_info_v1_t", COUNTER_INFO_SIZE),
+        ("size rocprofiler_counter_info_v1_t", size_of::<InfoBuf>()),
         (
             "offset rocprofiler_counter_info_v1_t.name",
             COUNTER_INFO_NAME,
@@ -204,49 +222,14 @@ fn the_constants_match_the_recorded_1_1_0_layout() {
 #[test]
 fn the_counter_info_buffer_is_aligned_for_its_pointers() {
     assert_eq!(std::mem::align_of::<InfoBuf>(), 8);
-}
-
-/// The layouts diescope reads, per SDK, from compiling the ABI probe against each
-/// release's headers: (version, `rocprofiler_agent_v0_t` size, its `id`, `type`,
-/// `num_xcc`, `location_id` and `domain` offsets, `rocprofiler_counter_record_t` size,
-/// `rocprofiler_counter_info_v1_t` size, its `name` and `dimensions_instances_count`
-/// offsets). 1.3.2 appended `spm_support` and padding to the counter info.
-#[test]
-fn each_known_sdk_layout_fits_what_is_read() {
-    for (version, agent, fields, record, info, name, instances) in [
-        ("1.1.0", 312, [8, 16, 68, 108, 112], 40, 88, 16, 72),
-        ("1.4.2", 312, [8, 16, 68, 108, 112], 40, 96, 16, 72),
-    ] {
-        let read = [
-            AGENT_ID,
-            AGENT_TYPE,
-            AGENT_NUM_XCC,
-            AGENT_LOCATION_ID,
-            AGENT_DOMAIN,
-        ];
-        assert_eq!((AGENT_SIZE, read), (agent, fields), "{version}");
-        assert_eq!(std::mem::size_of::<Record>(), record, "{version}");
-        assert!(std::mem::size_of::<InfoBuf>() >= info, "{version}");
-        assert_eq!(
-            (COUNTER_INFO_NAME, COUNTER_INFO_INSTANCES),
-            (name, instances),
-            "{version}"
-        );
-        assert!(instances + 8 <= info, "{version}");
-    }
+    assert_eq!(std::mem::size_of::<InfoBuf>(), COUNTER_INFO_SIZE);
 }
 
 #[test]
 fn a_missing_library_is_named() {
-    let e = open_lib("libdiescope-absent.so.1")
-        .err()
-        .unwrap()
-        .to_string();
-    assert!(
-        e.starts_with("libdiescope-absent.so.1 not found; tried "),
-        "{e}"
-    );
-    assert!(e.contains("dlopen failed"), "{e}");
+    assert_eq!(SDK_NAMES[0], "librocprofiler-sdk.so.1");
+    let e = open_lib(&["libdiescope-absent.so.1"]).err().unwrap();
+    assert_eq!(e.to_string(), "libdiescope-absent.so.1 not found");
 }
 
 /// What the fake SDK answers and how often it was called.

@@ -78,7 +78,6 @@ fn near(got: f64, want: f64, what: &str) {
 }
 
 #[test]
-#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn the_vector_unit_and_cu_busy_over_a_counter_valid_run() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
@@ -92,7 +91,6 @@ fn the_vector_unit_and_cu_busy_over_a_counter_valid_run() {
 }
 
 #[test]
-#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn the_run_rows_follow_the_layout_columns() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;
@@ -111,7 +109,6 @@ fn the_run_rows_follow_the_layout_columns() {
 }
 
 #[test]
-#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn a_gpu_idle_at_the_start_of_a_run_reads_0_on_every_counter_unit() {
     let Some(run) = crate::fixtures::Capture::open(crate::env::AMD_RUN_DIR) else {
         return;

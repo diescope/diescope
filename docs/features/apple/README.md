@@ -9,8 +9,7 @@ report and capture scenarios linked below.
 
 - *"How busy was my Mac's GPU?"* `diescope run --report out -- <command>`.
 - *"How close did it come to its peak?"*
-  `diescope run --counters xctrace --capture-s 5 --report out -- <command>`. The capture covers only its window, so on a run longer
-  than the window the chip coverage is partial by construction.
+  `diescope run --counters xctrace --capture-s 10 --report out -- <command>`.
 
 ## Scope
 
@@ -19,8 +18,7 @@ report and capture scenarios linked below.
   ([local_view](../local_view/)).
 - `diescope calibrate` on a Mac: the known-load check and its record
   ([05_known_load_check.feature](05_known_load_check.feature)).
-- `diescope setup`'s Mac lines: [setup](../setup/).
-- Out of scope: any chip-counter source on a Mac
+- Out of scope: `setup` lines for the Mac, and any chip-counter source on a Mac
   other than `xctrace`.
 
 ## Design
@@ -86,22 +84,6 @@ or failed trace) have no recorded twin: what they check is the machine.
 - Added by the Apple PR: `fp32_fp16` and `external_memory`, with their
   `meaning` text. main's catalog lacks them, so main writes their `meaning` as
   `null` today. [03_units_by_chip.feature](03_units_by_chip.feature)
-
-## Chip data
-
-Apple's published memory bandwidth per chip is data, not code
-([chips.json](../../../src/collect/apple/chips.json), read by
-[peaks.rs](../../../src/collect/peaks.rs)). The file holds integer `schema` 1, a `version`,
-an `fp16_checked` list and `rows`. A row has `chip` (as the Mac reports it), `cores` and
-`memory_gb` (both keys required; `null` means every one), `gbs`, an apple.com `source` and a
-`date`. Two rows that one machine could match with equal specificity are refused.
-
-`run` reads `--peaks FILE` first, else the file `diescope setup` cached, if valid and not
-older than the built-in copy, else the built-in copy, and never uses the network. A `--peaks`
-file that is missing or invalid refuses the run before the command starts, with the path in
-the error. A chip with no row has no External memory unit and one notes line that names the
-fixes. A memory unit's note names the chip data's version, its origin (embedded, cache or
-override) and the row's source and date.
 
 ## Open questions
 

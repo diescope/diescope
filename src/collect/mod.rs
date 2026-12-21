@@ -9,8 +9,6 @@ pub(crate) mod apple;
 pub(crate) mod catalog;
 pub(crate) mod fake;
 pub(crate) mod nvidia;
-#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
-pub(crate) mod peaks;
 pub(crate) mod plan;
 
 pub(crate) mod sampler;
@@ -32,29 +30,6 @@ pub(crate) fn load_error_text(e: &dyn std::error::Error) -> String {
 /// `load_error_text` as an `anyhow` error, for `map_err` at a loading call.
 pub(crate) fn load_error(e: libloading::Error) -> anyhow::Error {
     anyhow::Error::msg(load_error_text(&e))
-}
-
-/// Where ROCm installs the libraries `names`: under `rocm_path/lib`, the dynamic linker's
-/// search (the bare name), then ROCm's default prefix; every name in each place.
-pub(crate) fn rocm_candidates(names: &[&str], rocm_path: Option<&str>) -> Vec<String> {
-    let dirs = rocm_path.map(|p| format!("{p}/lib/")).into_iter();
-    let dirs = dirs.chain([String::new(), "/opt/rocm/lib/".into()]);
-    dirs.flat_map(|d| names.iter().map(move |n| format!("{d}{n}")))
-        .collect()
-}
-
-/// The first of `candidates` that loads, or each one's loader error, `path: error`
-/// joined by "; ".
-pub(crate) fn open_library(candidates: &[String]) -> Result<libloading::Library, String> {
-    let mut errors = Vec::new();
-    for name in candidates {
-        // SAFETY: library initializers have no preconditions.
-        match unsafe { libloading::Library::new(name) } {
-            Ok(lib) => return Ok(lib),
-            Err(e) => errors.push(format!("{name}: {}", load_error_text(&e))),
-        }
-    }
-    Err(errors.join("; "))
 }
 
 use anyhow::Result;
@@ -739,7 +714,7 @@ fn apple_table(_: &Identity) -> Option<String> {
 fn apple_table(id: &Identity) -> Option<String> {
     let chip = apple::units::chip_of(&id.name)?;
     let checked = apple::units::checked(id.architecture.as_deref(), Some(chip));
-    Some(checked.map_or("xctrace", |c| c.key.as_str()).to_string())
+    Some(checked.map_or("xctrace", |c| c.key).to_string())
 }
 
 /// Opens device `index` of `count`, and no other.

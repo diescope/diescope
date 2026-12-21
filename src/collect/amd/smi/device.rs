@@ -41,9 +41,6 @@ impl PollBook {
     }
 }
 
-/// The library versions the recorded MI300X runs used, as the prefix a version starts with.
-const RECORDED: &[(&str, &str)] = &[("amd_smi", "26.2."), ("rocprofiler_sdk", "1.1.0")];
-
 /// The one reading the device source takes from amd-smi, behind a trait so tests can
 /// replay recorded ones.
 pub(crate) trait Readings {
@@ -170,29 +167,6 @@ impl<R: Readings> DeviceSource for AmdSmiDevice<R> {
         let mut libs = vec![("amd_smi", self.version.clone())];
         libs.extend(self.libraries.iter().cloned());
         libs
-    }
-
-    fn util_notes(&self) -> Vec<String> {
-        let outside: Vec<String> = self
-            .libraries()
-            .into_iter()
-            .filter_map(|(name, version)| {
-                let (_, recorded) = RECORDED.iter().find(|(n, _)| *n == name)?;
-                (!version.starts_with(recorded)).then(|| {
-                    format!(
-                        "{name} {version} (recorded: {})",
-                        recorded.trim_end_matches('.')
-                    )
-                })
-            })
-            .collect();
-        match outside.is_empty() {
-            true => Vec::new(),
-            false => vec![format!(
-                "library versions outside the recorded runs: {}",
-                outside.join(", ")
-            )],
-        }
     }
 
     fn engines_now(&self) -> Vec<Option<f64>> {

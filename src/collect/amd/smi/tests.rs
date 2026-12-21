@@ -31,10 +31,6 @@ impl Readings for Replay {
 }
 
 fn device(values: Vec<Option<f64>>) -> AmdSmiDevice<Replay> {
-    device_on(values, "26.2.2")
-}
-
-fn device_on(values: Vec<Option<f64>>, version: &str) -> AmdSmiDevice<Replay> {
     let ident = Identity {
         index: 0,
         name: "AMD Instinct MI300X".into(),
@@ -48,7 +44,7 @@ fn device_on(values: Vec<Option<f64>>, version: &str) -> AmdSmiDevice<Replay> {
         Replay(RefCell::new(values.into_iter())),
         ident,
         Some(0x74b5),
-        version.into(),
+        "26.2.2".into(),
     )
 }
 
@@ -64,7 +60,6 @@ fn book(polls: &[(u64, Option<f64>)]) -> Vec<UtilSpan> {
 }
 
 #[test]
-#[ignore = "needs DIESCOPE_AMD_RUN_DIR: a recorded MI300X run folder"]
 fn gpu_util_comes_from_amd_smis_polls() {
     let Some(rec) = recorded() else {
         return;
@@ -141,7 +136,7 @@ fn text_stops_at_the_terminator_or_the_buffer() {
 }
 
 #[test]
-fn the_version_layout_follows_the_year_rule() {
+fn only_libamd_smi_25_and_26_are_supported() {
     let v = |year_or_major, words| Version {
         year_or_major,
         words,
@@ -153,7 +148,8 @@ fn the_version_layout_follows_the_year_rule() {
         "25 has a year first"
     );
     assert_eq!(lib_version(&v(26, [2, 2, 9])), (26, 2, 2));
-    assert_eq!(lib_version(&v(27, [2, 0, 0])), (27, 2, 0));
+    assert!([24, 27, 28].iter().all(|m| !supported_major(*m)));
+    assert!(supported_major(25) && supported_major(26));
 }
 
 /// What the fake `libamd_smi` answers, and what it was asked, per test thread.
@@ -311,7 +307,6 @@ fn the_versions_the_feature_accepts_start() {
         (25, [25, 1, 0], "25.1.0"),
         (26, [0, 0, 0], "26.0.0"),
         (26, [2, 2, 0], "26.2.2"),
-        (27, [2, 0, 0], "27.2.0"),
     ] {
         let s = start(|f| {
             f.version = (major, words);
@@ -324,80 +319,20 @@ fn the_versions_the_feature_accepts_start() {
 }
 
 #[test]
-fn a_library_that_cannot_report_its_version_is_refused() {
+fn another_major_is_refused_before_amd_smi_starts() {
+    for major in [24, 27, 28] {
+        let words = if major < 26 { [major, 0, 0] } else { [0, 0, 0] };
+        let e = start(|f| f.version = (major, words)).err().unwrap();
+        assert_eq!(
+            e.to_string(),
+            format!("libamd_smi {major} isn't supported; checked: 25, 26")
+        );
+        assert_eq!(fake(|f| f.inits), 0, "never initialized");
+    }
     let e = start(|f| f.version_status = NOT_INIT).err().unwrap();
     assert!(e
         .to_string()
         .starts_with("libamd_smi is older than ROCm 6.4"));
-    assert_eq!(fake(|f| f.inits), 0, "never initialized");
-}
-
-#[test]
-fn the_unversioned_name_comes_first_in_each_place_rocm_path_then_linker_then_prefix() {
-    let names = crate::collect::rocm_candidates(SMI_NAMES, Some("/x"));
-    assert_eq!(names[0], "/x/lib/libamd_smi.so");
-    assert_eq!(names[1], "/x/lib/libamd_smi.so.27");
-    assert_eq!(names[3], "/x/lib/libamd_smi.so.25");
-    assert_eq!(names[4], "libamd_smi.so");
-    assert_eq!(names[5], "libamd_smi.so.27");
-    assert_eq!(names[8], "/opt/rocm/lib/libamd_smi.so");
-    assert_eq!(names[11], "/opt/rocm/lib/libamd_smi.so.25");
-    assert_eq!(crate::collect::rocm_candidates(SMI_NAMES, None).len(), 8);
-}
-
-/// `pick` reports NVML's error when no AMD GPU is there, and the AMD loader's when one is.
-#[test]
-fn a_missing_library_names_amd_only_where_an_amd_gpu_is_present() {
-    let names = vec!["libdiescope-absent.so.27".to_string()];
-    let pick = |amd_gpu| {
-        crate::collect::pick::<()>(
-            Err(anyhow::anyhow!("NVML failed")),
-            || Ok(None),
-            || open_lib(&names, amd_gpu).map(|_| None),
-        )
-        .err()
-        .unwrap()
-        .to_string()
-    };
-    assert_eq!(pick(None), "NVML failed");
-    let e = pick(Some(false));
-    assert!(
-        e.starts_with(
-            "libamd_smi not found; /dev/kfd is missing; tried libdiescope-absent.so.27: "
-        ),
-        "{e}"
-    );
-    assert!(e.contains("dlopen failed"), "{e}");
-    assert!(pick(Some(true)).contains("/dev/kfd is present"));
-}
-
-#[test]
-fn an_amd_display_device_on_the_pci_bus_is_an_amd_gpu_without_kfd() {
-    let root = std::env::temp_dir().join(format!("diescope-pci-{}", std::process::id()));
-    let nokfd = root.join("no-kfd");
-    let dev = |name: &str, vendor: &str, class: &str| {
-        let d = root.join(name);
-        std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.join("vendor"), format!("{vendor}\n")).unwrap();
-        std::fs::write(d.join("class"), format!("{class}\n")).unwrap();
-    };
-    dev("0000:01:00.0", "0x10de", "0x030000");
-    dev("0000:02:00.0", "0x1002", "0x040300");
-    assert_eq!(
-        amd_gpu_present(&nokfd, &root),
-        None,
-        "NVIDIA, and AMD audio"
-    );
-    dev("0000:03:00.0", "0x1002", "0x038000");
-    assert_eq!(amd_gpu_present(&nokfd, &root), Some(false));
-    assert_eq!(amd_gpu_present(&root, &root), Some(true));
-    std::fs::remove_dir_all(&root).unwrap();
-}
-
-#[test]
-fn a_missing_library_is_no_gpu_without_an_amd_gpu() {
-    let names = vec!["libdiescope-absent.so.27".to_string()];
-    assert!(open_lib(&names, None).unwrap().is_none());
 }
 
 #[test]
@@ -473,14 +408,17 @@ fn one_usable_gfx_activity_reading_is_enough() {
 }
 
 #[test]
-fn a_library_missing_a_function_is_refused_by_name() {
-    fake(|f| f.version = (27, [2, 0, 0]));
+fn an_unsupported_library_missing_the_other_symbols_is_refused_by_version() {
+    fake(|f| f.version = (27, [27, 0, 0]));
     let only_version = |name: &[u8]| -> Result<*mut c_void> {
         match name {
             b"amdsmi_get_lib_version" => Ok(f_version as *mut c_void),
             _ => bail!("{} is missing", String::from_utf8_lossy(name)),
         }
     };
+    let e = Smi::load(&only_version).err().unwrap().to_string();
+    assert_eq!(e, "libamd_smi 27 isn't supported; checked: 25, 26");
+    fake(|f| f.version = (26, [2, 2, 0]));
     let e = Smi::load(&only_version).err().unwrap().to_string();
     assert_eq!(e, "amdsmi_init is missing");
 }
@@ -538,32 +476,4 @@ fn failed_asic_driver_and_activity_reads_leave_the_reading_out() {
     assert_eq!((ident.driver, ident.architecture), (None, None));
     assert_eq!(smi.compute_units(h), None);
     assert_eq!(smi.gfx_activity(h), None);
-}
-
-#[test]
-fn libraries_outside_the_recorded_runs_get_one_note() {
-    let recorded = device(vec![]).with_library("rocprofiler_sdk", "1.1.0".into());
-    assert!(recorded.util_notes().is_empty());
-    let newer = device_on(vec![], "27.2.0").with_library("rocprofiler_sdk", "1.4.2".into());
-    assert_eq!(
-        newer.util_notes(),
-        [
-            "library versions outside the recorded runs: amd_smi 27.2.0 (recorded: 26.2), \
-          rocprofiler_sdk 1.4.2 (recorded: 1.1.0)"
-        ]
-    );
-}
-
-#[test]
-fn the_hbm_note_names_the_running_version_when_the_layout_is_unrecorded() {
-    use crate::collect::amd::{smi::HbmSource, units::hbm_note};
-    assert_eq!(
-        hbm_note(HbmSource::UmcUntested, "27.2.0"),
-        "HBM source: amd-smi umc_activity; this amd-smi is 27.2.0 and its metrics layout \
-         is recorded on 26.2 only"
-    );
-    assert_eq!(
-        hbm_note(HbmSource::Accumulator, "26.2.2"),
-        "HBM source: amd-smi mem_activity_acc"
-    );
 }
