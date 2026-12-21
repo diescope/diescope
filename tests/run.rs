@@ -270,3 +270,23 @@ fn a_sampler_that_hangs_fails_the_measurement_with_gpu_util_alone() {
     assert!(err.contains("the sampler stopped responding"), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn an_invalid_peaks_file_refuses_before_the_command_runs() {
+    let dir = scratch("peaks");
+    std::fs::create_dir_all(&dir).unwrap();
+    let (bad, marker) = (dir.join("bad.json"), dir.join("ran"));
+    let table = include_str!("../src/collect/apple/chips.json");
+    std::fs::write(&bad, table.replacen("\"schema\": 1", "\"schema\": 2", 1)).unwrap();
+    let args = [
+        "--peaks",
+        bad.to_str().unwrap(),
+        "--",
+        "touch",
+        marker.to_str().unwrap(),
+    ];
+    let o = run(40.0, &args);
+    assert_ne!(o.status.code(), Some(0));
+    assert!(stderr(&o).contains(bad.to_str().unwrap()), "{}", stderr(&o));
+    assert!(!marker.exists());
+}
