@@ -9,7 +9,7 @@ report and capture scenarios linked below.
 
 - *"How busy was my Mac's GPU?"* `diescope run --report out -- <command>`.
 - *"How close did it come to its peak?"*
-  `diescope run --counters xctrace --capture-s 10 --report out -- <command>`.
+  `diescope run --counters xctrace --capture-s 5 --report out -- <command>`.
 
 ## Scope
 
