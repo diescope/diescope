@@ -39,6 +39,9 @@ pub(crate) fn parse(text: &str) -> Result<Table> {
     if t.schema != 1 {
         bail!("schema {} is not 1", t.schema);
     }
+    if let Some(r) = t.rows.iter().find(|r| !(r.gbs.is_finite() && r.gbs > 0.0)) {
+        bail!("{} has gbs {}, not a positive number", r.chip, r.gbs);
+    }
     let mut seen = HashSet::new();
     let key = |r: &Row| (r.chip.clone(), r.cores, r.memory_gb);
     if let Some(r) = t.rows.iter().find(|r| !seen.insert(key(r))) {
@@ -58,19 +61,23 @@ pub(crate) fn activate(table: Table) {
     let _ = ACTIVE.set(table);
 }
 
+fn load(path: &Path, what: &str) -> Result<Table> {
+    let read = std::fs::read_to_string(path).map_err(anyhow::Error::from);
+    read.and_then(|text| parse(&text))
+        .map_err(|e| anyhow!("{what} {}: {e:#}", path.display()))
+}
+
 pub(crate) fn pick(over: Option<&Path>, cache: Option<&Path>) -> Result<Table> {
     if let Some(path) = over {
-        let read = std::fs::read_to_string(path).map_err(anyhow::Error::from);
-        let table = read.and_then(|text| parse(&text));
-        return table.map_err(|e| anyhow!("--peaks file {}: {e:#}", path.display()));
+        return load(path, "--peaks file");
     }
     let built_in = parse(EMBEDDED)?;
-    let cached = cache.and_then(|p| std::fs::read_to_string(p).ok());
-    let newer = |t: &Table| t.version >= built_in.version;
-    Ok(cached
-        .and_then(|t| parse(&t).ok())
-        .filter(newer)
-        .unwrap_or(built_in))
+    match cache.filter(|p| p.exists()) {
+        Some(p) => Ok(Some(load(p, "chip data cache")?)
+            .filter(|t| t.version >= built_in.version)
+            .unwrap_or(built_in)),
+        None => Ok(built_in),
+    }
 }
 
 impl Table {
