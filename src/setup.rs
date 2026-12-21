@@ -10,9 +10,9 @@ pub(crate) mod amd;
 pub(crate) const USAGE: &str = "\
 Usage: diescope setup
 
-Finds this machine's NVIDIA GPUs and checks what Diescope needs to read their chip
-counters: the driver, CUPTI, and permission to read counters. Each missing piece prints
-the command that fixes it.
+Finds this machine's NVIDIA and AMD GPUs and checks what Diescope needs to read their
+chip counters: the driver, the libraries, and permission to read counters. Each missing
+piece prints the command that fixes it.
 
 Changes nothing and runs no sudo. Exits 0 when every check passes, 1 when a check fails
 or when no GPU is found.";
@@ -154,8 +154,8 @@ fn has_cap(status: &str, bit: u32) -> bool {
         .is_some_and(|caps| caps >> bit & 1 == 1)
 }
 
-fn render(lines: &[Line]) -> String {
-    let mut out = String::from("NVIDIA GPU: counters through CUPTI\n");
+fn render(heading: &str, lines: &[Line]) -> String {
+    let mut out = format!("{heading}\n");
     for l in lines {
         let _ = writeln!(
             out,
@@ -172,18 +172,72 @@ fn render(lines: &[Line]) -> String {
     out
 }
 
-fn exit_code(lines: &[Line]) -> ExitCode {
-    if lines.iter().all(|l| l.ok) {
+fn exit_code<'a>(lines: impl IntoIterator<Item = &'a Line>) -> ExitCode {
+    if lines.into_iter().all(|l| l.ok) {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
     }
 }
 
+const NVIDIA: &str = "NVIDIA GPU: counters through CUPTI";
+const LATER: &str = "Its checks come in a later version";
+
+#[derive(Debug, PartialEq)]
+enum Vendor {
+    Nvidia,
+    Amd,
+    Apple,
+}
+
+/// The vendors whose drivers are present, in print order; with none, NVIDIA's section
+/// says what is missing.
+fn vendors(nvidia: bool, amd: bool, apple: bool) -> Vec<Vendor> {
+    let all = [
+        (nvidia || !(amd || apple), Vendor::Nvidia),
+        (amd, Vendor::Amd),
+        (apple, Vendor::Apple),
+    ];
+    all.into_iter()
+        .filter_map(|(p, v)| p.then_some(v))
+        .collect()
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn presence<T>(opened: Result<T>, absent: fn(&anyhow::Error) -> bool) -> Result<bool> {
+    match opened {
+        Ok(_) => Ok(true),
+        Err(e) if absent(&e) => Ok(false),
+        Err(e) => Err(e.context("couldn't tell whether this Mac has an Apple GPU")),
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn apple_present() -> Result<bool> {
+    use crate::collect::apple::{open_gpu, NoAppleGpu};
+    presence(open_gpu(), anyhow::Error::is::<NoAppleGpu>)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn apple_present() -> Result<bool> {
+    Ok(false)
+}
+
 pub(crate) fn command() -> Result<ExitCode> {
-    let lines = lines(&probe());
-    print!("{}", render(&lines));
-    Ok(exit_code(&lines))
+    let nvidia = std::path::Path::new("/proc/driver/nvidia").exists();
+    let amd = std::path::Path::new(crate::collect::amd::kfd::NODES).exists();
+    let sections: Vec<_> = vendors(nvidia, amd, apple_present()?)
+        .iter()
+        .map(|v| match v {
+            Vendor::Nvidia => (NVIDIA, lines(&probe())),
+            Vendor::Amd => ("AMD GPU", vec![Line::ok(LATER)]),
+            Vendor::Apple => ("Apple GPU", vec![Line::ok(LATER)]),
+        })
+        .collect();
+    for (heading, lines) in &sections {
+        print!("{}", render(heading, lines));
+    }
+    Ok(exit_code(sections.iter().flat_map(|s| &s.1)))
 }
 
 #[cfg(test)]
