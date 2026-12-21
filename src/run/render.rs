@@ -17,7 +17,7 @@ pub(crate) const GPU_UTIL: &str = "GPU-Util (nvidia-smi)";
 /// What GPU-Util is called for a run whose spans came from `source` (`Device::util_label`).
 pub(crate) fn gpu_util_label(source: &str) -> &str {
     match source {
-        "nvml-samples" => GPU_UTIL,
+        "nvml-samples" | "nvml-polls" => GPU_UTIL,
         "amdsmi-polls" => "GPU-Util (amd-smi)",
         "ioreport-gpuph" => "GPU-Util (IOReport)",
         other => other,
