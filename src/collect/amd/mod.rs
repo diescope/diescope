@@ -1,5 +1,5 @@
 //! AMD GPUs: amd-smi for device readings (`smi`), rocprofiler-sdk device counting for the
-//! chip counters (`rocprof`, in the sampler child as on NVIDIA), the MI300X unit table
+//! chip counters (`rocprof`, in the sampler child as on NVIDIA), the AMD unit table
 //! (`units`) and KFD's topology (`kfd`). The libraries load at runtime, so one binary
 //! runs with or without ROCm.
 
@@ -158,28 +158,26 @@ pub(crate) fn calibrate_chip(
     Ok((chip, layout))
 }
 
-/// Why this GPU has no table, if it has none: another part, or an MI300X-named GPU with
-/// another PCI device ID, or one whose device ID amd-smi couldn't read.
+/// Why this GPU has no table, if it has none: no row lists its PCI device ID, amd-smi
+/// couldn't read one, or the driver reports another gfx target than the row's.
 pub(crate) fn refusal(arch: Option<&str>, name: &str, device_id: Option<u64>) -> Option<String> {
-    let Some(chip) = chips::find(arch, name) else {
-        let names: Vec<_> = chips::CHIPS.iter().map(|c| c.name).collect();
-        let names = names.join(", ");
-        return Some(format!("no AMD counter table for {name}; table: {names}"));
+    let Some(id) = device_id else {
+        return Some(format!(
+            "amd-smi couldn't read {name}'s PCI device ID, so no AMD counter table can be matched"
+        ));
     };
-    match device_id {
-        Some(d) if chip.device_ids.contains(&d) => None,
-        Some(d) => {
-            let ids = chip.device_ids.iter().map(|i| format!("{i:#06x}"));
-            let ids = ids.collect::<Vec<_>>().join(", ");
-            Some(format!(
-                "no AMD counter table for {name}; PCI device ID: {d:#06x}; table: {ids}"
-            ))
-        }
-        None => Some(format!(
-            "amd-smi couldn't read {name}'s PCI device ID, so the {} table can't be checked",
-            chip.name
-        )),
-    }
+    let Some(chip) = chips::by_id(id) else {
+        let ids = chips::CHIPS.iter().flat_map(|c| c.device_ids);
+        let ids: Vec<_> = ids.map(|i| format!("{i:#06x}")).collect();
+        let ids = ids.join(", ");
+        return Some(format!(
+            "no AMD counter table for {name}; PCI device ID: {id:#06x}; table: {ids}"
+        ));
+    };
+    (arch != Some(chip.target)).then(|| {
+        let (part, want, got) = (chip.name, chip.target, arch.unwrap_or("no gfx target"));
+        format!("PCI device ID {id:#06x} is an {part} ({want}), but the driver reports {got}")
+    })
 }
 
 /// HBM is a unit of DIE-Util, so a GPU amd-smi gives no HBM reading for can't be run.
@@ -215,7 +213,8 @@ pub(crate) fn open_sampler(
     if let Some(why) = refusal(Some(arch), &name, device.device_id()) {
         anyhow::bail!("{why}");
     }
-    let chip = chips::find(Some(arch), &name).expect("refusal() passed this GPU");
+    let chip = device.device_id().and_then(chips::by_id);
+    let chip = chip.expect("refusal() passed this GPU");
     let reader = need_hbm(smi::hbm_reader(s, index), &name)?;
     let layout = if calibrate {
         rocprof::calibrate_layout(Some(arch), &name)
