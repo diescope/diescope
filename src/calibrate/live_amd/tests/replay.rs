@@ -582,7 +582,7 @@ fn an_accumulator_that_cannot_be_read_leaves_hbm_inconclusive_with_its_text() {
 fn the_recorded_work_stays_in_flops_and_bytes_while_the_judge_counts_events() {
     let sim = Sim::new();
     let live = replay(&sim, &SimAcc(&sim, None));
-    let factors = [1.0, 128.0, 64.0, 1.0, 1.0];
+    let factors = [1.0, 128.0, 128.0, 1.0, 1.0];
     for ((run, j), factor) in live.runs.iter().zip(&judge::amd::JUDGES).zip(factors) {
         let p = &run.points[0];
         assert_eq!(j.counted(p).work * factor, p.work, "{}", run.unit);

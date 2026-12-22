@@ -7,6 +7,7 @@
 pub(in crate::calibrate) mod hip;
 pub(super) mod loader;
 
+use crate::collect::amd::units::L2_READ_BYTES;
 use anyhow::{anyhow, Result};
 
 /// The code object, built for gfx942.
@@ -44,9 +45,6 @@ pub(in crate::calibrate) const L2_BLOCK_BYTES: u64 = 4 * THREADS as u64 * SLOT_B
 
 /// FLOPs of one wave-wide FP32 FMA, the event `SQ_ACTIVE_INST_VALU` counts: 64 lanes, 2 each.
 const FMA_WAVE_FLOPS: f64 = 128.0;
-
-/// Bytes of one `TCP_TCC_READ_REQ` or `TCP_TCC_WRITE_REQ`, as `units/calc.rs` weighs them.
-const L2_REQUEST_BYTES: f64 = 64.0;
 
 /// One gfx942 unit's workload: its kernel's entry and the work a pass counts.
 pub(in crate::calibrate) struct AmdWorkload {
@@ -156,7 +154,7 @@ pub(in crate::calibrate) static AMD_WORKLOADS: [AmdWorkload; 5] = [
         unit: "L2",
         entry: "l2_read",
         shared: LDS_BYTES,
-        work_per_event: L2_REQUEST_BYTES,
+        work_per_event: L2_READ_BYTES,
         work_per_pass: |b, _| (b * THREADS as u64 * L2_UNROLL * 4 * SLOT_BYTES) as f64,
     },
     AmdWorkload {

@@ -35,7 +35,8 @@ fn point(cus: u32, per_cu_clock: f64, peak: f64, counted: Option<&[&str]>) -> Po
     }
     if let Some([first, second]) = counted {
         p.count_rates.insert((*first).to_string(), work * 2.0 / 3.0);
-        p.count_rates.insert((*second).to_string(), work / 3.0);
+        p.count_rates
+            .insert((*second).to_string(), work * 2.0 / 3.0);
     }
     p
 }
