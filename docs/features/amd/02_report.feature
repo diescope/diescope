@@ -87,7 +87,7 @@ Feature: The MI300X Report
       | name               | note |
       | Matrix             | Matrix: MFMA busy cycles, over 4 a CU a clock (one per SIMD). |
       | Vector (FP32, int) | Vector (FP32, int): every vector ALU instruction, float and integer, over 1.63 a CU a clock, the rate scalar FP32 FMA issued on known work. Each instruction counts once against that rate, so a packed FMA, which does two FMAs a lane, reads about 58% at its full rate. Its peak isn't confirmed yet. |
-      | L2                 | L2: requests from the vector caches at 64 bytes each, over 128 bytes a channel a clock across 128 channels. Its peak isn't confirmed yet. |
+      | L2                 | L2: vector cache reads at 128 bytes and writes at 64, over 128 bytes a channel a clock across 128 channels. Its peak isn't confirmed yet. |
       | LDS                | LDS: active cycles without bank conflicts, over one a CU a clock. |
       | HBM                | HBM: the firmware's HBM bandwidth utilization, from amd-smi. |
 
