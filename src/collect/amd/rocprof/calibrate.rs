@@ -5,7 +5,7 @@
 //!   `count_metrics`: GRBM_COUNT and every count the gfx942 judges require
 //!   (`REQUIRED_COUNTS`), so a sample holds the units, HBM, the diagnostics, then the counts.
 //!   It has no counts for a GPU without a table.
-//! - `open_calibrate(bus_id, arch, cus, interval, hbm)` opens device counting as
+//! - `open_calibrate(bus_id, chip, cus, interval, hbm)` opens device counting as
 //!   `RocprofChip::open` does, in the sampler child, and its samples hold the values
 //!   `calibrate_layout` lists. `Served::values` says how many.
 //! - The keys `crate::metrics::count_rates` returns over a window are `count_metrics`'
@@ -16,6 +16,7 @@
 
 use super::{Hbm, RocprofChip};
 use crate::calibrate::judge::amd::REQUIRED_COUNTS;
+use crate::collect::amd::chips::Chip;
 use crate::collect::amd::units::{layout_for, COUNTERS};
 use crate::collect::catalog;
 use crate::collect::{Count, Layout, Recipe};
@@ -76,12 +77,12 @@ fn positions_in(counters: &[&str]) -> Result<Vec<usize>> {
 #[allow(dead_code)]
 pub(crate) fn open_calibrate(
     bus_id: &str,
-    arch: &str,
+    chip: &'static Chip,
     cus: f64,
     interval: Duration,
     hbm: Hbm,
 ) -> Result<RocprofChip> {
-    RocprofChip::open_counted(bus_id, arch, cus, interval, hbm, count_positions()?)
+    RocprofChip::open_counted(bus_id, chip, cus, interval, hbm, count_positions()?)
 }
 
 #[cfg(test)]

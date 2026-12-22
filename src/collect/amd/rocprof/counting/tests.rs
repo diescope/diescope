@@ -167,6 +167,7 @@ fn shared(replay: Replay, hbm: Result<f64, String>) -> Shared {
             })
             .collect(),
         cus: CUS,
+        chip: &crate::collect::amd::chips::MI300X,
         hbm: Box::new(move || hbm.clone()),
         hbm_restart: Box::new(|| {}),
         state: Mutex::new(State::default()),

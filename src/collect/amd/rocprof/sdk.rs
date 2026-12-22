@@ -1,7 +1,7 @@
 //! Loading rocprofiler-sdk and HSA, and registering the tool that sets up device counting.
 
+use super::super::chips::{Chip, MI300X};
 use super::super::sym;
-use super::super::units::XCDS;
 use anyhow::{bail, Context, Result};
 use std::ffi::{c_char, c_void, CStr};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -93,6 +93,7 @@ struct Tool {
     want_domain: u32,
     want_location: u32,
     want_bus: String,
+    want_chip: &'static Chip,
     agent: Option<u64>,
     ctx: u64,
     error: Option<String>,
@@ -102,6 +103,7 @@ static TOOL: Mutex<Tool> = Mutex::new(Tool {
     want_domain: 0,
     want_location: 0,
     want_bus: String::new(),
+    want_chip: &MI300X,
     agent: None,
     ctx: 0,
     error: None,
@@ -236,8 +238,10 @@ fn init_tool(s: &Sdk, tool: &Mutex<Tool>) -> Result<()> {
             tool.want_bus
         );
     };
-    if f64::from(found.xcc) != XCDS {
-        bail!("MI300X device has {} XCD; table: {} (SPX)", found.xcc, XCDS);
+    let chip = tool.want_chip;
+    if f64::from(found.xcc) != chip.xcds {
+        let (name, xcc, xcds) = (chip.name, found.xcc, chip.xcds);
+        bail!("{name} device has {xcc} XCD; table: {xcds} (SPX)");
     }
     let agent = found.id;
     let mut ctx = 0u64;
@@ -389,7 +393,12 @@ pub(crate) fn probe() -> Result<String> {
 
 /// Loads the SDK, registers the tool, and starts HSA, for the GPU at PCI `location`.
 /// Once per process.
-pub(super) fn load(domain: u32, location: u32, bus_id: &str) -> Result<(u64, u64, String)> {
+pub(super) fn load(
+    domain: u32,
+    location: u32,
+    bus_id: &str,
+    chip: &'static Chip,
+) -> Result<(u64, u64, String)> {
     let sdk_lib = open_lib("librocprofiler-sdk.so.1")?;
     let (s, (major, minor, patch)) = load_sdk(&|name| {
         Ok(unsafe {
@@ -413,6 +422,7 @@ pub(super) fn load(domain: u32, location: u32, bus_id: &str) -> Result<(u64, u64
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         (t.want_domain, t.want_location) = (domain, location);
         t.want_bus = bus_id.to_string();
+        t.want_chip = chip;
     }
     let s = sdk();
     // The SDK needs force_configure before hsa_init.
