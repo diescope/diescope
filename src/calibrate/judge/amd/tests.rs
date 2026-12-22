@@ -164,7 +164,7 @@ fn rows_of_one_gfx_target_share_its_per_cu_peaks() {
         assert_eq!(first.lds_bytes, c.lds_bytes, "{}", c.name);
     }
     let other = Geometry {
-        table: Some("gfx950"),
+        table: Some("gfx90a"),
         ..G
     };
     let p = &pipe_loads(MATRIX_FLOPS_PER_CU_CLOCK)[0];

@@ -37,17 +37,12 @@ pub(crate) const UNITS: &[Unit] = &[
     Unit {
         name: "Vector (FP32, int)",
         kind: &catalog::FP32,
-        note:
-            "Vector (FP32, int): every vector ALU instruction, float and integer, over 1.63 a CU \
-               a clock, the rate scalar FP32 FMA issued on known work. Each instruction counts \
-               once against that rate, so a packed FMA, which does two FMAs a lane, reads about \
-               58% at its full rate. Its peak isn't confirmed yet.",
+        note: chips::MI300X.vector_note,
     },
     Unit {
         name: "L2",
         kind: &catalog::L2,
-        note: "L2: vector cache reads at 128 bytes and writes at 64, over 128 bytes a channel a \
-               clock across 128 channels. Its peak isn't confirmed yet.",
+        note: chips::MI300X.l2_note,
     },
     Unit {
         name: "LDS",
@@ -62,6 +57,7 @@ pub(crate) const UNITS: &[Unit] = &[
 ];
 
 const DRAM: &str = "DRAM (L2 to fabric)";
+const CLOCK: &str = "Clock vs rated";
 
 /// Diagnostics: name and definition. None is part of DIE-Util.
 pub(crate) const DIAGNOSTICS: &[(&str, &str)] = &[
@@ -81,10 +77,7 @@ pub(crate) const DIAGNOSTICS: &[(&str, &str)] = &[
          part of the vector unit. Not part of DIE-Util.",
     ),
     (DRAM, chips::MI300X.dram_text),
-    (
-        "Clock vs rated",
-        "The live clock per XCD as a share of the rated 2,100 MHz. Not part of DIE-Util.",
-    ),
+    (CLOCK, chips::MI300X.clock_text),
 ];
 
 /// Whether there's a table for this GPU: a row of `chips` matches it.
@@ -111,13 +104,18 @@ pub(crate) fn layout_for(arch: Option<&str>, name: &str) -> Layout {
         diagnostic_definitions: diagnostics
             .map(|d| match chip {
                 Some(c) if d.0 == DRAM => c.dram_text,
+                Some(c) if d.0 == CLOCK => c.clock_text,
                 _ => d.1,
             })
             .collect(),
         unit_info: units
             .map(|u| UnitInfo {
                 recipe: None,
-                note: Some(u.note),
+                note: Some(match chip {
+                    Some(c) if u.kind.slug == catalog::FP32.slug => c.vector_note,
+                    Some(c) if u.kind.slug == catalog::L2.slug => c.l2_note,
+                    _ => u.note,
+                }),
                 meaning: (u.kind.slug == catalog::TENSOR.slug).then_some(MATRIX_MEANING),
             })
             .collect(),

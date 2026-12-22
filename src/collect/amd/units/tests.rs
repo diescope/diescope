@@ -252,6 +252,20 @@ fn an_mi325x_reads_memory_against_6_tb_a_second() {
 }
 
 #[test]
+fn an_mi355x_reads_against_its_own_peaks() {
+    let mut raw = vec![0.0; COUNTERS.len()];
+    let mut put = |name: &str, v: f64| raw[COUNTERS.iter().position(|c| *c == name).unwrap()] = v;
+    put("GRBM_COUNT", 6_954_244_938.0);
+    put("SQ_ACTIVE_INST_VALU", 419_431_251_968.0);
+    put("TCC_EA0_RDREQ", 2.668_756_25e10);
+    let chip = &crate::collect::amd::chips::MI355X;
+    let v = super::calc::values_over(chip, &raw, 256.0, 427_001_000);
+    near(v[1], 100.0, "Vector");
+    near(v[UNIT_CALCS.len() + 3], 50.0, "DRAM");
+    near(v[UNIT_CALCS.len() + 4], 84.8, "Clock");
+}
+
+#[test]
 fn intervals_under_10_are_refused_on_amd() {
     for ms in [1, 5, 9] {
         assert_eq!(
