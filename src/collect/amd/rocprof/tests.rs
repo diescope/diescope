@@ -70,7 +70,7 @@ fn chip_with(hbm: Option<f64>, fail: bool) -> RocprofChip {
             restart: Box::new(|| {}),
             note: "HBM source: test",
         },
-        "gfx942",
+        &crate::collect::amd::chips::MI300X,
         "1.1.0".into(),
         Duration::from_millis(1),
     )
