@@ -8,6 +8,7 @@ use super::{
     hbm, judge_counted, judge_pipe, measured_on, read_problems, Counted, Geometry, Judged, Point,
 };
 use crate::calibrate::kernels::amd::{AmdWorkload, AMD_WORKLOADS};
+use crate::collect::amd::chips::{Chip, CHIPS};
 use crate::collect::amd::units::{L2_READ_BYTES, L2_WRITE_BYTES};
 use crate::collect::catalog;
 
@@ -19,13 +20,6 @@ pub(in crate::calibrate) const LDS: &str = "LDS";
 /// The record's names for a load's implied peak, which name the numerator.
 const VECTOR_IMPLIED: &str = "implied_instructions_per_cu_clock";
 const L2_IMPLIED: &str = "implied_requests_per_cu_clock";
-
-/// Matrix's documented peak on gfx942: FP16 FLOPs per CU per clock, from AMD's CDNA3
-/// white paper.
-const MATRIX_FLOPS_PER_CU_CLOCK: f64 = 2048.0;
-
-/// LDS's peak on gfx942: bytes per CU per clock, rocprof-compute's figure.
-const LDS_BYTES_PER_CU_CLOCK: f64 = 128.0;
 
 const VECTOR_COUNTED: Counted = Counted {
     unit: VECTOR,
@@ -48,12 +42,17 @@ fn implied_over(p: &Point, g: Geometry, per_cu_clock: f64) -> Option<f64> {
     Some(100.0 * p.work / (peak * p.window_s))
 }
 
+/// The row of the gfx target `g` is keyed by.
+fn row(g: Geometry) -> Option<&'static Chip> {
+    CHIPS.iter().find(|c| g.table == Some(c.target))
+}
+
 fn matrix_implied(p: &Point, g: Geometry) -> Option<f64> {
-    implied_over(p, g, MATRIX_FLOPS_PER_CU_CLOCK)
+    implied_over(p, g, row(g)?.matrix_flops)
 }
 
 fn lds_implied(p: &Point, g: Geometry) -> Option<f64> {
-    implied_over(p, g, LDS_BYTES_PER_CU_CLOCK)
+    implied_over(p, g, row(g)?.lds_bytes)
 }
 
 /// `judged`, marked when the unit's row on `g`'s table says its ceiling was set from the

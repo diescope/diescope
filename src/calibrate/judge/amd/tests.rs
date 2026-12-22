@@ -11,6 +11,8 @@ const G: Geometry = Geometry {
 };
 
 const CLOCK_MHZ: f64 = 2100.0;
+const MATRIX_FLOPS_PER_CU_CLOCK: f64 = crate::collect::amd::chips::MI300X.matrix_flops;
+const LDS_BYTES_PER_CU_CLOCK: f64 = crate::collect::amd::chips::MI300X.lds_bytes;
 
 /// A one-second load on `cus` of the 304 CUs, each doing `per_cu_clock` of the work a clock,
 /// against a peak of `peak` a CU a clock: the counter reads the share of all CUs' peak the
@@ -148,6 +150,25 @@ fn a_cc_geometry_has_no_amd_row() {
     };
     let j = judge_matrix(&pipe_loads(MATRIX_FLOPS_PER_CU_CLOCK), g);
     assert_eq!(j.verdict, Verdict::Inconclusive);
+}
+
+#[test]
+fn rows_of_one_gfx_target_share_its_per_cu_peaks() {
+    for c in CHIPS {
+        let g = Geometry {
+            table: Some(c.target),
+            ..G
+        };
+        let first = row(g).unwrap();
+        assert_eq!(first.matrix_flops, c.matrix_flops, "{}", c.name);
+        assert_eq!(first.lds_bytes, c.lds_bytes, "{}", c.name);
+    }
+    let other = Geometry {
+        table: Some("gfx950"),
+        ..G
+    };
+    let p = &pipe_loads(MATRIX_FLOPS_PER_CU_CLOCK)[0];
+    assert!(matrix_implied(p, other).is_none() && lds_implied(p, other).is_none());
 }
 
 #[test]

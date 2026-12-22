@@ -13,6 +13,10 @@ pub(crate) struct Chip {
     pub(crate) vector_rate: f64,
     pub(crate) hbm_bytes_per_s: f64,
     pub(crate) rated_clock_hz: f64,
+    /// Matrix's documented peak: FP16 FLOPs a CU a clock (CDNA3 white paper).
+    pub(crate) matrix_flops: f64,
+    /// LDS's peak: bytes a CU a clock, rocprof-compute's figure.
+    pub(crate) lds_bytes: f64,
 }
 
 pub(crate) const MI300X: Chip = Chip {
@@ -24,6 +28,8 @@ pub(crate) const MI300X: Chip = Chip {
     vector_rate: 1.63,
     hbm_bytes_per_s: 5.3e12,
     rated_clock_hz: 2.1e9,
+    matrix_flops: 2048.0,
+    lds_bytes: 128.0,
 };
 pub(crate) const CHIPS: &[Chip] = &[MI300X];
 
