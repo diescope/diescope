@@ -23,30 +23,34 @@ fn bus_ids_become_hsa_locations() {
 }
 
 #[test]
-fn a_gpu_that_isnt_an_mi300x_is_refused() {
-    for (name, arch) in [
-        ("AMD Instinct MI300A", "gfx942"),
-        ("AMD Instinct MI325X", "gfx942"),
-        ("AMD Radeon RX 7900", "gfx1100"),
+fn a_device_id_outside_the_table_is_refused() {
+    for (name, arch, id) in [
+        ("AMD Instinct MI300A", "gfx942", 0x74a0),
+        ("AMD Instinct MI300X", "gfx942", 0x74a2),
+        ("AMD Radeon RX 7900", "gfx1100", 0x744c),
     ] {
         assert_eq!(
-            refusal(Some(arch), name, Some(0x74a1)).unwrap(),
-            format!("no AMD counter table for {name}; table: MI300X")
+            refusal(Some(arch), name, Some(id)).unwrap(),
+            format!(
+                "no AMD counter table for {name}; PCI device ID: {id:#06x}; \
+                 table: 0x74a1, 0x74b5, 0x74a5, 0x74b9"
+            )
         );
     }
 }
 
 #[test]
-fn an_mi300x_with_another_pci_device_id_is_refused() {
+fn the_device_id_picks_the_row_and_the_target_checks_it() {
+    for id in [0x74a1, 0x74b5, 0x74a5, 0x74b9] {
+        assert!(refusal(Some("gfx942"), "AMD Radeon Graphics", Some(id)).is_none());
+    }
     assert_eq!(
-        refusal(Some("gfx942"), "AMD Instinct MI300X", Some(0x74a2)).unwrap(),
-        "no AMD counter table for AMD Instinct MI300X; PCI device ID: 0x74a2; table: 0x74a1, 0x74b5"
+        refusal(Some("gfx950"), "AMD Instinct MI325X", Some(0x74b9)).unwrap(),
+        "PCI device ID 0x74b9 is an MI325X (gfx942), but the driver reports gfx950"
     );
     assert!(refusal(Some("gfx942"), "AMD Instinct MI300X", None)
         .unwrap()
         .contains("couldn't read"));
-    assert!(refusal(Some("gfx942"), "AMD Instinct MI300X", Some(0x74a1)).is_none());
-    assert!(refusal(Some("gfx942"), "AMD Instinct MI300X VF", Some(0x74b5)).is_none());
 }
 
 #[test]
