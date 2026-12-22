@@ -2,6 +2,15 @@
 
 Release numbers move at milestones. `diescope --version` prints the release number. Before 1.0, the middle number moves when results could change or reports gain fields (method version, report schema, unit tables, a new vendor or run mode). The last number moves for fixes that change neither.
 
+## 0.6.2 (2026-12-23)
+
+Two more AMD GPUs and a fix to the MI300X's L2 reading. `report.json` stays schema 1.
+
+- AMD: `diescope run` supports the MI325X. It was tested on the real chip with a short training run.
+- AMD: `diescope run` supports the MI355X. It is new: Diescope has not yet completed a successful run on one.
+- AMD: the MI300X's L2 readings were too low and now read higher, about double for work that mostly reads. Don't compare them with L2 figures from 0.6.0 or 0.6.1.
+- AMD: GPUs are recognized by their hardware ID, not by their name.
+
 ## 0.6.1 (2026-12-21)
 
 Fixes for AMD and Apple runs and for `setup`. `report.json` stays schema 1.

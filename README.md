@@ -7,7 +7,7 @@
 
 </div>
 
-Diescope shows what an NVIDIA GPU's chip does while a program runs.
+Diescope shows what a GPU's chip does while a program runs, on NVIDIA, AMD and Apple GPUs.
 
 nvidia-smi's GPU-Util is the share of time in which at least one kernel was running. It
 doesn't say how much of the chip that kernel used: one warp spinning on one SM reads close
@@ -61,14 +61,16 @@ were the limit. The tensor cores sat idle, because an FP32 GEMM doesn't use them
 ## What the numbers mean
 
 - **GPU-Util** is NVML's figure, the one nvidia-smi prints: the share of the run in which
-  one or more kernels were running.
-- **DIE-Util** comes from CUPTI PM sampling, which reads the chip's counters in hardware
-  every 10 ms. For each sample, Diescope takes the busiest compute unit and the busiest
+  one or more kernels were running. On AMD it is amd-smi's figure, on Apple IOReport's.
+- **DIE-Util** comes from the chip's counters: CUPTI PM sampling on NVIDIA and
+  rocprofiler-sdk on AMD, every 10 ms, and an xctrace capture on Apple. For each sample, Diescope takes the busiest compute unit and the busiest
   memory unit, each as a percent of its peak, and keeps the larger. DIE-Util is the mean of
   those over the run, weighted by time.
 - **Compute** and **Memory** are the same mean for each class alone. **Engines** is the
-  busiest video engine. It counts toward neither.
+  busiest video engine, on NVIDIA. It counts toward neither.
 - **Utilization gap** is GPU-Util minus DIE-Util, in percentage points.
+
+NVIDIA's units:
 
 | Unit | Class | What it measures |
 |---|---|---|
@@ -103,14 +105,25 @@ NVIDIA GPUs on Linux with one of these chips:
 | Blackwell | GB202, GB203, GB205, GB206, GB207 |
 | Blackwell GB100 | GB100, GB102, GB110, GB112 |
 
-On any other chip, `diescope run` stops before it starts your command and names the chips
+On any other NVIDIA chip, `diescope run` stops before it starts your command and names the chips
 it supports.
 
 The hardware tests have run on a Tesla T4 (TU104) and an RTX A5500 (GA102). The other
 chips' unit tables are checked against CUPTI's own answers for each chip, which need no GPU
 (`cupti/README.md`).
 
+AMD GPUs on Linux: the MI300X, MI325X and MI355X, each in SPX mode. The MI355X is new:
+Diescope has not yet completed a successful run on one. The units are Matrix and Vector
+(compute), and L2, LDS and HBM (memory). Diescope refuses any other AMD GPU before it
+starts your command.
+
+Apple silicon Macs report GPU-Util. With `--counters xctrace`, an experimental capture of
+part of the run, they also report FP32 (FP32+FP16 on the M1 Ultra) and, where the chip's
+published memory bandwidth is known, external memory.
+
 ## Requirements
+
+For NVIDIA:
 
 - Linux, the NVIDIA driver, and a GPU from the list above.
 - CUPTI 13.3 or newer. It comes with CUDA 13.3 and later. Without that, you can unpack
@@ -126,7 +139,9 @@ chips' unit tables are checked against CUPTI's own answers for each chip, which 
     Your command still runs as you, without it. Installing the binary again removes it.
   - Root: `sudo "$(command -v diescope)" run -- <command>`. Your command runs as root too.
 
-- AMD: Linux, an MI300X in SPX mode, ROCm's amd-smi and rocprofiler-sdk, and `CAP_PERFMON`
+For AMD and Apple:
+
+- AMD: Linux, an AMD GPU from above, ROCm's amd-smi and rocprofiler-sdk, and `CAP_PERFMON`
   or root.
 - Apple: an Apple silicon Mac. GPU-Util needs nothing more; `--counters xctrace` needs full
   Xcode.
@@ -157,18 +172,21 @@ pinned in `rust-toolchain.toml`.
 ## Run
 
 ```
-diescope run [--device N] [--interval-ms N] [--peaks FILE] [--report DIR] -- <command> [args...]
+diescope run [--device N] [--interval-ms N] [--peaks FILE] [--counters xctrace] [--report DIR] -- <command> [args...]
 ```
 
-- `--device N` measures GPU N, numbered as nvidia-smi numbers them. Your program picks
-  its own GPU. Set `CUDA_DEVICE_ORDER=PCI_BUS_ID` so CUDA numbers them the same way.
+- `--device N` measures GPU N, numbered as nvidia-smi or amd-smi numbers them. Your program
+  picks its own GPU. On NVIDIA, set `CUDA_DEVICE_ORDER=PCI_BUS_ID` so CUDA numbers match.
 - `--peaks FILE` reads Apple's published memory bandwidth per chip from FILE instead of the
   cached or built-in chip data; an invalid FILE stops the run before your command starts.
-- `--interval-ms N` samples every N ms, from 1 to 10. The default is 10. The counters are
+- `--counters xctrace` (Apple only) reads the chip counters. `--capture-s`, `--capture-at`
+  and `--keep-capture` control the capture (`diescope run --help`).
+- `--interval-ms N` samples every N ms, from 1 to 10. The default is 10, the only value AMD
+  takes; Apple ignores it. On NVIDIA the counters are
   drained once a second and each drain drops its first sample, so longer samples would
   leave more of the run unmeasured.
 - `--report DIR` writes four files to DIR, which must be new or empty. `report.json` has
-  every number at full precision and the counter behind each unit. In its command, an
+  every number at full precision and, on NVIDIA and Apple, the counter behind each unit. In its command, an
   argument with a `/` keeps only what follows the last one, marked `…/`. `samples.csv`
   has one row per sample, and `gpu_util.csv` the GPU-Util readings over the run.
   `chart.csv` holds the GPU-Util and DIE-Util charts `diescope view` draws, one row per
@@ -198,7 +216,7 @@ display it only prints the path. It needs no GPU.
 
 ## Accuracy
 
-The hardware tests in `tests/gpu.rs` run known loads and check each unit against an answer
+On NVIDIA, the hardware tests in `tests/gpu.rs` run known loads and check each unit against an answer
 worked out without the counters: what the load executed, over the cycles the SM's own
 counter says passed. They pass on a Tesla T4 and an RTX A5500. To run them:
 
@@ -207,6 +225,8 @@ DIESCOPE_GPU_TESTS=1 cargo test --release --test gpu
 ```
 
 ## Costs and limits
+
+These are for NVIDIA, except memory use and one GPU a run.
 
 - The sampler takes about a second of CPU time to start, then 10 to 20% of one core while
   the GPU is busy. Each run prints its own figure as Sampler CPU.

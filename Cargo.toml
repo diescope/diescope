@@ -1,11 +1,11 @@
 [package]
 name = "diescope"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2021"
 # The oldest stable that builds and passes cargo test, checked on 1.88. libloading needs
 # 1.88, and the tests need 1.87, for `std::io::pipe`.
 rust-version = "1.88"
-description = "Shows what an NVIDIA GPU's chip does while a program runs: utilization from its hardware counters, next to nvidia-smi's GPU-Util."
+description = "Shows how much of a GPU's chip a program uses, next to GPU-Util, from hardware counters on NVIDIA, AMD and Apple GPUs."
 license = "Apache-2.0"
 authors = ["Diescope <hi@diescope.com>"]
 homepage = "https://diescope.com"
