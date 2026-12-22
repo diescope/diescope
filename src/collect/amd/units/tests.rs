@@ -133,18 +133,21 @@ fn a_gpu_idle_at_the_start_of_a_run_reads_0_on_every_counter_unit() {
     assert!(idle > 0, "the run has idle samples");
 }
 
-#[test]
-fn a_copys_reads_weigh_128_bytes_and_writes_64() {
+fn l2_of(counter: &str) -> f64 {
     let mut raw = vec![0.0; COUNTERS.len()];
-    let mut put = |name: &str, v: f64| raw[COUNTERS.iter().position(|c| *c == name).unwrap()] = v;
-    // testdata/calib-copy.csv summed: a copy, so as much written as read.
-    let (reads, writes) = (7.251e10, 1.452e11);
-    put("GRBM_COUNT", XCDS * 1e10);
-    put("TCP_TCC_READ_REQ", reads);
-    put("TCP_TCC_WRITE_REQ", writes);
-    let bytes = values_over(&raw, CUS, 1)[2] / 100.0 * 128.0 * 128.0 * 1e10;
-    let copied = 2.0 * 64.0 * writes;
-    assert!((bytes / copied - 1.0).abs() < 0.002, "{bytes} of {copied}");
+    raw[0] = XCDS * 100.0;
+    raw[COUNTERS.iter().position(|c| *c == counter).unwrap()] = 128.0 * 100.0;
+    values_over(&raw, CUS, 1)[2]
+}
+
+#[test]
+fn l2_reads_alone_weigh_128_bytes() {
+    near(l2_of("TCP_TCC_READ_REQ"), 100.0, "L2");
+}
+
+#[test]
+fn l2_writes_alone_weigh_64_bytes() {
+    near(l2_of("TCP_TCC_WRITE_REQ"), 50.0, "L2");
 }
 
 #[test]
