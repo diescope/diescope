@@ -7,35 +7,33 @@ Feature: Errors on an MI300X
   # GPUS WITHOUT A TABLE
   # ============================================================================
 
-  # The table's counts and peaks are the MI300X's. Another gfx942 part has others.
+  # A GPU is recognised by its PCI device ID: the MI300X's 0x74a1 and 0x74b5, the
+  # MI325X's 0x74a5 and 0x74b9. A generic driver name is shown as the part's.
   @core @recorded @error
-  Scenario Outline: run refuses an AMD GPU that isn't an MI300X
-    Given amd-smi lists GPU 0 as "<name>" on "<arch>"
+  Scenario Outline: run refuses an AMD GPU whose device ID has no table
+    Given amd-smi lists GPU 0 as "<name>" on "<arch>" with PCI device ID <id>
     When I run "diescope run -- true"
     Then diescope exits 2 and writes no report
-    And the error is "diescope: no AMD counter table for <name>; table: MI300X"
+    And the error is "diescope: no AMD counter table for <name>; PCI device ID: <id>; table: 0x74a1, 0x74b5, 0x74a5, 0x74b9"
 
     Examples:
-      | name                | arch    |
-      | AMD Instinct MI300A | gfx942  |
-      | AMD Instinct MI325X | gfx942  |
-      | AMD Radeon RX 7900  | gfx1100 |
+      | name                | arch    | id     |
+      | AMD Instinct MI300A | gfx942  | 0x74a0 |
+      | AMD Instinct MI300X | gfx942  | 0x74a2 |
+      | AMD Radeon RX 7900  | gfx1100 | 0x744c |
 
-  # The name alone could be a rename. The MI300X's PCI device IDs are 0x74a1 (the
-  # GPU) and 0x74b5 (its SR-IOV virtual function).
-  @core @recorded @error
-  Scenario: run refuses a GPU named MI300X with another PCI device ID
-    Given amd-smi lists GPU 0 as "AMD Instinct MI300X" on "gfx942" with PCI device ID 0x74a2
+  @core @recorded
+  Scenario: run accepts an MI325X that calls itself by a generic name
+    Given amd-smi lists GPU 0 as "AMD Radeon Graphics" on "gfx942" with PCI device ID 0x74b9
     When I run "diescope run -- true"
-    Then diescope exits 2 and writes no report
-    And the error is "diescope: no AMD counter table for AMD Instinct MI300X; PCI device ID: 0x74a2; table: 0x74a1, 0x74b5"
+    Then the report names the GPU "AMD Instinct MI325X"
 
   @core @recorded @error
   Scenario: run refuses an MI300X whose PCI device ID amd-smi can't read
     Given amd-smi lists GPU 0 as "AMD Instinct MI300X" on "gfx942" with no PCI device ID
     When I run "diescope run -- true"
     Then diescope exits 2 and writes no report
-    And the error is "diescope: amd-smi couldn't read AMD Instinct MI300X's PCI device ID, so the MI300X table can't be checked"
+    And the error is "diescope: amd-smi couldn't read AMD Instinct MI300X's PCI device ID, so no AMD counter table can be matched"
 
   # ============================================================================
   # MODES AND READINGS
