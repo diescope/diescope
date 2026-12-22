@@ -8,6 +8,7 @@ use super::{
     hbm, judge_counted, judge_pipe, measured_on, read_problems, Counted, Geometry, Judged, Point,
 };
 use crate::calibrate::kernels::amd::{AmdWorkload, AMD_WORKLOADS};
+use crate::collect::amd::units::{L2_READ_BYTES, L2_WRITE_BYTES};
 use crate::collect::catalog;
 
 pub(in crate::calibrate) const MATRIX: &str = "Matrix";
@@ -102,7 +103,13 @@ pub(in crate::calibrate) fn judge_vector(points: &[Point], g: Geometry) -> Judge
 }
 
 pub(in crate::calibrate) fn judge_l2(points: &[Point], g: Geometry) -> Judged {
-    marked(L2, g, judge_counted(&L2_COUNTED, points, g))
+    let mut reads = points.to_vec();
+    for p in &mut reads {
+        if let Some(writes) = p.count_rates.get_mut(L2_COUNTED.counts[1]) {
+            *writes *= L2_WRITE_BYTES / L2_READ_BYTES;
+        }
+    }
+    marked(L2, g, judge_counted(&L2_COUNTED, &reads, g))
 }
 
 pub(in crate::calibrate) fn judge_hbm(points: &[Point], g: Geometry) -> Judged {

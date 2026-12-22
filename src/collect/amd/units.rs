@@ -10,7 +10,7 @@ use crate::collect::{Layout, UnitInfo};
 mod calc;
 
 pub(super) use calc::sample_values;
-pub(crate) use calc::{values_over, COUNTERS};
+pub(crate) use calc::{values_over, COUNTERS, L2_READ_BYTES, L2_WRITE_BYTES};
 
 /// What records call the chip source.
 pub(crate) const CHIP_LABEL: &str = "rocprofiler-device";
@@ -47,7 +47,7 @@ pub(crate) const UNITS: &[Unit] = &[
     Unit {
         name: "L2",
         kind: &catalog::L2,
-        note: "L2: requests from the vector caches at 64 bytes each, over 128 bytes a channel a \
+        note: "L2: vector cache reads at 128 bytes and writes at 64, over 128 bytes a channel a \
                clock across 128 channels. Its peak isn't confirmed yet.",
     },
     Unit {

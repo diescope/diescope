@@ -213,3 +213,19 @@ fn an_hbm_endpoint_amd_smi_marks_unavailable_is_inconclusive_naming_it() {
         ["HBM at 152 CUs: mem_acc_after is marked unavailable"]
     );
 }
+
+#[test]
+fn l2_weighs_a_recorded_copys_writes_at_half_a_read() {
+    let run = crate::calibrate::recording::load("mi300x_full").unwrap();
+    let j = &judge::amd::JUDGES[2];
+    let copy = &run.loads("hbm_loads").unwrap()[0];
+    let count = |k: &str| copy.count_rates[k] * copy.window_s;
+    let bytes = 128.0 * count("TCP_TCC_READ_REQ") + 64.0 * count("TCP_TCC_WRITE_REQ");
+    let want = format!("304 CUs: {:.2};", bytes / copy.work);
+    assert_eq!(want, "304 CUs: 1.00;");
+    let loads = run.loads("hbm_loads").unwrap();
+    let loads: Vec<_> = loads.iter().map(|p| j.counted(p)).collect();
+    let judged = (j.judge)(&loads, run.geometry(Default::default()));
+    let checks = judged.checks;
+    assert!(checks.iter().any(|l| l.contains(&want)), "{checks:?}");
+}
