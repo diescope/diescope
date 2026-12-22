@@ -9,6 +9,7 @@
 
 use self::counting::{steady_ms, Counting, Ctl, SdkCounting, Shared, Slot, State, STUCK_MS};
 use self::sdk::{check, load, sdk, supported, CONFIG};
+use super::chips::Chip;
 use super::location;
 use super::units::{COUNTERS, DIAGNOSTICS, UNITS};
 use crate::collect::sampler::Served;
@@ -46,13 +47,13 @@ impl RocprofChip {
     /// sampling every `interval`. `hbm` reads amd-smi's HBM utilization, the memory unit.
     pub(crate) fn open(
         bus_id: &str,
-        arch: &str,
+        chip: &'static Chip,
         cus: f64,
         interval: Duration,
         hbm: Hbm,
     ) -> Result<Self> {
         let (domain, loc) = location(bus_id)?;
-        let (agent, ctx, version) = load(domain, loc, bus_id)?;
+        let (agent, ctx, version) = load(domain, loc, bus_id, chip)?;
         let s = sdk();
         let all = supported(s, agent)?;
         let mut ids = Vec::new();
@@ -85,7 +86,7 @@ impl RocprofChip {
             retry_wait: Duration::from_millis(20),
         });
         Ok(Self::with(
-            counting, slots, cus, hbm, arch, version, interval,
+            counting, slots, cus, hbm, chip, version, interval,
         ))
     }
 
@@ -94,7 +95,7 @@ impl RocprofChip {
         slots: Vec<Slot>,
         cus: f64,
         hbm: Hbm,
-        arch: &str,
+        chip: &'static Chip,
         version: String,
         interval: Duration,
     ) -> Self {
@@ -107,13 +108,14 @@ impl RocprofChip {
                 }),
                 slots,
                 cus,
+                chip,
                 hbm: hbm.read,
                 hbm_restart: hbm.restart,
                 state: Mutex::new(State::default()),
                 failed: Mutex::new(None),
                 call_started_ms: AtomicI64::new(-1),
             }),
-            chip: arch.to_string(),
+            chip: chip.target.to_string(),
             version,
             interval,
             hbm_note: hbm.note,

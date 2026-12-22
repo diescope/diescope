@@ -1,6 +1,8 @@
 //! How an MI300X unit's percent comes from the counters' raw reads. Units, counters and
 //! peaks were chosen on known work.
 
+use crate::collect::amd::chips::Chip;
+
 /// The counters one sample reads, all in one pass on gfx942.
 pub(crate) const COUNTERS: &[&str] = &[
     "GRBM_COUNT",
@@ -21,18 +23,6 @@ pub(crate) const COUNTERS: &[&str] = &[
     "TCP_TCC_WRITE_REQ",
 ];
 
-/// MI300X's XCDs; another count is another chip or a partition mode.
-pub(crate) const XCDS: f64 = 8.0;
-/// MI300X's L2: 16 channels per XCD.
-const L2_CHANNELS: f64 = 128.0;
-/// Scalar `v_fma_f32` issued this many instructions per CU per clock on known work.
-const VECTOR_PER_CU_PER_CLOCK: f64 = 1.63;
-
-/// MI300X's HBM3 bandwidth.
-const HBM3_BYTES_PER_SECOND: f64 = 5.3e12;
-/// MI300X's rated engine clock.
-const RATED_CLOCK_HZ: f64 = 2.1e9;
-
 /// A counter and its weight in a unit's sum.
 struct Term(&'static str, f64);
 
@@ -48,8 +38,12 @@ enum Peak {
     /// `rate` a `per` a clock, over `GRBM_COUNT`'s clock per XCD: the live clock, idle
     /// included.
     PerClock(f64, Per),
-    /// A fixed rate per second.
-    PerSecond(f64),
+    /// The chip's vector rate a CU a clock.
+    Vector,
+    /// The chip's HBM bandwidth.
+    Hbm,
+    /// The chip's rated clock, on every XCD.
+    RatedClock,
 }
 
 /// A value as a percent: the weighted counters over the peak.
@@ -62,7 +56,7 @@ const fn per_cu(terms: &'static [Term], rate: f64) -> Calc {
 /// The four counter units' calcs, in `UNITS` order; HBM has none.
 pub(super) const UNIT_CALCS: &[Calc] = &[
     per_cu(&[Term("SQ_VALU_MFMA_BUSY_CYCLES", 1.0)], 4.0),
-    per_cu(&[Term("SQ_ACTIVE_INST_VALU", 1.0)], VECTOR_PER_CU_PER_CLOCK),
+    Calc(&[Term("SQ_ACTIVE_INST_VALU", 1.0)], Peak::Vector),
     Calc(
         &[
             Term("TCP_TCC_READ_REQ", 64.0),
@@ -104,30 +98,31 @@ pub(super) const DIAGNOSTIC_CALCS: &[Calc] = &[
             Term("TCC_EA0_WRREQ_64B", 32.0),
             Term("TCC_EA0_WRREQ", 32.0),
         ],
-        Peak::PerSecond(HBM3_BYTES_PER_SECOND),
+        Peak::Hbm,
     ),
-    Calc(
-        &[Term("GRBM_COUNT", 1.0 / XCDS)],
-        Peak::PerSecond(RATED_CLOCK_HZ),
-    ),
+    Calc(&[Term("GRBM_COUNT", 1.0)], Peak::RatedClock),
 ];
 
 impl Calc {
     /// The percent over one sample: `raw` holds each counter's increase in `COUNTERS`
     /// order, `cus` the GPU's CUs, `span_ns` the sample's length. NaN when a counter or
     /// the peak is missing or zero.
-    fn percent(&self, raw: &[f64], cus: f64, span_ns: u64) -> f64 {
+    fn percent(&self, chip: &Chip, raw: &[f64], cus: f64, span_ns: u64) -> f64 {
         let at = |name: &str| COUNTERS.iter().position(|c| *c == name).map(|i| raw[i]);
         let sum: Option<f64> = self.0.iter().map(|t| at(t.0).map(|v| v * t.1)).sum();
+        let clocks = raw[0] / chip.xcds;
+        let secs = |rate: f64| rate * span_ns as f64 / 1e9;
         let peak = match self.1 {
-            Peak::PerSecond(p) => p * span_ns as f64 / 1e9,
+            Peak::Vector => chip.vector_rate * cus * clocks,
+            Peak::Hbm => secs(chip.hbm_bytes_per_s),
+            Peak::RatedClock => secs(chip.rated_clock_hz) * chip.xcds,
             Peak::PerClock(rate, ref per) => {
                 let count = match per {
                     Per::Cu => cus,
-                    Per::Channel => L2_CHANNELS,
-                    Per::Xcd => XCDS,
+                    Per::Channel => chip.l2_channels,
+                    Per::Xcd => chip.xcds,
                 };
-                rate * count * raw[0] / XCDS
+                rate * count * clocks
             }
         };
         match sum {
@@ -138,9 +133,9 @@ impl Calc {
 }
 
 /// Every counter unit's, then every diagnostic's, percent over one sample.
-pub(crate) fn values_over(raw: &[f64], cus: f64, span_ns: u64) -> Vec<f64> {
+pub(crate) fn values_over(chip: &Chip, raw: &[f64], cus: f64, span_ns: u64) -> Vec<f64> {
     (UNIT_CALCS.iter().chain(DIAGNOSTIC_CALCS))
-        .map(|c| c.percent(raw, cus, span_ns))
+        .map(|c| c.percent(chip, raw, cus, span_ns))
         .collect()
 }
 
