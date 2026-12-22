@@ -23,6 +23,9 @@ pub(crate) const COUNTERS: &[&str] = &[
     "TCP_TCC_WRITE_REQ",
 ];
 
+const L2_READ_BYTES: f64 = 128.0;
+const L2_WRITE_BYTES: f64 = 64.0;
+
 /// A counter and its weight in a unit's sum.
 struct Term(&'static str, f64);
 
@@ -59,8 +62,8 @@ pub(super) const UNIT_CALCS: &[Calc] = &[
     Calc(&[Term("SQ_ACTIVE_INST_VALU", 1.0)], Peak::Vector),
     Calc(
         &[
-            Term("TCP_TCC_READ_REQ", 64.0),
-            Term("TCP_TCC_WRITE_REQ", 64.0),
+            Term("TCP_TCC_READ_REQ", L2_READ_BYTES),
+            Term("TCP_TCC_WRITE_REQ", L2_WRITE_BYTES),
         ],
         Peak::PerClock(128.0, Per::Channel),
     ),

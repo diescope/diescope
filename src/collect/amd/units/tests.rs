@@ -48,9 +48,10 @@ pub(in crate::collect::amd) fn reads(csv: &str) -> Vec<(u64, Vec<f64>)> {
             "SQ_INSTS_VALU_FMA_F32",
             per_cu(col("fp32_instructions_pct"), 1.0),
         );
+        // The run holds percents; these counts are made up to give l2_pct.
         let l2 = col("l2_pct") / 100.0 * 128.0 * 128.0 * grbm / XCDS;
-        put("TCP_TCC_READ_REQ", l2 / 128.0);
-        put("TCP_TCC_WRITE_REQ", l2 / 128.0);
+        put("TCP_TCC_READ_REQ", l2 / 192.0);
+        put("TCP_TCC_WRITE_REQ", l2 / 192.0);
         put(
             "TCC_EA0_RDREQ",
             col("dram_l2_to_fabric_pct") / 100.0 * 5.3e12 * span / 64.0,
@@ -131,6 +132,23 @@ fn a_gpu_idle_at_the_start_of_a_run_reads_0_on_every_counter_unit() {
         }
     }
     assert!(idle > 0, "the run has idle samples");
+}
+
+fn l2_of(counter: &str) -> f64 {
+    let mut raw = vec![0.0; COUNTERS.len()];
+    raw[0] = XCDS * 100.0;
+    raw[COUNTERS.iter().position(|c| *c == counter).unwrap()] = 128.0 * 100.0;
+    values_over(&raw, CUS, 1)[2]
+}
+
+#[test]
+fn l2_reads_alone_weigh_128_bytes() {
+    near(l2_of("TCP_TCC_READ_REQ"), 100.0, "L2");
+}
+
+#[test]
+fn l2_writes_alone_weigh_64_bytes() {
+    near(l2_of("TCP_TCC_WRITE_REQ"), 50.0, "L2");
 }
 
 #[test]
