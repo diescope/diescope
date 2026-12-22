@@ -33,7 +33,7 @@ fn a_device_id_outside_the_table_is_refused() {
             refusal(Some(arch), name, Some(id)).unwrap(),
             format!(
                 "no AMD counter table for {name}; PCI device ID: {id:#06x}; \
-                 table: 0x74a1, 0x74b5, 0x74a5, 0x74b9"
+                 table: 0x74a1, 0x74b5, 0x74a5, 0x74b9, 0x75a3, 0x75b3"
             )
         );
     }
@@ -48,6 +48,10 @@ fn the_device_id_picks_the_row_and_the_target_checks_it() {
         refusal(Some("gfx950"), "AMD Instinct MI325X", Some(0x74b9)).unwrap(),
         "PCI device ID 0x74b9 is an MI325X (gfx942), but the driver reports gfx950"
     );
+    for id in [0x75a3, 0x75b3] {
+        assert!(refusal(Some("gfx950"), "AMD Radeon Graphics", Some(id)).is_none());
+    }
+    assert!(refusal(Some("gfx942"), "AMD Instinct MI325X", Some(0x75b3)).is_some());
     assert!(refusal(Some("gfx942"), "AMD Instinct MI300X", None)
         .unwrap()
         .contains("couldn't read"));
