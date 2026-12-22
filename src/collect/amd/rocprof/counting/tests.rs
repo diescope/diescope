@@ -90,6 +90,34 @@ fn a_sample_is_the_difference_of_two_reads() {
 }
 
 #[test]
+fn every_peak_comes_from_the_row() {
+    let chip = crate::collect::amd::chips::Chip {
+        xcds: 4.0,
+        l2_channels: 64.0,
+        vector_rate: 2.0,
+        hbm_bytes_per_s: 1e12,
+        rated_clock_hz: 2e9,
+        ..crate::collect::amd::chips::MI300X
+    };
+    let totals = vec![
+        4e9, 2e9, 1e10, 2e10, 3e10, 1e11, 1e11, 3e10, 1e10, 8e10, 5e9, 1e9, 5e9, 1e9, 1.6e10,
+        1.6e10,
+    ];
+    let idle = read_of(&(0, vec![0.0; COUNTERS.len()]));
+    let s = sample_on(
+        &chip,
+        100.0,
+        &idle,
+        &read_of(&(1_000_000_000, totals)),
+        Some(7.0),
+    )
+    .unwrap();
+    let want = [25.0, 50.0, 25.0, 20.0, 7.0, 50.0, 80.0, 60.0, 57.6, 50.0];
+    let got: Vec<_> = s.values.iter().map(|v| (v * 10.0).round() / 10.0).collect();
+    assert_eq!(got, want);
+}
+
+#[test]
 fn a_unit_over_100_with_idle_cus_is_a_glitch() {
     let idle = Read {
         mid_ns: 1,
@@ -166,6 +194,7 @@ fn shared(replay: Replay, hbm: Result<f64, String>) -> Shared {
             })
             .collect(),
         cus: CUS,
+        chip: &crate::collect::amd::chips::MI300X,
         hbm: Box::new(move || hbm.clone()),
         hbm_restart: Box::new(|| {}),
         state: Mutex::new(State::default()),
