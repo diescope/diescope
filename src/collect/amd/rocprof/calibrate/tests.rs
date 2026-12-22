@@ -1,5 +1,6 @@
 use super::super::counting::{Counting, Slot};
 use super::*;
+use crate::collect::amd::chips::MI300X as CHIP;
 use crate::collect::amd::units::{DIAGNOSTICS, UNITS};
 use crate::collect::{ChipSource, Sample};
 use anyhow::bail;
@@ -76,7 +77,7 @@ fn failing_chip(fails: Fails) -> RocprofChip {
         slots,
         304.0,
         hbm,
-        "gfx942",
+        &CHIP,
         "1.1.0".into(),
         Duration::from_millis(1),
         count_positions().unwrap(),
@@ -126,7 +127,7 @@ fn recorded_samples(csv: &str, hbm: f64, counts: &[usize]) -> Vec<Sample> {
     reads
         .windows(2)
         .filter_map(|w| {
-            super::super::counting::sample_counted(304.0, &w[0], &w[1], Some(hbm), counts)
+            super::super::counting::sample_counted(&CHIP, 304.0, &w[0], &w[1], Some(hbm), counts)
         })
         .collect()
 }

@@ -3,12 +3,13 @@
 //! partition modes have other counts and peaks, so they get no table. How each value
 //! comes from the counters is in `calc`.
 
+use super::chips;
 use crate::collect::catalog::{self, UnitKind};
 use crate::collect::{Layout, UnitInfo};
 
 mod calc;
 
-pub(super) use calc::{sample_values, XCDS};
+pub(super) use calc::sample_values;
 pub(crate) use calc::{values_over, COUNTERS};
 
 /// What records call the chip source.
@@ -89,22 +90,15 @@ pub(crate) const DIAGNOSTICS: &[(&str, &str)] = &[
     ),
 ];
 
-/// MI300X's PCI device IDs: the physical GPU and its SR-IOV virtual function.
-pub(crate) const DEVICE_IDS: &[u64] = &[0x74a1, 0x74b5];
-
-/// Whether there's a table for this GPU: gfx942, named an MI300X by amd-smi ("AMD
-/// Instinct MI300X", or "... MI300X VF" in a VM).
+/// Whether there's a table for this GPU: a row of `chips` matches it.
 pub(crate) fn has_table(arch: Option<&str>, name: &str) -> bool {
-    arch == Some(TABLE_KEY) && name.contains("MI300X")
+    chips::find(arch, name).is_some()
 }
 
-/// The key `gpu.unit_table` carries for a GPU with a table.
+/// The key `gpu.unit_table` carries for a GPU with a table: its gfx target.
 pub(crate) fn table_key(arch: Option<&str>, name: &str) -> Option<String> {
-    has_table(arch, name).then(|| TABLE_KEY.to_string())
+    chips::find(arch, name).map(|c| c.target.to_string())
 }
-
-/// The table's key: the gfx target its GPUs report.
-const TABLE_KEY: &str = "gfx942";
 
 /// The layout of a GPU, or an empty one without a table.
 pub(crate) fn layout_for(arch: Option<&str>, name: &str) -> Layout {

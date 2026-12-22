@@ -4,6 +4,11 @@ use crate::collect::catalog::UnitClass;
 
 const MI300X: &str = "AMD Instinct MI300X";
 const CUS: f64 = 304.0;
+const XCDS: f64 = crate::collect::amd::chips::MI300X.xcds;
+
+fn values_over(raw: &[f64], cus: f64, span_ns: u64) -> Vec<f64> {
+    super::calc::values_over(&crate::collect::amd::chips::MI300X, raw, cus, span_ns)
+}
 
 fn ns(seconds: &str) -> u64 {
     (seconds.parse::<f64>().unwrap() * 1e9).round() as u64

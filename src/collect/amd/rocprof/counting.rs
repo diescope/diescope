@@ -1,5 +1,6 @@
 //! The counting service, and the reads and samples built on it.
 
+use super::super::chips::Chip;
 use super::super::units::{sample_values, values_over, COUNTERS};
 use super::sdk::{
     check, Record, Sdk, COUNTER_FLAG_NONE, ERROR_HSA_NOT_LOADED, SET_STATUS, SUCCESS,
@@ -172,6 +173,7 @@ pub(super) struct Shared {
     pub(super) slots: Vec<Slot>,
     /// The GPU's CUs, which the per-CU peaks multiply.
     pub(super) cus: f64,
+    pub(super) chip: &'static Chip,
     /// Positions in `COUNTERS` whose increase each sample carries after its values.
     pub(super) counts: Vec<usize>,
     /// amd-smi's HBM activity now: the memory unit, read with every sample.
@@ -328,7 +330,7 @@ impl Shared {
                 let value = over.as_ref().and_then(|o| o.as_ref().ok().copied());
                 match (
                     over,
-                    sample_counted(self.cus, last, &r, value, &self.counts),
+                    sample_counted(self.chip, self.cus, last, &r, value, &self.counts),
                 ) {
                     (Some(Err(why)), Some(_)) => *st.unread.entry(why).or_default() += 1,
                     (None, Some(_)) => {
@@ -354,12 +356,13 @@ impl Shared {
 /// a glitch sample.
 #[cfg(test)]
 pub(super) fn sample_between(cus: f64, a: &Read, b: &Read, hbm: Option<f64>) -> Option<Sample> {
-    sample_counted(cus, a, b, hbm, &[])
+    sample_counted(&super::super::chips::MI300X, cus, a, b, hbm, &[])
 }
 
 /// `sample_between`, with the increase of each counter in `counts` (positions in
 /// `COUNTERS`) appended to the values, in that order.
 pub(super) fn sample_counted(
+    chip: &Chip,
     cus: f64,
     a: &Read,
     b: &Read,
@@ -368,7 +371,7 @@ pub(super) fn sample_counted(
 ) -> Option<Sample> {
     let raw: Vec<f64> = b.totals.iter().zip(&a.totals).map(|(y, x)| y - x).collect();
     let span = b.mono_ns.saturating_sub(a.mono_ns);
-    let mut values = sample_values(values_over(&raw, cus, span), hbm)?;
+    let mut values = sample_values(values_over(chip, &raw, cus, span), hbm)?;
     values.extend(counts.iter().map(|i| raw[*i]));
     Some(Sample {
         start_ns: a.mid_ns,

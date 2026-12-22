@@ -422,6 +422,7 @@ fn tool() -> Mutex<Tool> {
         want_domain: 0,
         want_location: 0x100,
         want_bus: "0000:01:00.0".into(),
+        want_chip: &crate::collect::amd::chips::MI300X,
         agent: None,
         ctx: 0,
         error: None,
