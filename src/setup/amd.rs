@@ -17,7 +17,7 @@ pub(super) const HEADING: &str =
     "AMD GPU: counters through rocprofiler-sdk, GPU-Util through amd-smi";
 const DRIVER: &str = "Install the amdgpu driver (part of ROCm), then reboot";
 const ROCM: &str = "Install ROCm 6.4 or newer, or export ROCM_PATH=/path/to/rocm";
-const TABLE: &str = "Diescope has a counter table for the MI300X (SPX mode) only";
+const TABLE: &str = "Diescope's AMD counter tables cover some GPUs only, each in SPX mode";
 const SDK: &str = "Install ROCm's rocprofiler-sdk and HSA runtime, or export \
      ROCM_PATH=/path/to/rocm\nIf the error names libdw.so.1, install elfutils, the \
      package that ships libdw";
@@ -84,7 +84,7 @@ fn table(whys: Vec<Option<String>>) -> Probe<String> {
     whys.into_iter()
         .flatten()
         .next()
-        .map_or(Ok("GPU counter table: MI300X".into()), Err)
+        .map_or(Ok("GPU counter table: found".into()), Err)
 }
 
 fn listed() -> (Probe<String>, Probe<String>) {

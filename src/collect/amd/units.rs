@@ -1,7 +1,6 @@
-//! What Diescope measures on an MI300X (gfx942, 8 XCDs, SPX): the five units and the
-//! diagnostics, by name and catalog kind. Other gfx942 parts (MI300A, MI325X) and other
-//! partition modes have other counts and peaks, so they get no table. How each value
-//! comes from the counters is in `calc`.
+//! What Diescope measures on the AMD parts in `chips`, in SPX mode: the five units and
+//! the diagnostics, by name and catalog kind. How each value comes from the counters is
+//! in `calc`.
 
 use super::chips;
 use crate::collect::catalog::{self, UnitKind};
@@ -62,6 +61,8 @@ pub(crate) const UNITS: &[Unit] = &[
     },
 ];
 
+const DRAM: &str = "DRAM (L2 to fabric)";
+
 /// Diagnostics: name and definition. None is part of DIE-Util.
 pub(crate) const DIAGNOSTICS: &[(&str, &str)] = &[
     (
@@ -79,11 +80,7 @@ pub(crate) const DIAGNOSTICS: &[(&str, &str)] = &[
         "FP32 FMA, add, and multiply instructions per CU per clock, times 100: the float \
          part of the vector unit. Not part of DIE-Util.",
     ),
-    (
-        "DRAM (L2 to fabric)",
-        "Bytes between L2 and the Infinity Fabric, from the TCC counters, as a share of \
-         HBM3's 5.3 TB/s. It includes Infinity Cache hits. Not part of DIE-Util.",
-    ),
+    (DRAM, chips::MI300X.dram_text),
     (
         "Clock vs rated",
         "The live clock per XCD as a share of the rated 2,100 MHz. Not part of DIE-Util.",
@@ -102,7 +99,8 @@ pub(crate) fn table_key(arch: Option<&str>, name: &str) -> Option<String> {
 
 /// The layout of a GPU, or an empty one without a table.
 pub(crate) fn layout_for(arch: Option<&str>, name: &str) -> Layout {
-    let table = has_table(arch, name);
+    let chip = chips::find(arch, name);
+    let table = chip.is_some();
     let units = UNITS.iter().filter(|_| table);
     let diagnostics = DIAGNOSTICS.iter().filter(|_| table);
     Layout {
@@ -110,7 +108,12 @@ pub(crate) fn layout_for(arch: Option<&str>, name: &str) -> Layout {
         unit_slugs: units.clone().map(|u| u.kind.slug).collect(),
         engines: Vec::new(),
         diagnostics: diagnostics.clone().map(|d| d.0).collect(),
-        diagnostic_definitions: diagnostics.map(|d| d.1).collect(),
+        diagnostic_definitions: diagnostics
+            .map(|d| match chip {
+                Some(c) if d.0 == DRAM => c.dram_text,
+                _ => d.1,
+            })
+            .collect(),
         unit_info: units
             .map(|u| UnitInfo {
                 recipe: None,
