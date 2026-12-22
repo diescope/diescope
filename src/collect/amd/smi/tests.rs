@@ -464,3 +464,21 @@ fn failed_asic_driver_and_activity_reads_leave_the_reading_out() {
     assert_eq!(smi.compute_units(h), None);
     assert_eq!(smi.gfx_activity(h), None);
 }
+
+#[test]
+fn a_generic_name_takes_the_rows() {
+    let ident = Identity {
+        index: 0,
+        name: "AMD Radeon Graphics".into(),
+        pci_bus_id: "0000:83:00.0".into(),
+        driver: None,
+        architecture: Some("gfx942".into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    let gpu = AmdSmiDevice::with(Replay(RefCell::default()), ident, Some(0x74b9), "x".into());
+    assert_eq!(gpu.identity().name, "AMD Instinct MI325X");
+    let l = crate::collect::amd::units::layout_for(Some("gfx942"), &gpu.identity().name);
+    assert_eq!(l.n_units(), 5);
+    assert!(l.diagnostic_definitions[3].contains("HBM3E's 6 TB/s"));
+}

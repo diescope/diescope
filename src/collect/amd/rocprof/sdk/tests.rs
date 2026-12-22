@@ -457,6 +457,10 @@ fn an_agent_that_is_not_8_xcds_is_refused() {
     state().agents = vec![(true, 4, 0x100, 0)];
     let e = init_tool(fake_sdk(), &tool()).unwrap_err().to_string();
     assert_eq!(e, "MI300X device has 4 XCD; table: 8 (SPX)");
+    let t = tool();
+    t.lock().unwrap().want_chip = &crate::collect::amd::chips::MI325X;
+    let e = init_tool(fake_sdk(), &t).unwrap_err().to_string();
+    assert_eq!(e, "MI325X device has 4 XCD; table: 8 (SPX)");
 }
 
 #[test]

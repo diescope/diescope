@@ -1,6 +1,7 @@
 //! An AMD GPU's device readings: identity and GPU-Util booked from polls.
 
 use super::{Handle, Smi};
+use crate::collect::amd::chips;
 use crate::collect::{DeviceSource, Identity, UtilSource, UtilSpan};
 use anyhow::{bail, Result};
 
@@ -91,10 +92,14 @@ impl AmdSmiDevice {
 impl<R> AmdSmiDevice<R> {
     pub(super) fn with(
         readings: R,
-        ident: Identity,
+        mut ident: Identity,
         device_id: Option<u64>,
         version: String,
     ) -> Self {
+        let chip = device_id.and_then(chips::by_id);
+        if let Some(c) = chip.filter(|c| !ident.name.contains(c.name)) {
+            ident.name = format!("AMD Instinct {}", c.name);
+        }
         AmdSmiDevice {
             readings,
             ident,

@@ -229,10 +229,9 @@ fn the_units_not_checked_on_known_work_say_so() {
 }
 
 #[test]
-fn only_an_mi300x_on_gfx942_has_a_table() {
+fn only_a_rows_part_has_a_table() {
     assert!(has_table(Some("gfx942"), "AMD Instinct MI300X VF"));
     for (arch, name) in [
-        ("gfx942", "AMD Instinct MI325X"),
         ("gfx942", "AMD Instinct MI300A"),
         ("gfx1100", "AMD Radeon RX 7900"),
         ("gfx90a", "AMD Instinct MI250X"),
@@ -241,6 +240,15 @@ fn only_an_mi300x_on_gfx942_has_a_table() {
         assert_eq!(layout_for(Some(arch), name).len(), 0, "{name}");
     }
     assert!(!has_table(None, MI300X));
+}
+
+#[test]
+fn an_mi325x_reads_memory_against_6_tb_a_second() {
+    let mut raw = vec![0.0; COUNTERS.len()];
+    raw[COUNTERS.iter().position(|c| *c == "TCC_EA0_RDREQ").unwrap()] = 4.6875e10;
+    let chip = &crate::collect::amd::chips::MI325X;
+    let v = super::calc::values_over(chip, &raw, CUS, 1_000_000_000);
+    near(v[UNIT_CALCS.len() + 3], 50.0, "DRAM");
 }
 
 #[test]

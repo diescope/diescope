@@ -2,7 +2,7 @@
 
 pub(crate) struct Chip {
     pub(crate) target: &'static str,
-    /// What amd-smi's name for the part contains.
+    /// What the GPU's name contains; the device sets it when the driver's doesn't.
     pub(crate) name: &'static str,
     /// The physical GPU and its SR-IOV virtual function.
     pub(crate) device_ids: &'static [u64],
@@ -17,6 +17,8 @@ pub(crate) struct Chip {
     pub(crate) matrix_flops: f64,
     /// LDS's peak: bytes a CU a clock, rocprof-compute's figure.
     pub(crate) lds_bytes: f64,
+    /// The memory diagnostic's definition in reports.
+    pub(crate) dram_text: &'static str,
 }
 
 pub(crate) const MI300X: Chip = Chip {
@@ -30,11 +32,29 @@ pub(crate) const MI300X: Chip = Chip {
     rated_clock_hz: 2.1e9,
     matrix_flops: 2048.0,
     lds_bytes: 128.0,
+    dram_text: "Bytes between L2 and the Infinity Fabric, from the TCC counters, as a share of \
+                HBM3's 5.3 TB/s. It includes Infinity Cache hits. Not part of DIE-Util.",
 };
-pub(crate) const CHIPS: &[Chip] = &[MI300X];
 
-/// The row for a GPU, by its gfx target and amd-smi name ("AMD Instinct MI300X", or
-/// "... MI300X VF" in a VM).
+/// IDs: AMD's ID lists (0x74a5 physical; 0x74b9 virtual, also read on a box). HBM: AMD's
+/// MI325X product page. XCDs, L2 channels and clock: read on a box, the MI300X's values.
+pub(crate) const MI325X: Chip = Chip {
+    name: "MI325X",
+    device_ids: &[0x74a5, 0x74b9],
+    hbm_bytes_per_s: 6e12,
+    dram_text: "Bytes between L2 and the Infinity Fabric, from the TCC counters, as a share of \
+                HBM3E's 6 TB/s. It includes Infinity Cache hits. Not part of DIE-Util.",
+    ..MI300X
+};
+
+pub(crate) const CHIPS: &[Chip] = &[MI300X, MI325X];
+
+/// The row that lists a PCI device ID.
+pub(crate) fn by_id(device_id: u64) -> Option<&'static Chip> {
+    CHIPS.iter().find(|c| c.device_ids.contains(&device_id))
+}
+
+/// The row for a GPU, by its gfx target and device name; see `by_id`.
 pub(crate) fn find(arch: Option<&str>, name: &str) -> Option<&'static Chip> {
     CHIPS
         .iter()
