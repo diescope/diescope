@@ -97,7 +97,7 @@ impl<R> AmdSmiDevice<R> {
         version: String,
     ) -> Self {
         let chip = device_id.and_then(chips::by_id);
-        if let Some(c) = chip.filter(|c| !ident.name.contains(c.name)) {
+        if let Some(c) = chip.filter(|c| c.own_name || !ident.name.contains(c.name)) {
             ident.name = format!("AMD Instinct {}", c.name);
         }
         AmdSmiDevice {

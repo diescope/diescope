@@ -481,3 +481,27 @@ fn a_generic_name_takes_the_rows() {
     assert_eq!(l.n_units(), 5);
     assert!(l.diagnostic_definitions[3].contains("HBM3E's 6 TB/s"));
 }
+
+#[test]
+fn an_mi355x_takes_its_name_and_notes() {
+    let ident = Identity {
+        index: 0,
+        name: "AMD Instinct MI355X VF".into(),
+        pci_bus_id: "0000:83:00.0".into(),
+        driver: None,
+        architecture: Some("gfx950".into()),
+        compute_capability: None,
+        memory_peak: None,
+    };
+    let gpu = AmdSmiDevice::with(Replay(RefCell::default()), ident, Some(0x75b3), "x".into());
+    assert_eq!(gpu.identity().name, "AMD Instinct MI355X");
+    let l = crate::collect::amd::units::layout_for(Some("gfx950"), &gpu.identity().name);
+    let notes: String = l.unit_info.iter().filter_map(|i| i.note).collect();
+    let text = notes + &l.diagnostic_definitions.concat();
+    for own in ["over 1.885 a CU", "8 TB/s", "2,400 MHz"] {
+        assert!(text.contains(own), "{own}");
+    }
+    for other in ["1.63", "58%", "5.3 TB/s", "2,100"] {
+        assert!(!text.contains(other), "{other}");
+    }
+}
